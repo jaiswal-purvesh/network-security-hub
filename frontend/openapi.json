@@ -260,6 +260,19 @@
         "title": "Check",
         "type": "object"
       },
+      "CountOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "CountOut",
+        "type": "object"
+      },
       "CredentialIn": {
         "additionalProperties": false,
         "description": "Where the secret is kept. There is deliberately no field for the secret itself.",
@@ -432,17 +445,201 @@
         "title": "DashboardOut",
         "type": "object"
       },
+      "DetailsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "application_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Name"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          }
+        },
+        "title": "DetailsIn",
+        "type": "object"
+      },
+      "Device": {
+        "additionalProperties": false,
+        "description": "Only for a firewall added by hand. For the others the connected system is the source.",
+        "properties": {
+          "hostname": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Hostname",
+            "type": "string"
+          },
+          "management_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Management Ip"
+          },
+          "model": {
+            "default": "Unknown",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
+          },
+          "vendor": {
+            "default": "Palo Alto Networks",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Vendor",
+            "type": "string"
+          },
+          "version": {
+            "default": "Unknown",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostname"
+        ],
+        "title": "Device",
+        "type": "object"
+      },
+      "EventOut": {
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "changes": {
+            "additionalProperties": true,
+            "title": "Changes",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "added",
+              "changed",
+              "removed",
+              "returned",
+              "details"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "changes",
+          "actor"
+        ],
+        "title": "EventOut",
+        "type": "object"
+      },
+      "FirewallCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "device": {
+            "$ref": "#/components/schemas/Device"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          }
+        },
+        "required": [
+          "device",
+          "metadata"
+        ],
+        "title": "FirewallCreate",
+        "type": "object"
+      },
       "FirewallDetail": {
         "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
           "connected": {
-            "title": "Connected",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected"
           },
           "data_origin": {
             "enum": [
               "live",
               "simulated",
-              "demo"
+              "demo",
+              "manual"
             ],
             "title": "Data Origin",
             "type": "string"
@@ -453,6 +650,25 @@
             },
             "title": "Device Groups",
             "type": "array"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "production",
+                  "dr",
+                  "uat",
+                  "test",
+                  "development",
+                  "lab"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
           },
           "first_seen_at": {
             "format": "date-time",
@@ -519,18 +735,43 @@
             "type": "string"
           },
           "integration_id": {
-            "format": "uuid",
-            "title": "Integration Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integration Id"
           },
           "integration_name": {
-            "title": "Integration Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integration Name"
           },
           "last_seen_at": {
             "format": "date-time",
             "title": "Last Seen At",
             "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
           },
           "management_ip": {
             "anyOf": [
@@ -546,6 +787,21 @@
           "model": {
             "title": "Model",
             "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
           },
           "policy_status": {
             "enum": [
@@ -573,9 +829,20 @@
             ],
             "title": "Removed At"
           },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
           "serial": {
-            "title": "Serial",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
           },
           "support": {
             "enum": [
@@ -600,13 +867,24 @@
             ],
             "title": "Support Ends On"
           },
-          "verification": {
-            "enum": [
-              "verified",
-              "unverified"
-            ],
-            "title": "Verification",
+          "vendor": {
+            "title": "Vendor",
             "type": "string"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "enum": [
+                  "verified",
+                  "unverified"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification"
           },
           "version": {
             "title": "Version",
@@ -615,14 +893,19 @@
         },
         "required": [
           "id",
+          "code",
           "serial",
           "hostname",
+          "vendor",
           "management_ip",
           "model",
           "version",
           "support",
           "support_ends_on",
           "connected",
+          "location",
+          "environment",
+          "owner",
           "ha_state",
           "policy_status",
           "health",
@@ -633,8 +916,10 @@
           "integration_name",
           "data_origin",
           "verification",
+          "revision",
           "last_seen_at",
           "removed_at",
+          "notes",
           "first_seen_at",
           "ha_peer",
           "provider_attributes"
@@ -642,17 +927,53 @@
         "title": "FirewallDetail",
         "type": "object"
       },
+      "FirewallEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Device"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for a firewall added by hand"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          }
+        },
+        "required": [
+          "metadata"
+        ],
+        "title": "FirewallEdit",
+        "type": "object"
+      },
       "FirewallOut": {
         "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
           "connected": {
-            "title": "Connected",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected"
           },
           "data_origin": {
             "enum": [
               "live",
               "simulated",
-              "demo"
+              "demo",
+              "manual"
             ],
             "title": "Data Origin",
             "type": "string"
@@ -663,6 +984,25 @@
             },
             "title": "Device Groups",
             "type": "array"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "production",
+                  "dr",
+                  "uat",
+                  "test",
+                  "development",
+                  "lab"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
           },
           "ha_state": {
             "anyOf": [
@@ -714,18 +1054,43 @@
             "type": "string"
           },
           "integration_id": {
-            "format": "uuid",
-            "title": "Integration Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integration Id"
           },
           "integration_name": {
-            "title": "Integration Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integration Name"
           },
           "last_seen_at": {
             "format": "date-time",
             "title": "Last Seen At",
             "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
           },
           "management_ip": {
             "anyOf": [
@@ -741,6 +1106,17 @@
           "model": {
             "title": "Model",
             "type": "string"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
           },
           "policy_status": {
             "enum": [
@@ -763,9 +1139,20 @@
             ],
             "title": "Removed At"
           },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
           "serial": {
-            "title": "Serial",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
           },
           "support": {
             "enum": [
@@ -790,13 +1177,24 @@
             ],
             "title": "Support Ends On"
           },
-          "verification": {
-            "enum": [
-              "verified",
-              "unverified"
-            ],
-            "title": "Verification",
+          "vendor": {
+            "title": "Vendor",
             "type": "string"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "enum": [
+                  "verified",
+                  "unverified"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification"
           },
           "version": {
             "title": "Version",
@@ -805,14 +1203,19 @@
         },
         "required": [
           "id",
+          "code",
           "serial",
           "hostname",
+          "vendor",
           "management_ip",
           "model",
           "version",
           "support",
           "support_ends_on",
           "connected",
+          "location",
+          "environment",
+          "owner",
           "ha_state",
           "policy_status",
           "health",
@@ -823,10 +1226,30 @@
           "integration_name",
           "data_origin",
           "verification",
+          "revision",
           "last_seen_at",
           "removed_at"
         ],
         "title": "FirewallOut",
+        "type": "object"
+      },
+      "FirewallRef": {
+        "properties": {
+          "hostname": {
+            "title": "Hostname",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "hostname"
+        ],
+        "title": "FirewallRef",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -847,6 +1270,7 @@
           "kind": {
             "enum": [
               "firewall",
+              "rule",
               "user",
               "integration",
               "role"
@@ -874,6 +1298,119 @@
           "link"
         ],
         "title": "Hit",
+        "type": "object"
+      },
+      "HitsOut": {
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "firewall": {
+            "$ref": "#/components/schemas/FirewallRef"
+          },
+          "ha_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ha State"
+          },
+          "last_hit_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Hit At"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          }
+        },
+        "required": [
+          "firewall",
+          "ha_state",
+          "count",
+          "last_hit_at",
+          "read_at"
+        ],
+        "title": "HitsOut",
+        "type": "object"
+      },
+      "ImportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "apply": {
+            "default": false,
+            "description": "False only checks the file",
+            "title": "Apply",
+            "type": "boolean"
+          },
+          "csv": {
+            "maxLength": 900000,
+            "minLength": 1,
+            "title": "Csv",
+            "type": "string"
+          }
+        },
+        "required": [
+          "csv"
+        ],
+        "title": "ImportIn",
+        "type": "object"
+      },
+      "ImportOut": {
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "ignored_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ignored Columns",
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "applied",
+          "ignored_columns",
+          "lines"
+        ],
+        "title": "ImportOut",
         "type": "object"
       },
       "IntegrationCreate": {
@@ -924,6 +1461,22 @@
             "minLength": 2,
             "title": "Name",
             "type": "string"
+          },
+          "sync_interval_minutes": {
+            "default": 60,
+            "enum": [
+              0,
+              15,
+              30,
+              60,
+              120,
+              240,
+              480,
+              720,
+              1440
+            ],
+            "title": "Sync Interval Minutes",
+            "type": "integer"
           },
           "type": {
             "enum": [
@@ -1039,6 +1592,18 @@
             "title": "Name",
             "type": "string"
           },
+          "next_sync_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Sync At"
+          },
           "status": {
             "enum": [
               "not_connected",
@@ -1059,6 +1624,10 @@
               }
             ],
             "title": "Status Detail"
+          },
+          "sync_interval_minutes": {
+            "title": "Sync Interval Minutes",
+            "type": "integer"
           },
           "type": {
             "enum": [
@@ -1113,6 +1682,8 @@
           "connector_phase",
           "last_checked_at",
           "last_synced_at",
+          "sync_interval_minutes",
+          "next_sync_at",
           "ca_certificate",
           "credentials",
           "version",
@@ -1175,6 +1746,22 @@
             "minLength": 2,
             "title": "Name",
             "type": "string"
+          },
+          "sync_interval_minutes": {
+            "default": 60,
+            "enum": [
+              0,
+              15,
+              30,
+              60,
+              120,
+              240,
+              480,
+              720,
+              1440
+            ],
+            "title": "Sync Interval Minutes",
+            "type": "integer"
           }
         },
         "required": [
@@ -1202,6 +1789,10 @@
       },
       "JobOut": {
         "properties": {
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1296,7 +1887,8 @@
           "trigger": {
             "enum": [
               "manual",
-              "schedule"
+              "schedule",
+              "retry"
             ],
             "title": "Trigger",
             "type": "string"
@@ -1310,6 +1902,7 @@
           "integration_name",
           "status",
           "trigger",
+          "attempt",
           "result",
           "error",
           "created_at",
@@ -1317,6 +1910,40 @@
           "finished_at"
         ],
         "title": "JobOut",
+        "type": "object"
+      },
+      "LineOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "add",
+              "update",
+              "unchanged",
+              "error"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "name",
+          "action",
+          "detail"
+        ],
+        "title": "LineOut",
         "type": "object"
       },
       "Live": {
@@ -1415,6 +2042,66 @@
         "title": "MembershipOut",
         "type": "object"
       },
+      "Metadata": {
+        "additionalProperties": false,
+        "description": "Editable for every firewall.",
+        "properties": {
+          "environment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "production",
+                  "dr",
+                  "uat",
+                  "test",
+                  "development",
+                  "lab"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "notes": {
+            "default": "",
+            "maxLength": 2000,
+            "minLength": 0,
+            "title": "Notes",
+            "type": "string"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          }
+        },
+        "title": "Metadata",
+        "type": "object"
+      },
       "NotificationOut": {
         "properties": {
           "body": {
@@ -1481,6 +2168,99 @@
         "title": "NotificationOut",
         "type": "object"
       },
+      "ObjectOut": {
+        "properties": {
+          "data_origin": {
+            "enum": [
+              "live",
+              "simulated",
+              "demo"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "device_group": {
+            "title": "Device Group",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "integration_name": {
+            "title": "Integration Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "address",
+              "address_group",
+              "service",
+              "service_group"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scope_id": {
+            "format": "uuid",
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "value_type": {
+            "title": "Value Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "value",
+          "value_type",
+          "members",
+          "description",
+          "tags",
+          "scope_id",
+          "device_group",
+          "integration_name",
+          "data_origin",
+          "last_seen_at"
+        ],
+        "title": "ObjectOut",
+        "type": "object"
+      },
       "Page_AuditOut_": {
         "properties": {
           "items": {
@@ -1507,6 +2287,34 @@
           "next_cursor"
         ],
         "title": "Page[AuditOut]",
+        "type": "object"
+      },
+      "Page_EventOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[EventOut]",
         "type": "object"
       },
       "Page_FirewallOut_": {
@@ -1591,6 +2399,90 @@
           "next_cursor"
         ],
         "title": "Page[NotificationOut]",
+        "type": "object"
+      },
+      "Page_ObjectOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ObjectOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[ObjectOut]",
+        "type": "object"
+      },
+      "Page_RuleOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[RuleOut]",
+        "type": "object"
+      },
+      "Page_SnapshotOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[SnapshotOut]",
         "type": "object"
       },
       "Page_UserOut_": {
@@ -1847,6 +2739,744 @@
         "title": "RolesIn",
         "type": "object"
       },
+      "RuleDetail": {
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "addresses": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ObjectOut"
+            },
+            "title": "Addresses",
+            "type": "object"
+          },
+          "application_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Name"
+          },
+          "applications": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applications",
+            "type": "array"
+          },
+          "data_origin": {
+            "enum": [
+              "live",
+              "simulated",
+              "demo"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "destination_zones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Destination Zones",
+            "type": "array"
+          },
+          "destinations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Destinations",
+            "type": "array"
+          },
+          "device_group": {
+            "title": "Device Group",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "firewall_count": {
+            "title": "Firewall Count",
+            "type": "integer"
+          },
+          "firewalls": {
+            "items": {
+              "$ref": "#/components/schemas/FirewallRef"
+            },
+            "title": "Firewalls",
+            "type": "array"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "hit_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Count"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/HitsOut"
+            },
+            "title": "Hits",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "integration_id": {
+            "format": "uuid",
+            "title": "Integration Id",
+            "type": "string"
+          },
+          "integration_name": {
+            "title": "Integration Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "security",
+              "nat"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_hit_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Hit At"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "negate_destination": {
+            "title": "Negate Destination",
+            "type": "boolean"
+          },
+          "negate_source": {
+            "title": "Negate Source",
+            "type": "boolean"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "provider_attributes": {
+            "additionalProperties": true,
+            "title": "Provider Attributes",
+            "type": "object"
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed At"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "rule_type": {
+            "title": "Rule Type",
+            "type": "string"
+          },
+          "rulebase": {
+            "enum": [
+              "pre",
+              "local",
+              "post"
+            ],
+            "title": "Rulebase",
+            "type": "string"
+          },
+          "scope_id": {
+            "format": "uuid",
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "security_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security Profile"
+          },
+          "service_objects": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ObjectOut"
+            },
+            "title": "Service Objects",
+            "type": "object"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "source_zones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Zones",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "translated_destinations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Translated Destinations",
+            "type": "array"
+          },
+          "translated_port": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Translated Port"
+          },
+          "translated_sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Translated Sources",
+            "type": "array"
+          },
+          "unresolved_addresses": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unresolved Addresses",
+            "type": "array"
+          },
+          "unresolved_services": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unresolved Services",
+            "type": "array"
+          },
+          "uuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uuid"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "rulebase",
+          "position",
+          "name",
+          "uuid",
+          "rule_type",
+          "scope_id",
+          "device_group",
+          "integration_id",
+          "integration_name",
+          "firewalls",
+          "firewall_count",
+          "source_zones",
+          "sources",
+          "negate_source",
+          "destination_zones",
+          "destinations",
+          "negate_destination",
+          "applications",
+          "services",
+          "action",
+          "translated_sources",
+          "translated_destinations",
+          "translated_port",
+          "security_profile",
+          "enabled",
+          "hit_count",
+          "last_hit_at",
+          "description",
+          "tags",
+          "owner",
+          "application_name",
+          "expires_on",
+          "revision",
+          "data_origin",
+          "last_seen_at",
+          "removed_at",
+          "first_seen_at",
+          "unresolved_addresses",
+          "unresolved_services",
+          "hits",
+          "addresses",
+          "service_objects",
+          "provider_attributes"
+        ],
+        "title": "RuleDetail",
+        "type": "object"
+      },
+      "RuleOut": {
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "application_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Name"
+          },
+          "applications": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applications",
+            "type": "array"
+          },
+          "data_origin": {
+            "enum": [
+              "live",
+              "simulated",
+              "demo"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "destination_zones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Destination Zones",
+            "type": "array"
+          },
+          "destinations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Destinations",
+            "type": "array"
+          },
+          "device_group": {
+            "title": "Device Group",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "firewall_count": {
+            "title": "Firewall Count",
+            "type": "integer"
+          },
+          "firewalls": {
+            "items": {
+              "$ref": "#/components/schemas/FirewallRef"
+            },
+            "title": "Firewalls",
+            "type": "array"
+          },
+          "hit_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Count"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "integration_id": {
+            "format": "uuid",
+            "title": "Integration Id",
+            "type": "string"
+          },
+          "integration_name": {
+            "title": "Integration Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "security",
+              "nat"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_hit_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Hit At"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "negate_destination": {
+            "title": "Negate Destination",
+            "type": "boolean"
+          },
+          "negate_source": {
+            "title": "Negate Source",
+            "type": "boolean"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed At"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "rule_type": {
+            "title": "Rule Type",
+            "type": "string"
+          },
+          "rulebase": {
+            "enum": [
+              "pre",
+              "local",
+              "post"
+            ],
+            "title": "Rulebase",
+            "type": "string"
+          },
+          "scope_id": {
+            "format": "uuid",
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "security_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security Profile"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "source_zones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Zones",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "translated_destinations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Translated Destinations",
+            "type": "array"
+          },
+          "translated_port": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Translated Port"
+          },
+          "translated_sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Translated Sources",
+            "type": "array"
+          },
+          "uuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uuid"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "rulebase",
+          "position",
+          "name",
+          "uuid",
+          "rule_type",
+          "scope_id",
+          "device_group",
+          "integration_id",
+          "integration_name",
+          "firewalls",
+          "firewall_count",
+          "source_zones",
+          "sources",
+          "negate_source",
+          "destination_zones",
+          "destinations",
+          "negate_destination",
+          "applications",
+          "services",
+          "action",
+          "translated_sources",
+          "translated_destinations",
+          "translated_port",
+          "security_profile",
+          "enabled",
+          "hit_count",
+          "last_hit_at",
+          "description",
+          "tags",
+          "owner",
+          "application_name",
+          "expires_on",
+          "revision",
+          "data_origin",
+          "last_seen_at",
+          "removed_at"
+        ],
+        "title": "RuleOut",
+        "type": "object"
+      },
+      "RuleSummary": {
+        "properties": {
+          "disabled": {
+            "title": "Disabled",
+            "type": "integer"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "integer"
+          },
+          "nat": {
+            "title": "Nat",
+            "type": "integer"
+          },
+          "never_hit": {
+            "title": "Never Hit",
+            "type": "integer"
+          },
+          "security": {
+            "title": "Security",
+            "type": "integer"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "integer"
+          },
+          "unresolved_addresses": {
+            "title": "Unresolved Addresses",
+            "type": "integer"
+          },
+          "unresolved_services": {
+            "title": "Unresolved Services",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "security",
+          "nat",
+          "disabled",
+          "never_hit",
+          "expired",
+          "unresolved_addresses",
+          "unresolved_services",
+          "simulated"
+        ],
+        "title": "RuleSummary",
+        "type": "object"
+      },
       "SampleOut": {
         "properties": {
           "dataplane_cpu": {
@@ -1963,7 +3593,8 @@
             "enum": [
               "live",
               "simulated",
-              "demo"
+              "demo",
+              "manual"
             ],
             "title": "Data Origin",
             "type": "string"
@@ -1988,6 +3619,7 @@
           },
           "kind": {
             "enum": [
+              "shared",
               "device_group",
               "vsys"
             ],
@@ -2139,6 +3771,57 @@
         "title": "SignedOut",
         "type": "object"
       },
+      "SnapshotOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "integration_id": {
+            "format": "uuid",
+            "title": "Integration Id",
+            "type": "string"
+          },
+          "integration_name": {
+            "title": "Integration Name",
+            "type": "string"
+          },
+          "objects": {
+            "title": "Objects",
+            "type": "integer"
+          },
+          "rules": {
+            "title": "Rules",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "taken_at": {
+            "format": "date-time",
+            "title": "Taken At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "integration_id",
+          "integration_name",
+          "taken_at",
+          "sha256",
+          "size",
+          "rules",
+          "objects"
+        ],
+        "title": "SnapshotOut",
+        "type": "object"
+      },
       "SummaryOut": {
         "properties": {
           "connected": {
@@ -2147,6 +3830,10 @@
           },
           "critical": {
             "title": "Critical",
+            "type": "integer"
+          },
+          "disconnected": {
+            "title": "Disconnected",
             "type": "integer"
           },
           "out_of_sync": {
@@ -2176,6 +3863,7 @@
         "required": [
           "total",
           "connected",
+          "disconnected",
           "warning",
           "critical",
           "out_of_sync",
@@ -2214,6 +3902,76 @@
           "checks"
         ],
         "title": "SystemStatus",
+        "type": "object"
+      },
+      "TemplateOut": {
+        "properties": {
+          "data_origin": {
+            "enum": [
+              "live",
+              "simulated",
+              "demo"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "firewalls": {
+            "items": {
+              "$ref": "#/components/schemas/FirewallRef"
+            },
+            "title": "Firewalls",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "integration_name": {
+            "title": "Integration Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "template",
+              "template_stack"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "description",
+          "members",
+          "firewalls",
+          "integration_name",
+          "data_origin",
+          "last_seen_at"
+        ],
+        "title": "TemplateOut",
         "type": "object"
       },
       "TypeOut": {
@@ -2803,6 +4561,1144 @@
         ]
       }
     },
+    "/api/v1/firewall-rules": {
+      "get": {
+        "operationId": "policies-list_rules",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "security",
+                    "nat"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "in": "query",
+            "name": "destination",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Destination"
+            }
+          },
+          {
+            "in": "query",
+            "name": "port",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Port"
+            }
+          },
+          {
+            "in": "query",
+            "name": "application",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Application"
+            }
+          },
+          {
+            "description": "Also rules that match because they say any",
+            "in": "query",
+            "name": "include_any",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Also rules that match because they say any",
+              "title": "Include Any",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "integration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Integration"
+            }
+          },
+          {
+            "description": "Rules written in this device group",
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rules written in this device group",
+              "title": "Scope"
+            }
+          },
+          {
+            "description": "Rules this firewall receives",
+            "in": "query",
+            "name": "firewall",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rules this firewall receives",
+              "title": "Firewall"
+            }
+          },
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "allow",
+                    "deny"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "enabled",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enabled"
+            }
+          },
+          {
+            "in": "query",
+            "name": "usage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "never",
+                    "used",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Usage"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expired",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Expired",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "removed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Removed",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RuleOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List security and NAT rules in evaluation order",
+        "tags": [
+          "Policies"
+        ]
+      }
+    },
+    "/api/v1/firewall-rules/count": {
+      "get": {
+        "operationId": "policies-count",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "security",
+                    "nat"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "in": "query",
+            "name": "destination",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Destination"
+            }
+          },
+          {
+            "in": "query",
+            "name": "port",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Port"
+            }
+          },
+          {
+            "in": "query",
+            "name": "application",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Application"
+            }
+          },
+          {
+            "description": "Also rules that match because they say any",
+            "in": "query",
+            "name": "include_any",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Also rules that match because they say any",
+              "title": "Include Any",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "integration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Integration"
+            }
+          },
+          {
+            "description": "Rules written in this device group",
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rules written in this device group",
+              "title": "Scope"
+            }
+          },
+          {
+            "description": "Rules this firewall receives",
+            "in": "query",
+            "name": "firewall",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rules this firewall receives",
+              "title": "Firewall"
+            }
+          },
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "allow",
+                    "deny"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "enabled",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enabled"
+            }
+          },
+          {
+            "in": "query",
+            "name": "usage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "never",
+                    "used",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Usage"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expired",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Expired",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "removed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Removed",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "How many rules match the filters",
+        "tags": [
+          "Policies"
+        ]
+      }
+    },
+    "/api/v1/firewall-rules/export": {
+      "get": {
+        "operationId": "policies-export",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "xlsx",
+                "csv"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "security",
+                    "nat"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "in": "query",
+            "name": "destination",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Destination"
+            }
+          },
+          {
+            "in": "query",
+            "name": "port",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Port"
+            }
+          },
+          {
+            "in": "query",
+            "name": "application",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Application"
+            }
+          },
+          {
+            "description": "Also rules that match because they say any",
+            "in": "query",
+            "name": "include_any",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Also rules that match because they say any",
+              "title": "Include Any",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "integration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Integration"
+            }
+          },
+          {
+            "description": "Rules written in this device group",
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rules written in this device group",
+              "title": "Scope"
+            }
+          },
+          {
+            "description": "Rules this firewall receives",
+            "in": "query",
+            "name": "firewall",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rules this firewall receives",
+              "title": "Firewall"
+            }
+          },
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "allow",
+                    "deny"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "enabled",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enabled"
+            }
+          },
+          {
+            "in": "query",
+            "name": "usage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "never",
+                    "used",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Usage"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expired",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Expired",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "removed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Removed",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download rules as Excel or CSV",
+        "tags": [
+          "Policies"
+        ]
+      }
+    },
+    "/api/v1/firewall-rules/summary": {
+      "get": {
+        "operationId": "policies-summary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Counts of rules",
+        "tags": [
+          "Policies"
+        ]
+      }
+    },
+    "/api/v1/firewall-rules/{rule_id}": {
+      "get": {
+        "operationId": "policies-get_rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One rule",
+        "tags": [
+          "Policies"
+        ]
+      }
+    },
+    "/api/v1/firewall-rules/{rule_id}/details": {
+      "put": {
+        "operationId": "policies-edit_details",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetailsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set owner, application and expiry date (needs If-Match)",
+        "tags": [
+          "Policies"
+        ]
+      }
+    },
+    "/api/v1/firewall-rules/{rule_id}/history": {
+      "get": {
+        "operationId": "policies-history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_EventOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What changed on a rule",
+        "tags": [
+          "Policies"
+        ]
+      }
+    },
     "/api/v1/firewalls": {
       "get": {
         "operationId": "firewalls-list_firewalls",
@@ -2867,6 +5763,7 @@
                 {
                   "enum": [
                     "disconnected",
+                    "not_monitored",
                     "out_of_sync",
                     "good",
                     "warning",
@@ -2880,6 +5777,47 @@
                 }
               ],
               "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "production",
+                    "dr",
+                    "uat",
+                    "test",
+                    "development",
+                    "lab"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "location",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location"
             }
           },
           {
@@ -2948,12 +5886,65 @@
         "tags": [
           "Firewalls"
         ]
+      },
+      "post": {
+        "operationId": "firewalls-create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirewallCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirewallOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add a firewall by hand",
+        "tags": [
+          "Firewalls"
+        ]
       }
     },
     "/api/v1/firewalls/export": {
       "get": {
         "operationId": "firewalls-export",
         "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "xlsx",
+                "csv"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
           {
             "in": "query",
             "name": "q",
@@ -3014,6 +6005,7 @@
                 {
                   "enum": [
                     "disconnected",
+                    "not_monitored",
                     "out_of_sync",
                     "good",
                     "warning",
@@ -3027,6 +6019,47 @@
                 }
               ],
               "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "production",
+                    "dr",
+                    "uat",
+                    "test",
+                    "development",
+                    "lab"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "location",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location"
             }
           },
           {
@@ -3055,7 +6088,73 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Download firewalls as CSV",
+        "summary": "Download firewalls as Excel or CSV",
+        "tags": [
+          "Firewalls"
+        ]
+      }
+    },
+    "/api/v1/firewalls/import": {
+      "post": {
+        "operationId": "firewalls-import_csv",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check or import a CSV file",
+        "tags": [
+          "Firewalls"
+        ]
+      }
+    },
+    "/api/v1/firewalls/locations": {
+      "get": {
+        "operationId": "firewalls-locations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Firewalls-Locations",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Locations in use",
         "tags": [
           "Firewalls"
         ]
@@ -3083,6 +6182,40 @@
       }
     },
     "/api/v1/firewalls/{firewall_id}": {
+      "delete": {
+        "operationId": "firewalls-remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "firewall_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Firewall Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove a firewall that was added by hand",
+        "tags": [
+          "Firewalls"
+        ]
+      },
       "get": {
         "operationId": "firewalls-get_firewall",
         "parameters": [
@@ -3120,6 +6253,73 @@
           }
         },
         "summary": "One firewall",
+        "tags": [
+          "Firewalls"
+        ]
+      },
+      "put": {
+        "operationId": "firewalls-edit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "firewall_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Firewall Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirewallEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirewallOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit a firewall (needs If-Match)",
         "tags": [
           "Firewalls"
         ]
@@ -3531,6 +6731,40 @@
           },
           {
             "in": "query",
+            "name": "job_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Job Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "integration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Integration"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -3844,6 +7078,264 @@
         "summary": "Mark one as read",
         "tags": [
           "Notifications"
+        ]
+      }
+    },
+    "/api/v1/policy-objects": {
+      "get": {
+        "operationId": "policies-list_objects",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "address",
+                    "address_group",
+                    "service",
+                    "service_group"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scope"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ObjectOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Address and service objects",
+        "tags": [
+          "Policies"
+        ]
+      }
+    },
+    "/api/v1/policy-snapshots": {
+      "get": {
+        "operationId": "policies-list_snapshots",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "integration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Integration"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_SnapshotOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Copies of the policy, one for each change",
+        "tags": [
+          "Policies"
+        ]
+      }
+    },
+    "/api/v1/policy-snapshots/{snapshot_id}/download": {
+      "get": {
+        "operationId": "policies-download_snapshot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download a policy copy",
+        "tags": [
+          "Policies"
+        ]
+      }
+    },
+    "/api/v1/policy-templates": {
+      "get": {
+        "operationId": "policies-list_templates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TemplateOut"
+                  },
+                  "title": "Response Policies-List Templates",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Templates and template stacks",
+        "tags": [
+          "Policies"
         ]
       }
     },

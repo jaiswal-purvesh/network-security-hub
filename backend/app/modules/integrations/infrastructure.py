@@ -13,6 +13,9 @@ class Integration(UuidPk, Timestamps, Base):
         CheckConstraint("status IN ('not_connected', 'connected', 'error', 'disabled')", name="status"),
         CheckConstraint("verification IN ('unverified', 'verified')", name="verification"),
         CheckConstraint("data_origin IN ('live', 'simulated', 'demo')", name="data_origin"),
+        CheckConstraint(
+            "sync_interval_minutes = 0 OR sync_interval_minutes BETWEEN 15 AND 1440", name="sync_interval_minutes"
+        ),
         Index("uq_integrations_name_lower", text("lower(name)"), unique=True),
     )
 
@@ -26,6 +29,10 @@ class Integration(UuidPk, Timestamps, Base):
     data_origin: Mapped[str] = mapped_column(String(20), default="live")
     last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 0 means only by hand.
+    sync_interval_minutes: Mapped[int] = mapped_column(default=60, server_default="60")
+    # None: at the next opportunity, or never when the interval is 0.
+    next_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Public certificate of a private certificate authority. Not a secret.
     ca_certificate: Mapped[str | None] = mapped_column(Text)
     version: Mapped[int] = mapped_column(default=1, server_default="1")

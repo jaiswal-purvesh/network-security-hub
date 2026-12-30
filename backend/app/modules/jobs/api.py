@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from app.core.pagination import Page, PageParams, page_params
@@ -22,7 +22,8 @@ class JobOut(BaseModel):
     integration_id: uuid.UUID | None
     integration_name: str | None
     status: Literal["queued", "running", "succeeded", "failed"]
-    trigger: Literal["manual", "schedule"]
+    trigger: Literal["manual", "schedule", "retry"]
+    attempt: int
     result: dict[str, Any]
     error: str | None
     created_at: datetime
@@ -53,8 +54,10 @@ def list_jobs(
     _: Annotated[Principal, Depends(require("job:view"))],
     params: Annotated[PageParams, Depends(page_params)],
     status: Literal["queued", "running", "succeeded", "failed"] | None = None,
+    job_type: Annotated[str | None, Query(max_length=50)] = None,
+    integration: uuid.UUID | None = None,
 ) -> Page[JobOut]:
-    rows, cursor = jobs.list_jobs(db, params, status=status)
+    rows, cursor = jobs.list_jobs(db, params, status=status, job_type=job_type, integration=integration)
     return Page(items=[JobOut.of(j) for j in rows], next_cursor=cursor)
 
 

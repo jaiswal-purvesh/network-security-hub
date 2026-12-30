@@ -26,7 +26,7 @@ jobs:
         run: |
           psql -h localhost -U postgres -c "CREATE ROLE nsh_owner LOGIN PASSWORD 'nsh_owner'" \
             -c "CREATE ROLE nsh_app LOGIN PASSWORD 'nsh_app'" -c "CREATE DATABASE nsh_test OWNER nsh_owner"
-      - run: pytest --cov=app --cov=connectors --cov-fail-under=88
+      - run: pytest --cov=app --cov=connectors --cov-fail-under=90
       - run: pip-audit -r requirements.lock --no-deps --disable-pip
       - name: The published API description matches the code
         env: { NSH_DATABASE_URL: "postgresql+psycopg://x", NSH_SESSION_SECRET: ci-only-ci-only-ci-only-ci-only-ci }

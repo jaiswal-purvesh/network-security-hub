@@ -153,6 +153,8 @@ def test_job_runs_once_and_reports(as_user, queued):
         "notifications": 0,
         "health_samples": 0,
         "jobs": 0,
+        "rule_history": 0,
+        "policy_snapshots": 0,
     }
 
 

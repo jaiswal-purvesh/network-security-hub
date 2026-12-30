@@ -4,14 +4,17 @@ It answers the XML API commands the Hub sends, in the element layout that Palo A
 pan-os-python describe. It proves the Hub's own logic. It does not prove that a real Panorama
 answers the same way. Every serial number contains SIM, so the data cannot pass for a real estate.
 
-    POST /_fault {"fault": "auth"}   auth, slow, malformed, passive, partial, health, shrink, none
+    POST /_fault {"fault": "auth"}   auth, slow, malformed, passive, partial, health, shrink, rules, hits, none
+    POST /_policy {"remove": ["RULE"], "change": {"RULE": {"action": "deny"}}}   an empty body restores it
 """
 
 import math
+import re
 import time
 from typing import Annotated
 from xml.sax.saxutils import escape
 
+import policy_data
 from fastapi import Body, FastAPI, Form, Header, Response
 
 app = FastAPI(title="PAN-OS simulator", docs_url=None, redoc_url=None)
@@ -86,6 +89,15 @@ def fault(body: Annotated[dict[str, str], Body()]) -> dict[str, str]:
     return STATE
 
 
+@app.post("/_policy")
+def change_policy(body: Annotated[dict, Body()]) -> dict:
+    policy_data.REMOVED.clear()
+    policy_data.CHANGED.clear()
+    policy_data.REMOVED.update(body.get("remove", []))
+    policy_data.CHANGED.update(body.get("change", {}))
+    return body
+
+
 def ok(result: str) -> Response:
     return Response(f'<response status="success"><result>{result}</result></response>', media_type="application/xml")
 
@@ -103,7 +115,9 @@ def visible() -> list[tuple]:
 def api(
     role: str,
     type: Annotated[str, Form()],
-    cmd: Annotated[str, Form()],
+    cmd: Annotated[str, Form()] = "",
+    action: Annotated[str, Form()] = "",
+    xpath: Annotated[str, Form()] = "",
     target: Annotated[str | None, Form()] = None,
     x_pan_key: Annotated[str | None, Header()] = None,
 ) -> Response:
@@ -112,6 +126,10 @@ def api(
         time.sleep(3)
     if x_pan_key != KEY or current == "auth":
         return error(16, "Unauthorized request", 403)
+    if type == "config" and action == "show":
+        if current == "rules":
+            return error(13, "Server busy")
+        return configuration(role, xpath)
     if type != "op" or not cmd.startswith("<show>"):
         return error(17, "The simulator only answers show commands")
     if current == "malformed":
@@ -125,8 +143,43 @@ def api(
             return error(13, f"{target} not connected")
         if current == "health" and unit[0].endswith("3"):
             return error(13, "Command timed out on the firewall")
+        if "rule-hit-count" in cmd:
+            if current == "hits" and unit[0].endswith("3"):
+                return error(13, "Command timed out on the firewall")
+            vsys, kind = re.findall(r"entry name='([\w-]+)'", cmd)
+            chain = ["standalone"] if not panorama else ["shared", *chain_of(unit[0])]
+            return ok(policy_data.hits_xml(unit[0], chain, vsys, kind, time.time()))
         return ok(firewall_answer(unit, cmd))
     return ok(panorama_answer(cmd))
+
+
+def chain_of(serial: str, tree: dict | None = None) -> list[str]:
+    """The device group of a firewall and the groups above it, from the top."""
+    for name, below in (HIERARCHY if tree is None else tree).items():
+        if any(serial == s for s, _, _ in MEMBERS.get(name, [])):
+            return [name]
+        if found := chain_of(serial, below):
+            return [name, *found]
+    return []
+
+
+def configuration(role: str, xpath: str) -> Response:
+    device = "/config/devices/entry[@name='localhost.localdomain']"
+    if part := re.fullmatch(r"/config/shared/([\w-]+)", xpath):
+        found = policy_data.section("shared" if role == "panorama" else "none", part[1])
+    elif xpath == f"{device}/template-stack":
+        found = policy_data.stacks_xml()
+    elif xpath == f"{device}/template/entry/@name":
+        found = "".join(f'<entry name="{n}"/>' for n in policy_data.TEMPLATES)
+    elif scope := re.fullmatch(re.escape(device) + r"/(device-group|vsys)/entry\[@name='([^']+)'\]", xpath):
+        name = scope[2] if scope[1] == "device-group" else "standalone"
+        body = "".join(policy_data.section(name, p) for p in policy_data.PARTS)
+        # Something the Hub must neither store nor show, to prove that it does not.
+        body += "<external-list><entry name='EDL'><password>NOT-A-REAL-SECRET</password></entry></external-list>"
+        found = f'<entry name="{scope[2]}">{body}</entry>'
+    else:
+        found = ""
+    return ok(found) if found else error(7, "No such node")
 
 
 def panorama_answer(cmd: str) -> str:

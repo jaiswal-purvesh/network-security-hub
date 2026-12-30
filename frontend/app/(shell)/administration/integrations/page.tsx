@@ -14,8 +14,10 @@ import { PageHeader, Panel } from "@/components/ui/panel";
 import { EmptyState, InlineError } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { api, errorText, type Integration, type IntegrationType, type Job } from "@/lib/api/client";
-import { dateTime } from "@/lib/format";
+import { dateTime, every } from "@/lib/format";
 import { useCan } from "@/lib/session";
+
+const INTERVALS = [15, 30, 60, 120, 240, 480, 720, 1440, 0];
 
 export default function IntegrationsPage() {
   return <Guard permission="integration:view"><Integrations /></Guard>;
@@ -60,7 +62,7 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
   const [form, setForm] = useState({
     name: integration?.name ?? "", type: integration?.type ?? types[0]!.code, base_url: integration?.base_url ?? "",
     description: integration?.description ?? "", ca: integration?.ca_certificate ?? "", vault: credential?.vault_name ?? "", secret: credential?.secret_name ?? "",
-    enabled: integration?.status !== "disabled",
+    enabled: integration?.status !== "disabled", interval: String(integration?.sync_interval_minutes ?? 60),
   });
   const simulated = integration !== undefined && integration.data_origin !== "live";
   const maySync = useCan()("integration:sync");
@@ -85,7 +87,7 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
     e.preventDefault();
     if (Boolean(form.vault) !== Boolean(form.secret)) { setProblem("Give both the vault and the secret name, or leave both empty."); return; }
     const body = {
-      name: form.name, base_url: type.needs_address ? form.base_url : null, description: form.description, ca_certificate: form.ca || null,
+      name: form.name, base_url: type.needs_address ? form.base_url : null, description: form.description, sync_interval_minutes: Number(form.interval), ca_certificate: form.ca || null,
       credential: form.vault ? { vault_name: form.vault, secret_name: form.secret, expires_at: credential?.expires_at ?? null } : null,
     };
     void run(integration ? "Integration saved" : "Integration added", () => integration
@@ -99,7 +101,7 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
         {integration && (
           <div className="rounded-md bg-page p-3 text-sm">
             <p className="flex flex-wrap items-center gap-2"><StatusBadge status={integration.status} />{simulated && <StatusBadge status={integration.data_origin} />}<span>{integration.status_detail ?? "Not contacted yet"}</span></p>
-            <p className="mt-1.5 text-muted">Last checked: {dateTime(integration.last_checked_at)}. Last synchronised: {dateTime(integration.last_synced_at)}.</p>
+            <p className="mt-1.5 text-muted">Last checked: {dateTime(integration.last_checked_at)}. Last synchronised: {dateTime(integration.last_synced_at)}.{integration.next_sync_at && ` Next: ${dateTime(integration.next_sync_at)}.`}</p>
             {maySync && integration.connector_available && integration.status !== "disabled" && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button busy={busy} onClick={() => start("test", "Connection test started")}>Test connection</Button>
@@ -117,9 +119,14 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
           <TextField label="Name" required minLength={2} maxLength={100} value={form.name} onChange={set("name")} />
           {type.needs_address && <TextField label="Address" required type="url" pattern="https://.+" placeholder="https://panorama.example.com" value={form.base_url} onChange={set("base_url")} disabled={simulated} />}
           <TextField label="Description" maxLength={500} value={form.description} onChange={set("description")} />
+          {type.connector_available && (
+            <SelectField label="Synchronise" value={form.interval} onChange={set("interval")} hint="A failed synchronisation is tried again after 1, 5 and 15 minutes.">
+              {INTERVALS.map((m) => <option key={m} value={m}>{every(m)}</option>)}
+            </SelectField>
+          )}
           {!simulated && <fieldset className="space-y-3 rounded-md border border-line p-3">
             <legend className="px-1 text-sm font-medium">Read-only credential in Azure Key Vault</legend>
-            <p className="text-sm text-muted">Only the location is stored. Never enter the API key or password itself.</p>
+            <p className="text-sm text-muted">Only the location is stored. Never enter the API key or password itself. Use an account with the role Superuser (read-only).</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <TextField label="Vault name" pattern="[A-Za-z][A-Za-z0-9\-]{1,22}[A-Za-z0-9]" value={form.vault} onChange={set("vault")} />
               <TextField label="Secret name" pattern="[A-Za-z0-9\-]{1,127}" value={form.secret} onChange={set("secret")} />

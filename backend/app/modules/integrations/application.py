@@ -1,6 +1,6 @@
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from cryptography import x509
 from cryptography.hazmat.primitives.serialization import Encoding
@@ -93,10 +93,12 @@ def create(
     description: str,
     credential: CredentialInput | None,
     ca_certificate: str | None = None,
+    sync_interval_minutes: int = 60,
 ) -> Integration:
     row = Integration(
         id=uuid.uuid4(), name=name, type=type_, base_url=_address(type_, base_url), description=description,
         status="not_connected", created_by=principal.user_id, ca_certificate=_certificate(ca_certificate),
+        sync_interval_minutes=sync_interval_minutes,
     )  # fmt: skip
     _set_credential(row, credential)
     db.add(row)
@@ -133,12 +135,16 @@ def edit(
     enabled: bool,
     credential: CredentialInput | None,
     ca_certificate: str | None = None,
+    sync_interval_minutes: int = 60,
 ) -> Integration:
     row = db.scalar(select(Integration).where(Integration.id == integration_id).with_for_update(of=Integration))
     if row is None:
         raise NotFound("This integration does not exist.")
     check_version(row.version, expected)
-    before = {"name": row.name, "address": row.base_url, "enabled": row.status != "disabled"}
+    before = {
+        "name": row.name, "address": row.base_url, "enabled": row.status != "disabled",
+        "sync_interval_minutes": row.sync_interval_minutes,
+    }  # fmt: skip
     simulated = row.data_origin != "live"
     # A simulated integration can never be pointed at a real system, or its data would be mislabelled.
     address = row.base_url if simulated else _address(row.type, base_url)
@@ -155,7 +161,12 @@ def edit(
         _set_credential(row, credential)
         row.ca_certificate = _certificate(ca_certificate)
     row.updated_at = func.now()  # makes the version move even when only the credential changed
-    after = {"name": name, "address": address, "enabled": enabled}
+    if sync_interval_minutes != row.sync_interval_minutes:
+        row.sync_interval_minutes = sync_interval_minutes
+        row.next_sync_at = _after(sync_interval_minutes)
+    after = {
+        "name": name, "address": address, "enabled": enabled, "sync_interval_minutes": sync_interval_minutes
+    }  # fmt: skip
     try:
         db.flush()
     except IntegrityError as exc:
@@ -217,15 +228,32 @@ def seed_simulated(db: Session, simulator_url: str) -> None:
             )
 
 
-def ready_to_sync(db: Session, *, never_synced: bool = False) -> list[Integration]:
-    rows = db.scalars(select(Integration).where(Integration.status != "disabled"))
+def _after(minutes: int) -> datetime | None:
+    return utcnow() + timedelta(minutes=minutes) if minutes else None
+
+
+def ready_to_sync(db: Session, *, due: bool = False) -> list[Integration]:
+    stmt = select(Integration).where(Integration.status != "disabled")
+    if due:
+        never = Integration.next_sync_at.is_(None) & (Integration.sync_interval_minutes > 0)
+        stmt = stmt.where(never | (Integration.next_sync_at <= utcnow()))
     return [
         r
-        for r in rows
-        if TYPES[r.type].connector_available
-        and (r.data_origin == "simulated" or r.credentials)
-        and not (never_synced and r.last_synced_at)
+        for r in db.scalars(stmt)
+        if TYPES[r.type].connector_available and (r.data_origin == "simulated" or r.credentials)
     ]
+
+
+def plan_next_sync(db: Session, integration_id: uuid.UUID, *, retry_after: int | None = None) -> None:
+    """After the interval, or sooner when a failed synchronisation is tried again."""
+    interval = db.scalar(select(Integration.sync_interval_minutes).where(Integration.id == integration_id)) or 0
+    minutes = min(filter(None, (retry_after, interval)), default=0)
+    db.execute(
+        update(Integration)
+        .where(Integration.id == integration_id)
+        .values(next_sync_at=_after(minutes))
+        .execution_options(synchronize_session=False)
+    )
 
 
 def set_outcome(

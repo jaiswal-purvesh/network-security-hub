@@ -2,6 +2,10 @@ JOB_TYPES = {
     "platform.audit_verify": "Check the audit log",
     "platform.cleanup": "Clean up old records",
     "integration.test": "Test a connection",
-    "integration.sync": "Synchronise firewalls",
+    "integration.sync": "Synchronise firewalls and rules",
 }
 FINISHED = ("succeeded", "failed")
+
+# Minutes to wait before each new attempt. After the last one the normal schedule takes over.
+RETRY_AFTER = (1, 5, 15)
+SYNC = "integration.sync"

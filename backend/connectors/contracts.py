@@ -2,20 +2,26 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Literal, Protocol
 
 
 class ConnectorError(Exception):
     """A failure with a message that is safe to show to a user."""
 
+    # Whether trying again later can help. A refused key is never retried: it could lock the account.
+    temporary = False
+
 
 class AuthenticationFailed(ConnectorError): ...
 
 
-class Unreachable(ConnectorError): ...
+class Unreachable(ConnectorError):
+    temporary = True
 
 
-class UnexpectedAnswer(ConnectorError): ...
+class UnexpectedAnswer(ConnectorError):
+    temporary = True
 
 
 @dataclass(frozen=True)
@@ -28,11 +34,11 @@ class SystemInfo:
 
 @dataclass(frozen=True)
 class NormalizedScope:
-    """The place a rule lives: a device group or a virtual system."""
+    """The place a rule lives: a device group, a virtual system, or Shared above all device groups."""
 
     external_id: str
     name: str
-    kind: Literal["device_group", "vsys"]
+    kind: Literal["shared", "device_group", "vsys"]
     parent_external_id: str | None = None
 
 
@@ -76,10 +82,84 @@ class HealthReading:
     throughput_kbps: int | None = None
 
 
+ObjectKind = Literal["address", "address_group", "service", "service_group"]
+RuleKind = Literal["security", "nat"]
+
+
+@dataclass(frozen=True)
+class NormalizedObject:
+    scope_external_id: str
+    kind: ObjectKind
+    name: str
+    value: str  # "10.1.0.0/16", "tcp/443", or a dynamic group's filter; empty for a static group
+    value_type: str  # ip-netmask, ip-range, ip-wildcard, fqdn, port, static, dynamic
+    members: tuple[str, ...] = ()
+    description: str = ""
+    tags: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class NormalizedRule:
+    scope_external_id: str
+    kind: RuleKind
+    rulebase: Literal["pre", "local", "post"]
+    position: int  # from 1, inside its scope, kind and rulebase
+    name: str
+    uuid: str | None
+    rule_type: str
+    source_zones: tuple[str, ...]
+    sources: tuple[str, ...]
+    destination_zones: tuple[str, ...]
+    destinations: tuple[str, ...]
+    applications: tuple[str, ...]
+    services: tuple[str, ...]
+    action: str | None  # None for a NAT rule
+    security_profile: str | None
+    enabled: bool
+    description: str = ""
+    tags: tuple[str, ...] = ()
+    negate_source: bool = False
+    negate_destination: bool = False
+    # Serial numbers the rule is limited to, or excluded from when target_negate is set.
+    targets: tuple[str, ...] = ()
+    target_negate: bool = False
+    translated_sources: tuple[str, ...] = ()
+    translated_destinations: tuple[str, ...] = ()
+    translated_port: str | None = None
+    provider_attributes: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class NormalizedTemplate:
+    name: str
+    kind: Literal["template", "template_stack"]
+    members: tuple[str, ...] = ()  # the templates of a stack, highest priority first
+    firewalls: tuple[str, ...] = ()  # serial numbers
+    description: str = ""
+
+
+@dataclass(frozen=True)
+class Policy:
+    rules: Sequence[NormalizedRule]
+    objects: Sequence[NormalizedObject]
+    templates: Sequence[NormalizedTemplate]
+    document: bytes  # the rules and objects as the vendor sent them, and nothing else
+
+
+@dataclass(frozen=True)
+class RuleHits:
+    kind: RuleKind
+    rule_name: str
+    count: int
+    last_hit_at: datetime | None
+
+
 class FirewallConnector(Protocol):
     """Reading only. Writing is a separate contract that exists from Phase 7."""
 
     def check(self) -> SystemInfo: ...
     def inventory(self) -> Inventory: ...
     def health(self, firewall_external_id: str) -> HealthReading: ...
+    def policy(self, scopes: Sequence[NormalizedScope]) -> Policy: ...
+    def rule_hits(self, firewall_external_id: str, vsys: str) -> list[RuleHits]: ...
     def close(self) -> None: ...

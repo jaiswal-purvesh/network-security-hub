@@ -35,7 +35,7 @@ function Jobs() {
   };
   return (
     <>
-      <PageHeader title="Background jobs" description="Work done by the background worker. Both maintenance jobs also run every night. Firewalls are synchronised every hour."
+      <PageHeader title="Background jobs" description="Work done by the background worker. Both maintenance jobs also run every night. Each integration is synchronised at its own interval."
         action={mayRun && <div className="flex flex-wrap gap-2">
           <Button busy={busy === "platform.audit_verify"} onClick={() => start("platform.audit_verify")}>Check the audit log</Button>
           <Button busy={busy === "platform.cleanup"} onClick={() => start("platform.cleanup")}>Clean up old records</Button>
@@ -52,7 +52,7 @@ function Jobs() {
             empty={<EmptyState title="No jobs to show" />} columns={[
               { key: "job", header: "Job", cell: (j) => (j.integration_name ? `${j.label}: ${j.integration_name}` : j.label) },
               { key: "status", header: "Status", cell: (j) => <StatusBadge status={j.status} /> },
-              { key: "trigger", header: "Started by", cell: (j) => (j.trigger === "schedule" ? "Schedule" : "A user") },
+              { key: "trigger", header: "Started by", cell: (j) => (j.trigger === "manual" ? "A user" : j.trigger === "retry" ? `Attempt ${j.attempt}` : "Schedule") },
               { key: "created", header: "Requested", className: "whitespace-nowrap", cell: (j) => dateTime(j.created_at) },
               { key: "result", header: "Result", cell: result },
             ]} />

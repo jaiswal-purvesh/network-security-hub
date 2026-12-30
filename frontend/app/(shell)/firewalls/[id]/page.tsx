@@ -1,53 +1,72 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import useSWR from "swr";
 
+import { FirewallDialog } from "@/components/firewalls/edit-firewall";
+import { Facts } from "@/components/ui/facts";
 import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/form";
 import { PageHeader, Panel } from "@/components/ui/panel";
 import { PercentChart } from "@/components/ui/percent-chart";
 import { EmptyState, ErrorState } from "@/components/ui/states";
-import type { FirewallDetail, HealthSample } from "@/lib/api/client";
-import { dateTime } from "@/lib/format";
+import { useToast } from "@/components/ui/toast";
+import { api, errorText, type FirewallDetail, type HealthSample } from "@/lib/api/client";
+import { connection, dateTime, day, ENVIRONMENTS } from "@/lib/format";
+import { useCan } from "@/lib/session";
 
 const LINK = "font-medium text-petrol underline-offset-4 hover:underline";
-const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
-
-function Facts({ rows }: { rows: [string, ReactNode][] }) {
-  return <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>)}</dl>;
-}
 
 export default function FirewallPage() {
   const { id } = useParams<{ id: string }>();
   const { data: f, error, mutate } = useSWR<FirewallDetail>(`/firewalls/${id}`, { refreshInterval: 60_000 });
+  const can = useCan();
+  const router = useRouter();
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   if (error && !f) return <ErrorState error={error} onRetry={() => mutate()} />;
   if (!f) return <p role="status" className="text-muted">Loading</p>;
+  const byHand = f.data_origin === "manual";
+  const remove = async () => {
+    try { await api(`/firewalls/${f.id}`, { method: "DELETE" }); toast("Firewall removed"); router.push("/firewalls"); } catch (e) { toast(errorText(e)); }
+  };
   return (
     <>
       <p className="mb-2 text-sm"><Link href="/firewalls" className={LINK}>All firewalls</Link></p>
-      <PageHeader title={f.hostname} description={`${f.model}, PAN-OS ${f.version}`}
-        action={<div className="flex flex-wrap gap-2">{f.data_origin !== "live" && <StatusBadge status={f.data_origin} />}<StatusBadge status={f.connected ? "connected" : "disconnected"} /></div>} />
+      <PageHeader title={f.hostname} description={`${f.code}, ${f.vendor} ${f.model}, version ${f.version}`}
+        action={<div className="flex flex-wrap items-center gap-2">{f.data_origin !== "live" && <StatusBadge status={f.data_origin} />}<StatusBadge status={connection(f)} />
+          {can("policy:view") && f.device_groups.length > 0 && <Link href={`/firewalls/rules?firewall=${f.id}`} className={`ml-2 text-sm ${LINK}`}>Show its rules</Link>}
+          {can("inventory:edit") && !f.removed_at && <Button className="ml-2" onClick={() => setEditing(true)}>Edit</Button>}
+          {can("inventory:edit") && byHand && !f.removed_at && (confirming
+            ? <><Button variant="danger" onClick={remove}>Remove {f.hostname}</Button><Button onClick={() => setConfirming(false)}>Keep</Button></>
+            : <Button variant="danger" onClick={() => setConfirming(true)}>Remove</Button>)}</div>} />
       <div className="space-y-5">
-        {f.data_origin !== "live" && <p className="rounded-md border border-petrol/30 bg-petrol-tint px-4 py-2.5 text-sm text-petrol-dark"><strong className="font-semibold">Simulated data.</strong> This firewall does not exist.</p>}
+        {(f.data_origin === "simulated" || f.data_origin === "demo") && <p className="rounded-md border border-petrol/30 bg-petrol-tint px-4 py-2.5 text-sm text-petrol-dark"><strong className="font-semibold">Simulated data.</strong> This firewall does not exist.</p>}
         {f.data_origin === "live" && f.verification === "unverified" && <p className="rounded-md bg-warn-tint px-4 py-2.5 text-sm">The connector has not been verified against this system yet. Compare important values with the vendor console.</p>}
-        {f.removed_at && <p className="rounded-md bg-warn-tint px-4 py-2.5 text-sm">{f.integration_name} no longer reports this firewall. It was marked as removed on {dateTime(f.removed_at)}.</p>}
+        {f.removed_at && <p className="rounded-md bg-warn-tint px-4 py-2.5 text-sm">{byHand ? "Someone removed this firewall. It was" : `${f.integration_name} no longer reports this firewall. It was`} marked as removed on {dateTime(f.removed_at)}.</p>}
         <div className="grid items-start gap-5 lg:grid-cols-2">
           <Panel title="Firewall">
             <Facts rows={[
-              ["Serial number", <span key="s" className="font-mono">{f.serial}</span>],
+              ["Serial number", <span key="s" className="font-mono">{f.serial ?? "Not known"}</span>],
               ["Management address", <span key="a" className="font-mono">{f.management_ip ?? "None"}</span>],
               ["High availability", f.ha_state ? <span key="h"><span className="capitalize">{f.ha_state}</span>{f.ha_peer && <>, with <Link href={`/firewalls/${f.ha_peer.id}`} className={LINK}>{f.ha_peer.hostname}</Link> ({f.ha_peer.ha_state})</>}</span> : "Not in a pair"],
-              ["Vendor support", <span key="v" className="flex flex-wrap items-center gap-2"><StatusBadge status={f.support} />{f.support_ends_on && (f.support === "ended" ? "Ended" : "Until") + ` ${day.format(new Date(f.support_ends_on))}`}</span>],
-              ["Managed through", f.integration_name],
-              ["Last seen", dateTime(f.last_seen_at)],
+              ["Vendor support", <span key="v" className="flex flex-wrap items-center gap-2"><StatusBadge status={f.support} />{f.support_ends_on && (f.support === "ended" ? "Ended" : "Until") + ` ${day(f.support_ends_on)}`}</span>],
+              ["Location", f.location ?? "Not set"],
+              ["Environment", f.environment ? ENVIRONMENTS[f.environment] : "Not set"],
+              ["Owner", f.owner ?? "Not set"],
+              ...(f.notes ? [["Notes", <span key="n" className="whitespace-pre-wrap">{f.notes}</span>] as [string, ReactNode]] : []),
+              ["Managed through", f.integration_name ?? "Nothing. It was added by hand"],
+              ["Configuration", <StatusBadge key="c" status={f.policy_status} />],
+              ["Last synchronised", f.integration_id ? dateTime(f.last_seen_at) : "Never"],
               ["First seen", dateTime(f.first_seen_at)],
             ]} />
           </Panel>
           <Panel title="Device groups" flush>
-            {f.device_groups.length === 0 ? <EmptyState title="Not in a device group">Panorama pushes no rules to this firewall.</EmptyState> : (
+            {f.device_groups.length === 0 ? <EmptyState title="Not in a device group">{byHand ? "No connected system reports this firewall." : "Panorama pushes no rules to this firewall."}</EmptyState> : (
               <ul className="divide-y divide-line text-sm">
                 {f.device_groups.map((g) => (
                   <li key={g.scope_id + g.vsys} className="flex items-center justify-between gap-4 px-4 py-2.5">
@@ -59,11 +78,12 @@ export default function FirewallPage() {
             )}
           </Panel>
         </div>
-        <Health firewall={f} />
-        <Panel title="Other details from the firewall">
+        {!byHand && <Health firewall={f} />}
+        {Object.keys(f.provider_attributes).length > 0 && <Panel title="Other details from the firewall">
           <Facts rows={Object.entries(f.provider_attributes).map(([k, v]) => [k, String(v)])} />
-        </Panel>
+        </Panel>}
       </div>
+      {editing && <FirewallDialog firewall={f} onClose={() => setEditing(false)} onSaved={() => void mutate()} />}
     </>
   );
 }
@@ -78,7 +98,7 @@ function Health({ firewall }: { firewall: FirewallDetail }) {
   const series = (key: "dataplane_cpu" | "management_cpu" | "session_use" | "disk_used") => (data ?? []).map((s) => ({ at: at(s), value: s[key] }));
   const last = data?.at(-1);
   return (
-    <Panel title="Health" action={<StatusBadge status={firewall.connected ? firewall.health : "disconnected"} />}>
+    <Panel title="Health" action={<StatusBadge status={firewall.connected ? firewall.health : connection(firewall)} />}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <p className="text-sm">{firewall.health_reasons.length ? firewall.health_reasons.join(". ") : "All readings are within their limits"}. <span className="text-muted">Read every 5 minutes, last {dateTime(firewall.health_checked_at).toLowerCase() === "never" ? "never" : dateTime(firewall.health_checked_at)}.</span></p>
         <SelectField label="Period" value={hours} onChange={(e) => setHours(e.target.value)}><option value="6">Last 6 hours</option><option value="24">Last 24 hours</option><option value="168">Last 7 days</option></SelectField>

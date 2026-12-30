@@ -46,6 +46,22 @@ DEFINITIONS: dict[str, SettingDefinition] = {
             _days,
         ),
         SettingDefinition(
+            "retention.rule_history_days",
+            "Keep rule history (days)",
+            "Older changes of firewall rules are deleted by the nightly clean-up. The rules stay.",
+            "number",
+            1095,
+            _days,
+        ),
+        SettingDefinition(
+            "retention.policy_snapshots_days",
+            "Keep policy copies (days)",
+            "Older copies are deleted by the nightly clean-up. The newest copy of each system always stays.",
+            "number",
+            365,
+            _days,
+        ),
+        SettingDefinition(
             "retention.sync_jobs_days",
             "Keep job history (days)",
             "Older finished jobs are deleted by the nightly clean-up.",

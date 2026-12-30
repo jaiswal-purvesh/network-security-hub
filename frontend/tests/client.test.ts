@@ -18,7 +18,7 @@ it("turns a problem answer into a readable error", async () => {
   answer(422, { code: "validation_failed", detail: "Some fields are not valid.", request_id: "r1", errors: [{ field: "name", message: "Too short" }] });
   const error: ApiError = await api("/integrations", { method: "POST", body: {} }).catch((e: ApiError) => e) as ApiError;
   expect(error).toBeInstanceOf(ApiError);
-  expect(errorText(error)).toBe("name: Too short");
+  expect(errorText(error)).toBe("Name: Too short");
   expect(error.requestId).toBe("r1");
 });
 
@@ -34,4 +34,9 @@ it("describes recent times", () => {
   expect(timeAgo("2026-12-30T11:59:50Z", now)).toBe("just now");
   expect(timeAgo("2026-12-30T11:00:00Z", now)).toBe("1 hour ago");
   expect(timeAgo("2026-12-29T12:00:00Z", now)).toBe("yesterday");
+});
+
+it("a nested field is shown in plain words", () => {
+  const error = new ApiError(422, "validation_failed", "Some fields are not valid.", null, [{ field: "device.management_ip", message: "Value error, this is not an IP address" }]);
+  expect(errorText(error)).toBe("Management ip: this is not an IP address");
 });

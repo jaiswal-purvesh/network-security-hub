@@ -1,13 +1,10 @@
 import panos_sim
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import text
 
 from app.core.config import get_settings
-from app.core.db import get_sessionmaker
 from app.modules.firewalls import application as firewalls
 from app.modules.integrations import application as integrations
-from app.modules.integrations.infrastructure import Integration
-from app.modules.jobs import application as jobs
 
 LIVE = {
     "name": "Real Panorama",
@@ -17,34 +14,16 @@ LIVE = {
 }
 
 
-@pytest.fixture
-def sim(simulator):
-    with get_sessionmaker()() as db:
-        integrations.seed_simulated(db, get_settings().simulator_url)
-        db.commit()
-        ids = dict(db.execute(select(Integration.type, Integration.id)).all())
-    return ids
-
-
-@pytest.fixture
-def run(queued):
-    def _run(client, integration_id, what="sync"):
-        r = client.post(f"/api/v1/integrations/{integration_id}/{what}")
-        assert r.status_code == 202, r.text
-        with get_sessionmaker()() as db:
-            jobs.run(db, queued.pop())
-        return client.get(f"/api/v1/jobs/{r.json()['id']}").json()
-
-    return _run
-
-
 def test_sync_fills_the_inventory(as_user, sim, run):
     c = as_user("firewall-engineer")
     job = run(c, sim["panorama"])
     assert job["status"] == "succeeded", job
-    assert job["result"] == {
+    expected = {
         "firewalls": 14, "device_groups": 10, "added": 14, "changed": 0, "removed": 0, "health_failed": 0,
+        "security_rules": 27, "nat_rules": 4, "rules_added": 31, "rules_changed": 0, "rules_removed": 0,
+        "templates": 8, "hit_counts_failed": 0,
     }  # fmt: skip
+    assert job["result"].items() >= expected.items(), job["result"]
     rows = c.get("/api/v1/firewalls").json()["items"]
     assert [r["hostname"] for r in rows] == sorted(r["hostname"] for r in rows)
     assert {r["data_origin"] for r in rows} == {"simulated"}
@@ -170,7 +149,7 @@ def test_export_is_safe_and_recorded(as_user, sim, run, owner_engine):
     run(c, sim["panorama"])
     with owner_engine.begin() as conn:
         conn.execute(text("UPDATE firewalls SET hostname = '=HYPERLINK(\"http://evil\")' WHERE hostname = 'LAB-FW01'"))
-    r = c.get("/api/v1/firewalls/export")
+    r = c.get("/api/v1/firewalls/export", params={"format": "csv"})
     assert r.headers["content-type"].startswith("text/csv") and "simulated" in r.text
     assert "'=HYPERLINK" in r.text and "\n=HYPERLINK" not in r.text
     assert as_user("viewer").get("/api/v1/firewalls/export").status_code == 403

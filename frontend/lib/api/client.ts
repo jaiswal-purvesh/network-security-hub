@@ -21,6 +21,14 @@ export type FirewallDetail = Schemas["FirewallDetail"];
 export type FirewallSummary = Schemas["SummaryOut"];
 export type HealthSample = Schemas["SampleOut"];
 export type Scope = Schemas["ScopeOut"];
+export type Rule = Schemas["RuleOut"];
+export type RuleDetail = Schemas["RuleDetail"];
+export type RuleEvent = Schemas["EventOut"];
+export type RuleSummary = Schemas["RuleSummary"];
+export type PolicyObject = Schemas["ObjectOut"];
+export type PolicyTemplate = Schemas["TemplateOut"];
+export type PolicySnapshot = Schemas["SnapshotOut"];
+export type ImportResult = Schemas["ImportOut"];
 export type Page<T> = { items: T[]; next_cursor: string | null };
 
 export class ApiError extends Error {
@@ -65,7 +73,9 @@ export async function api<T>(path: string, { method = "GET", body, version }: Op
 export function errorText(error: unknown): string {
   if (error instanceof ApiError) {
     const first = error.fields[0];
-    return first ? `${first.field}: ${first.message}` : error.message;
+    if (!first) return error.message;
+    const field = first.field.split(".").at(-1)!.replaceAll("_", " ");
+    return `${field[0]?.toUpperCase() ?? ""}${field.slice(1)}: ${first.message.replace("Value error, ", "")}`;
   }
   return "Something went wrong in this page. Reload and try again.";
 }

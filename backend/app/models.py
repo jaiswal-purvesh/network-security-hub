@@ -6,6 +6,7 @@ from app.modules.identity.infrastructure import Permission, Role, RolePermission
 from app.modules.integrations.infrastructure import CredentialReference, Integration
 from app.modules.jobs.infrastructure import SyncJob
 from app.modules.notifications.infrastructure import Notification
+from app.modules.policies.infrastructure import PolicyObject, PolicyRule, PolicySnapshot, PolicyTemplate, RuleEvent
 from app.modules.settings.infrastructure import SystemSetting
 
 __all__ = [
@@ -17,8 +18,13 @@ __all__ = [
     "Integration",
     "Notification",
     "Permission",
+    "PolicyObject",
+    "PolicyRule",
+    "PolicySnapshot",
+    "PolicyTemplate",
     "Role",
     "RolePermission",
+    "RuleEvent",
     "Scope",
     "SyncJob",
     "SystemSetting",

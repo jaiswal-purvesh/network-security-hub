@@ -1,5 +1,6 @@
 """Firewall inventory: synchronisation, health and queries."""
 
+import re
 import uuid
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -15,7 +16,14 @@ from app.core.db import utcnow
 from app.core.errors import NotFound
 from app.core.pagination import PageParams, paginate
 from app.modules.firewalls.domain import judge, session_use, support
-from app.modules.firewalls.infrastructure import Firewall, FirewallScope, HealthSample, Scope, open_connector
+from app.modules.firewalls.infrastructure import (
+    PALO_ALTO,
+    Firewall,
+    FirewallScope,
+    HealthSample,
+    Scope,
+    open_connector,
+)
 from app.modules.identity import application as identity
 from app.modules.integrations import application as integrations
 from app.modules.integrations.infrastructure import Integration
@@ -71,8 +79,7 @@ def sync(db: Session, integration_id: uuid.UUID) -> dict[str, Any]:
         db,
         integration_id,
         error=None,
-        synced=True,
-        detail=f"{system.hostname}, {system.model}, PAN-OS {system.version}",
+        detail=_describe(system),
     )
     db.commit()
     return result | {"health_failed": sum(r is None for r in readings.values())}
@@ -93,14 +100,20 @@ def _read_health(connector: FirewallConnector, serials: list[str]) -> dict[str, 
 
 
 def poll_health(db: Session) -> None:
-    for integration_id in [i.id for i in integrations.ready_to_sync(db) if i.last_synced_at]:
-        serials = list(
-            db.scalars(
+    for integration_id in [i.id for i in integrations.ready_to_sync(db)]:
+        serials = [
+            serial
+            for serial in db.scalars(
                 select(Firewall.external_id).where(
-                    Firewall.integration_id == integration_id, Firewall.connected, Firewall.removed_at.is_(None)
+                    Firewall.integration_id == integration_id,
+                    Firewall.connected.is_(True),
+                    Firewall.removed_at.is_(None),
                 )
             )
-        )
+            if serial
+        ]
+        if not serials:
+            continue
         try:
             connector = open_connector(get_settings(), integrations.get(db, integration_id))
             db.commit()
@@ -144,13 +157,30 @@ def _store(db: Session, integration_id: uuid.UUID, origin: str, inventory: Inven
             .options(selectinload(Firewall.memberships))
         )
     }
+    # A firewall that someone added by hand before its system was connected keeps its record and details.
+    by_hand = {
+        f.external_id: f
+        for f in db.scalars(
+            select(Firewall)
+            .where(
+                Firewall.integration_id.is_(None),
+                Firewall.removed_at.is_(None),
+                Firewall.external_id.in_([u.external_id for u in inventory.firewalls if u.external_id not in known]),
+            )
+            .options(selectinload(Firewall.memberships))
+        )
+    }
     lost: list[Firewall] = []
     for unit in inventory.firewalls:
         firewall = known.get(unit.external_id)
-        if firewall is None:
+        if firewall is None and (firewall := by_hand.get(unit.external_id)):
+            firewall.integration_id, firewall.data_origin, firewall.vendor = integration_id, origin, PALO_ALTO
+            count["changed"] += 1
+        elif firewall is None:
             firewall = Firewall(
-                id=uuid.uuid4(), integration_id=integration_id, external_id=unit.external_id, data_origin=origin
-            )
+                id=uuid.uuid4(), integration_id=integration_id, external_id=unit.external_id, data_origin=origin,
+                vendor=PALO_ALTO, revision=1,
+            )  # fmt: skip
             db.add(firewall)
             count["added"] += 1
         else:
@@ -173,7 +203,7 @@ def _store(db: Session, integration_id: uuid.UUID, origin: str, inventory: Inven
     db.flush()
     _tell(db, lost, "lost its connection")
     return {
-        "firewalls": len(inventory.firewalls), "device_groups": len(inventory.scopes),
+        "firewalls": len(inventory.firewalls), "device_groups": sum(s.kind == "device_group" for s in inventory.scopes),
         "added": count["added"], "changed": count["changed"], "removed": count["removed"],
     }  # fmt: skip
 
@@ -215,7 +245,7 @@ def _store_health(db: Session, integration_id: uuid.UUID, readings: dict[str, He
     )
     newly_critical = []
     for firewall in rows:
-        reading = readings[firewall.external_id]
+        reading = readings[firewall.external_id or ""]
         before = firewall.health
         firewall.health_checked_at = now
         if reading is None:
@@ -261,29 +291,32 @@ def purge_health(db: Session, days: int) -> int:
 # -- queries
 
 
-_SEARCHED = (Firewall.hostname, Firewall.external_id, Firewall.management_ip, Firewall.model, Firewall.version)
+_SEARCHED = (
+    Firewall.hostname, Firewall.external_id, Firewall.management_ip, Firewall.model, Firewall.version,
+    Firewall.vendor, Firewall.location, Firewall.owner,
+)  # fmt: skip
 
 
 def _filtered(
-    *, q: str | None, integration: uuid.UUID | None, scope: uuid.UUID | None, state: str | None, removed: bool = False
+    *,
+    q: str | None = None,
+    integration: uuid.UUID | None = None,
+    scope: uuid.UUID | None = None,
+    state: str | None = None,
+    environment: str | None = None,
+    location: str | None = None,
+    removed: bool = False,
 ) -> Select[Any]:
     stmt = select(Firewall)
     stmt = stmt.where(Firewall.removed_at.is_not(None) if removed else Firewall.removed_at.is_(None))
     if q:
-        stmt = stmt.where(
-            or_(
-                *(
-                    c.icontains(q, autoescape=True)
-                    for c in (
-                        Firewall.hostname,
-                        Firewall.external_id,
-                        Firewall.management_ip,
-                        Firewall.model,
-                        Firewall.version,
-                    )
-                )
-            )
-        )
+        code = re.fullmatch(r"fw-?0*(\d{1,9})", q.strip().lower())
+        named = or_(*(c.icontains(q, autoescape=True) for c in _SEARCHED))
+        stmt = stmt.where(or_(named, Firewall.number == int(code[1])) if code else named)
+    if environment:
+        stmt = stmt.where(Firewall.environment == environment)
+    if location:
+        stmt = stmt.where(Firewall.location == location)
     if integration:
         stmt = stmt.where(Firewall.integration_id == integration)
     if scope:
@@ -292,6 +325,8 @@ def _filtered(
         stmt = stmt.where(Firewall.connected.is_(False))
     elif state == "out_of_sync":
         stmt = stmt.where(Firewall.policy_status == "out_of_sync")
+    elif state == "not_monitored":
+        stmt = stmt.where(Firewall.connected.is_(None))
     elif state:
         stmt = stmt.where(Firewall.health == state)
     return stmt
@@ -354,18 +389,24 @@ def list_scopes(db: Session) -> list[tuple[Scope, str, int]]:
 def summary(db: Session) -> dict[str, Any]:
     rows = db.execute(
         select(
-            Firewall.connected, Firewall.health, Firewall.policy_status, Firewall.version, Firewall.data_origin
+            Firewall.connected,
+            Firewall.health,
+            Firewall.policy_status,
+            Firewall.version,
+            Firewall.data_origin,
+            Firewall.vendor,
         ).where(Firewall.removed_at.is_(None))
     ).all()
     today = utcnow().date()
-    releases = Counter(".".join(r.version.split(".")[:2]) for r in rows)
+    releases = Counter(".".join(r.version.split(".")[:2]) for r in rows if r.vendor == PALO_ALTO)
     return {
         "total": len(rows),
-        "connected": sum(r.connected for r in rows),
+        "connected": sum(r.connected is True for r in rows),
+        "disconnected": sum(r.connected is False for r in rows),
         "warning": sum(r.health == "warning" for r in rows),
         "critical": sum(r.health == "critical" for r in rows),
         "out_of_sync": sum(r.policy_status == "out_of_sync" for r in rows),
-        "simulated": sum(r.data_origin != "live" for r in rows),
+        "simulated": sum(r.data_origin in ("simulated", "demo") for r in rows),
         "releases": [
             {"release": v, "count": n, "support": (s := support(v, today)).status, "ends_on": s.ends_on}
             for v, n in sorted(releases.items(), key=lambda x: [int(p) if p.isdigit() else -1 for p in x[0].split(".")])
@@ -374,5 +415,10 @@ def summary(db: Session) -> dict[str, Any]:
 
 
 def search(db: Session, q: str, limit: int) -> list[Firewall]:
-    stmt = _filtered(q=q, integration=None, scope=None, state=None).order_by(Firewall.hostname).limit(limit)
+    stmt = _filtered(q=q).order_by(Firewall.hostname).limit(limit)
     return list(db.scalars(stmt).unique())
+
+
+def locations(db: Session) -> list[str]:
+    stmt = select(Firewall.location).where(Firewall.location.is_not(None), Firewall.removed_at.is_(None))
+    return [x for x in db.scalars(stmt.distinct().order_by(Firewall.location)) if x]

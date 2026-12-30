@@ -5,7 +5,8 @@ a live system yet, which is why integrations start as Unverified.
 """
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
+from datetime import UTC, datetime
 from typing import Any, Literal
 from xml.etree.ElementTree import Element
 
@@ -15,10 +16,14 @@ from connectors.contracts import (
     Inventory,
     NormalizedFirewall,
     NormalizedScope,
+    NormalizedTemplate,
+    Policy,
+    RuleHits,
     ScopeMembership,
     SystemInfo,
     UnexpectedAnswer,
 )
+from connectors.panos import policy as parsing
 from connectors.panos.client import PanosClient
 
 SYSTEM_INFO = "<show><system><info></info></system></show>"
@@ -30,6 +35,15 @@ SESSIONS = "<show><session><info></info></session></show>"
 RESOURCES = "<show><system><resources></resources></system></show>"
 DISK = "<show><system><disk-space></disk-space></system></show>"
 DATAPLANE = "<show><running><resource-monitor><minute><last>1</last></minute></resource-monitor></running></show>"
+
+DEVICE = "/config/devices/entry[@name='localhost.localdomain']"
+SHARED = "shared"
+SECTIONS = ("address", "address-group", "service", "service-group")
+# Asked of the firewall itself. Panorama's own answer for all rules says only used or unused, without numbers.
+RULE_HITS = (
+    "<show><rule-hit-count><vsys><vsys-name><entry name='{vsys}'><rule-base><entry name='{kind}'><rules><all></all>"
+    "</rules></entry></rule-base></entry></vsys-name></vsys></rule-hit-count></show>"
+)
 
 # Fields with a column of their own; the rest goes to provider_attributes.
 _MAPPED = {"serial", "hostname", "ip-address", "model", "sw-version", "connected", "ha", "vsys"}
@@ -87,6 +101,26 @@ class _Base:
             throughput_kbps=_number(sessions, "kbps"),
         )
 
+    def _rule_hits(self, target: str | None, vsys: str) -> list[RuleHits]:
+        found: list[RuleHits] = []
+        for kind in parsing.KINDS:
+            answer = self._client.show(RULE_HITS.format(vsys=quoted(vsys), kind=kind), target=target)
+            for rule in answer.iterfind("rule-hit-count/vsys/entry/rule-base/entry/rules/entry"):
+                count, last = _number(rule, "hit-count"), _number(rule, "last-hit-timestamp")
+                if count is not None:
+                    when = datetime.fromtimestamp(last, UTC) if last else None
+                    found.append(RuleHits(kind, rule.get("name") or "", count, when))
+        return found
+
+    def _shared(self, rulebases: tuple[str, ...]) -> Element:
+        """Asked for part by part: the rest of the shared configuration can hold secrets the Hub has no use for."""
+        shared = Element("shared")
+        for part in (*rulebases, *SECTIONS):
+            node = self._client.read_config(f"/config/shared/{part}")
+            if node is not None:
+                shared.append(node)
+        return shared
+
 
 class PanoramaConnector(_Base):
     def check(self) -> SystemInfo:
@@ -125,8 +159,40 @@ class PanoramaConnector(_Base):
         return Inventory(
             system=system,
             firewalls=[_managed(d, tuple(memberships.get(_serial(d), ()))) for d in devices.iterfind("entry")],
-            scopes=[NormalizedScope(n, n, "device_group", p) for n, p in parents.items()],
+            scopes=[
+                NormalizedScope(SHARED, "Shared", "shared"),
+                *(NormalizedScope(n, n, "device_group", p or SHARED) for n, p in parents.items()),
+            ],
         )
+
+    def policy(self, scopes: Sequence[NormalizedScope]) -> Policy:
+        parts = {SHARED: self._shared(("pre-rulebase", "post-rulebase"))}
+        for scope in scopes:
+            if scope.kind == "device_group":
+                path = f"{DEVICE}/device-group/entry[@name='{quoted(scope.name)}']"
+                node = self._client.read_config(path)
+                if node is not None:
+                    parts[scope.external_id] = node
+        return parsing.policy(parts, self._templates())
+
+    def _templates(self) -> list[NormalizedTemplate]:
+        # Names only: a template holds the network settings of the firewalls, including secrets.
+        names = self._client.read_names(f"{DEVICE}/template")
+        stacks = self._client.read_config(f"{DEVICE}/template-stack")
+        found = [
+            NormalizedTemplate(
+                name=stack.get("name") or "",
+                kind="template_stack",
+                members=parsing.members(stack, "templates"),
+                firewalls=tuple(d.get("name") or "" for d in stack.iterfind("devices/entry")),
+                description=_text(stack, "description") or "",
+            )
+            for stack in (stacks if stacks is not None else ())
+        ]
+        return found + [NormalizedTemplate(n, "template") for n in names]
+
+    def rule_hits(self, firewall_external_id: str, vsys: str) -> list[RuleHits]:
+        return self._rule_hits(firewall_external_id, vsys)
 
     def health(self, firewall_external_id: str) -> HealthReading:
         return self._health(firewall_external_id)
@@ -143,6 +209,9 @@ class StandaloneConnector(_Base):
         node = self._client.show(SYSTEM_INFO).find("system")
         system = self.check()
         ha = self._client.show(HA_STATE)
+        systems = ["vsys1"]
+        if _text(node, "multi-vsys") == "on":
+            systems = self._client.read_names(f"{DEVICE}/vsys") or systems
         firewall = NormalizedFirewall(
             external_id=system.serial,
             hostname=system.hostname,
@@ -152,13 +221,34 @@ class StandaloneConnector(_Base):
             connected=True,
             ha_state=_text(ha, "group/local-info/state"),
             ha_peer_external_id=_text(ha, "group/peer-info/serial-num"),
-            memberships=(ScopeMembership("vsys1", "vsys1"),),
+            memberships=tuple(ScopeMembership(v, v) for v in systems),
             provider_attributes=_extras(node) if node is not None else {},
         )
-        return Inventory(system, [firewall], [NormalizedScope("vsys1", "vsys1", "vsys")])
+        scopes = [NormalizedScope(SHARED, "Shared", "shared")]
+        scopes += [NormalizedScope(v, v, "vsys", SHARED) for v in systems]
+        return Inventory(system, [firewall], scopes)
+
+    def policy(self, scopes: Sequence[NormalizedScope]) -> Policy:
+        parts = {SHARED: self._shared(())}
+        for scope in scopes:
+            if scope.kind == "vsys":
+                node = self._client.read_config(f"{DEVICE}/vsys/entry[@name='{quoted(scope.name)}']")
+                if node is not None:
+                    parts[scope.external_id] = node
+        return parsing.policy(parts, [])
+
+    def rule_hits(self, firewall_external_id: str, vsys: str) -> list[RuleHits]:
+        return self._rule_hits(None, vsys)
 
     def health(self, firewall_external_id: str) -> HealthReading:
         return self._health(None)
+
+
+def quoted(name: str) -> str:
+    """Names go into commands and paths. PAN-OS allows none of these characters, so one is a wrong answer."""
+    if not name or any(c in name for c in "'\"<>&"):
+        raise UnexpectedAnswer("A name from the system contains characters that are not allowed.")
+    return name
 
 
 def _serial(device: Element) -> str:

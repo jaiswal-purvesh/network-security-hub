@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 PERMISSIONS: dict[str, str] = {
     "firewall:view": "View firewalls, device groups and health",
+    "inventory:edit": "Add and import firewalls, and edit details such as location and rule owner",
     "policy:view": "View security rules, NAT rules and objects",
     "analysis:view": "View findings, hit counts and zero-hit rules",
     "data:export": "Export data to a file",
@@ -48,6 +49,7 @@ ROLES: tuple[RoleDefinition, ...] = (
         frozenset(
             _READ
             | {
+                "inventory:edit",
                 "backup:create",
                 "integration:view",
                 "integration:manage",
@@ -69,6 +71,7 @@ ROLES: tuple[RoleDefinition, ...] = (
         frozenset(
             _READ
             | {
+                "inventory:edit",
                 "data:export",
                 "backup:create",
                 "backup:download",

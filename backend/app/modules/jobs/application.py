@@ -19,9 +19,10 @@ from app.modules.firewalls import application as firewalls
 from app.modules.identity import application as identity
 from app.modules.identity.domain import Principal
 from app.modules.integrations import application as integrations
-from app.modules.jobs.domain import FINISHED
+from app.modules.jobs.domain import FINISHED, RETRY_AFTER, SYNC
 from app.modules.jobs.infrastructure import SyncJob
 from app.modules.notifications import application as notifications
+from app.modules.policies import application as policies
 from app.modules.settings import application as settings
 from connectors.contracts import ConnectorError
 
@@ -39,9 +40,14 @@ def start(
     integration_id: uuid.UUID | None = None,
 ) -> SyncJob:
     _fail_stuck(db)
+    trigger, attempt = "manual" if principal else "schedule", 1
+    if trigger == "schedule" and job_type == SYNC and integration_id:
+        last = _last_sync(db, integration_id)
+        if last and last.status == "failed" and last.retryable and last.attempt <= len(RETRY_AFTER):
+            trigger, attempt = "retry", last.attempt + 1
     job = SyncJob(
         id=uuid.uuid4(), job_type=job_type, status="queued", integration_id=integration_id,
-        trigger="manual" if principal else "schedule",
+        trigger=trigger, attempt=attempt,
         requested_by=principal.user_id if principal else None,
     )  # fmt: skip
     db.add(job)
@@ -59,6 +65,8 @@ def start(
             resource_id=job.id,
             details={"type": job_type, "integration_id": str(integration_id) if integration_id else None},
         )
+    if job_type == SYNC and integration_id:
+        integrations.plan_next_sync(db, integration_id)
     # Commit before queueing, so the worker can always find the row.
     db.commit()
     try:
@@ -69,6 +77,15 @@ def start(
         db.commit()
         raise ServiceUnavailable("The job queue cannot be reached. Try again later.") from exc
     return job
+
+
+def _last_sync(db: Session, integration_id: uuid.UUID, *, before: uuid.UUID | None = None) -> SyncJob | None:
+    stmt = select(SyncJob).where(
+        SyncJob.integration_id == integration_id, SyncJob.job_type == SYNC, SyncJob.status.in_(FINISHED)
+    )
+    if before:
+        stmt = stmt.where(SyncJob.id != before)
+    return db.scalar(stmt.order_by(SyncJob.created_at.desc(), SyncJob.id.desc()).limit(1))
 
 
 def _fail_stuck(db: Session) -> None:
@@ -87,28 +104,59 @@ def run(db: Session, job_id: uuid.UUID) -> None:
         update(SyncJob)
         .where(SyncJob.id == job_id, SyncJob.status == "queued")
         .values(status="running", started_at=utcnow())
-        .returning(SyncJob.job_type, SyncJob.integration_id)
+        .returning(SyncJob.job_type, SyncJob.integration_id, SyncJob.attempt)
     ).first()
     db.commit()
     if claimed is None:
         log.warning("job_not_claimable", job_id=str(job_id))
         return
+    retryable = False
     try:
         outcome = _HANDLERS[claimed.job_type](db, claimed.integration_id)
         status, error = "succeeded", None
+        retryable = outcome.pop("_temporary", False)
         if outcome.pop("_failed", False):
-            status, error = "failed", str(outcome.get("reason"))[:1000]
+            status, error = "failed", str(outcome.pop("reason", ""))[:1000]
     except Exception as exc:
         db.rollback()
         log.exception("job_failed", job_id=str(job_id), job_type=claimed.job_type)
         outcome, status, error = {}, "failed", f"Unexpected error: {type(exc).__name__}"
+        retryable = True
+        if claimed.integration_id:
+            integrations.set_outcome(db, claimed.integration_id, error=error)
     db.execute(
         update(SyncJob)
         .where(SyncJob.id == job_id)
-        .values(status=status, error=error, result=outcome, finished_at=utcnow())
+        .values(status=status, error=error, result=outcome, finished_at=utcnow(), retryable=retryable)
     )
+    if status == "failed" and claimed.job_type == SYNC and claimed.integration_id:
+        _after_failed_sync(db, job_id, claimed.integration_id, claimed.attempt, error or "", retryable)
     db.commit()
     log.info("job_finished", job_id=str(job_id), job_type=claimed.job_type, status=status)
+
+
+def _after_failed_sync(
+    db: Session, job_id: uuid.UUID, integration_id: uuid.UUID, attempt: int, error: str, retryable: bool
+) -> None:
+    again = retryable and attempt <= len(RETRY_AFTER)
+    if again:
+        integrations.plan_next_sync(db, integration_id, retry_after=RETRY_AFTER[attempt - 1])
+    row = integrations.get(db, integration_id)
+    log.warning("sync_failed", integration=row.name, attempt=attempt, retry=again, reason=error)
+    last = _last_sync(db, integration_id, before=job_id)
+    if last and last.status == "failed":
+        return  # told already; one message per problem, not one per attempt
+    label = " (simulated)" if row.data_origin != "live" else ""
+    people = {*identity.admin_ids(db), *identity.ids_with_role(db, "firewall_engineer")}
+    notifications.notify(
+        db,
+        sorted(people),
+        title=f"Synchronisation failed: {row.name}{label}",
+        body=f"{error} The Hub shows the data from the last successful synchronisation."
+        + (" It tries again on its own." if again else ""),
+        severity="critical",
+        link=f"/firewalls/sync?integration={integration_id}",
+    )
 
 
 def _verify_audit(db: Session, _: uuid.UUID | None) -> dict[str, Any]:
@@ -137,6 +185,11 @@ def _cleanup(db: Session, _: uuid.UUID | None) -> dict[str, Any]:
         "notifications": notifications.purge(db, settings.get_value(db, "retention.notifications_days")),
         "health_samples": firewalls.purge_health(db, settings.get_value(db, "retention.health_days")),
         "jobs": jobs.rowcount,  # type: ignore[attr-defined]
+        **policies.purge(
+            db,
+            history_days=settings.get_value(db, "retention.rule_history_days"),
+            snapshot_days=settings.get_value(db, "retention.policy_snapshots_days"),
+        ),
     }
 
 
@@ -150,9 +203,24 @@ def _on_integration(work: Callable[[Session, uuid.UUID], dict[str, Any]]) -> "Ha
             # Expected failures carry a message for people. Nothing in the inventory was changed.
             db.rollback()
             integrations.set_outcome(db, integration_id, error=str(exc))
-            return {"_failed": True, "reason": str(exc)}
+            return {"_failed": True, "reason": str(exc), "_temporary": getattr(exc, "temporary", False)}
 
     return handler
+
+
+def _synchronise(db: Session, integration_id: uuid.UUID) -> dict[str, Any]:
+    found = firewalls.sync(db, integration_id)
+    try:
+        found |= policies.sync(db, integration_id)
+    except ConnectorError as exc:
+        # The firewalls are up to date. Say so, and keep the rules of the last good synchronisation.
+        db.rollback()
+        reason = f"The firewalls were updated, but the rules could not be read. {exc}"
+        integrations.set_outcome(db, integration_id, error=reason)
+        return found | {"_failed": True, "reason": reason, "_temporary": exc.temporary}
+    detail = integrations.get(db, integration_id).status_detail or ""
+    integrations.set_outcome(db, integration_id, error=None, detail=detail, synced=True)
+    return found
 
 
 Handler = Callable[[Session, uuid.UUID | None], dict[str, Any]]
@@ -160,12 +228,23 @@ _HANDLERS: dict[str, Handler] = {
     "platform.audit_verify": _verify_audit,
     "platform.cleanup": _cleanup,
     "integration.test": _on_integration(firewalls.test_connection),
-    "integration.sync": _on_integration(firewalls.sync),
+    "integration.sync": _on_integration(_synchronise),
 }
 
 
-def list_jobs(db: Session, params: PageParams, *, status: str | None) -> Any:
+def list_jobs(
+    db: Session,
+    params: PageParams,
+    *,
+    status: str | None,
+    job_type: str | None = None,
+    integration: uuid.UUID | None = None,
+) -> Any:
     stmt = select(SyncJob)
+    if job_type:
+        stmt = stmt.where(SyncJob.job_type == job_type)
+    if integration:
+        stmt = stmt.where(SyncJob.integration_id == integration)
     if status:
         stmt = stmt.where(SyncJob.status == status)
     return paginate(db, stmt, params, SyncJob.created_at, SyncJob.id)

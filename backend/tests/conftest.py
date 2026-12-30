@@ -76,7 +76,8 @@ def clean(request, owner_engine) -> None:
             text(
                 "TRUNCATE audit_logs, users, user_roles, user_sessions, integrations, "
                 "integration_credentials_references, notifications, sync_jobs, system_settings, "
-                "firewalls, scopes, firewall_scopes, health_samples CASCADE"
+                "firewalls, scopes, firewall_scopes, health_samples, policy_rules, policy_objects, "
+                "policy_templates, policy_snapshots, policy_rule_events RESTART IDENTITY CASCADE"
             )
         )
         c.execute(text("ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_no_change"))
@@ -157,4 +158,34 @@ def simulator(monkeypatch) -> dict[str, str]:
     monkeypatch.setattr(infrastructure.httpx, "Client", client)
     monkeypatch.setattr("connectors.panos.client.time.sleep", lambda _: None)
     monkeypatch.setitem(panos_sim.STATE, "fault", "none")
+    panos_sim.change_policy({})
     return panos_sim.STATE
+
+
+@pytest.fixture
+def sim(simulator):
+    """The two simulated systems, by type."""
+    from sqlalchemy import select
+
+    from app.modules.integrations import application as integrations
+    from app.modules.integrations.infrastructure import Integration
+
+    with get_sessionmaker()() as db:
+        integrations.seed_simulated(db, get_settings().simulator_url)
+        db.commit()
+        return dict(db.execute(select(Integration.type, Integration.id)).all())
+
+
+@pytest.fixture
+def run(queued):
+    """Start a job through the API, do the worker's part, and return the finished job."""
+    from app.modules.jobs import application as jobs
+
+    def _run(client, integration_id, what="sync"):
+        r = client.post(f"/api/v1/integrations/{integration_id}/{what}")
+        assert r.status_code == 202, r.text
+        with get_sessionmaker()() as db:
+            jobs.run(db, queued.pop())
+        return client.get(f"/api/v1/jobs/{r.json()['id']}").json()
+
+    return _run

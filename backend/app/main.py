@@ -17,6 +17,7 @@ from app.modules.identity.api import router as identity_router
 from app.modules.integrations.api import router as integrations_router
 from app.modules.jobs.api import router as jobs_router
 from app.modules.notifications.api import router as notifications_router
+from app.modules.policies.api import router as policies_router
 from app.modules.search.api import router as search_router
 from app.modules.settings.api import router as settings_router
 from app.modules.system.api import health_router
@@ -24,7 +25,7 @@ from app.modules.system.api import router as system_router
 
 V1_ROUTERS: tuple[APIRouter, ...] = (
     auth_router, identity_router, dashboard_router, search_router, notifications_router, firewalls_router,
-    integrations_router, jobs_router, audit_router, settings_router, system_router,
+    policies_router, integrations_router, jobs_router, audit_router, settings_router, system_router,
 )  # fmt: skip
 
 

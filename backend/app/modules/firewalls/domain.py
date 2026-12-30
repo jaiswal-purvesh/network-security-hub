@@ -5,6 +5,15 @@ from datetime import date
 
 from connectors.contracts import HealthReading
 
+ENVIRONMENTS = {
+    "production": "Production",
+    "dr": "Disaster recovery",
+    "uat": "UAT",
+    "test": "Test",
+    "development": "Development",
+    "lab": "Lab",
+}
+
 # Percent. (warning, critical)
 LIMITS = {
     "management_cpu": ("Management CPU", 80, 95),

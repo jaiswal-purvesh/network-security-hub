@@ -10,12 +10,12 @@ const LINK = "text-sm font-medium text-petrol hover:underline";
 const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
 
 /** Said wherever data from the simulator appears, in words and not only in colour. */
-export function SimulatedNotice({ count, total }: { count: number; total: number }) {
+export function SimulatedNotice({ count, total, what = "firewalls" }: { count: number; total: number; what?: string }) {
   if (!count) return null;
   return (
     <p className="rounded-md border border-petrol/30 bg-petrol-tint px-4 py-2.5 text-sm text-petrol-dark">
       <strong className="font-semibold">Simulated data.</strong>{" "}
-      {count === total ? "These firewalls come" : `${count} of these ${total} firewalls come`} from the built-in simulator, not from a real system.
+      {count === total ? `These ${what} come` : `${count} of these ${total} ${what} come`} from the built-in simulator, not from a real system.
     </p>
   );
 }
@@ -25,7 +25,7 @@ const linked = (href: string, value: ReactNode) => <Link href={href} className="
 export function FirewallFigures({ summary: s }: { summary: FirewallSummary }) {
   const figures: Figure[] = [
     { label: "Firewalls", value: linked("/firewalls", s.total), note: `${s.connected} connected` },
-    { label: "Disconnected", value: linked("/firewalls?state=disconnected", s.total - s.connected) },
+    { label: "Disconnected", value: linked("/firewalls?state=disconnected", s.disconnected) },
     { label: "Critical health", value: linked("/firewalls?state=critical", s.critical), note: `${s.warning} more with a warning` },
     { label: "Policy out of sync", value: linked("/firewalls?state=out_of_sync", s.out_of_sync), note: "With Panorama" },
   ];

@@ -66,14 +66,14 @@ idp :19000 is the development identity provider with the test users
 | Folder | Contents |
 | --- | --- |
 | `backend/app/core` | Settings, database, errors, logging, OpenID Connect, pagination |
-| `backend/app/modules` | One folder per module: identity, audit, integrations, firewalls, jobs, notifications, settings, search, dashboard, system |
+| `backend/app/modules` | One folder per module: identity, audit, integrations, firewalls, policies, jobs, notifications, settings, search, dashboard, system |
 | `backend/connectors` | Connectors. They know nothing about the database or the web |
 | `backend/migrations` | Alembic migrations, including the audit trigger and database rights |
 | `frontend/app`, `components`, `lib` | Pages, reusable components, API client and navigation |
 | `simulators` | Development identity provider and the PAN-OS simulator |
 | `deploy` | NGINX, database roles, company certificates |
 | `e2e` | Browser walk-through |
-| `docs` | Entra setup and design decisions |
+| `docs` | Entra setup, Firewall Management and design decisions |
 
 ## Security basics
 
@@ -82,7 +82,7 @@ idp :19000 is the development identity provider with the test users
 - Nobody can change their own roles, and the last administrator cannot be removed.
 - The audit log is append-only and hash-chained. The API's database account cannot change it, or change what a role allows.
 - Integrations store where a secret is kept in Azure Key Vault, never the secret. Only the worker may read the vault.
-- The PAN-OS client sends `show` commands only. Anything else is refused before it reaches the network.
+- The PAN-OS client can only read: `show` commands and `type=config&action=show`. It has no code for anything else.
 - A simulated integration can never be pointed at a real system, and production refuses the simulator.
 - `NSH_ENVIRONMENT=production` refuses to start without HTTPS, Entra ID, a role map and a real session secret.
 
@@ -129,5 +129,5 @@ them can also be a file in `/run/secrets` with the same name in lower case, such
 
 ## Not built yet
 
-Break-glass sign-in, roles limited to a device group, `Idempotency-Key`, sending the audit log to a SIEM, security rules and
-NAT rules (Phase 4), FortiGate, Azure Firewall and Strata Cloud Manager, and the production deployment for RHEL.
+Break-glass sign-in, roles limited to a device group, `Idempotency-Key`, sending the audit log to a SIEM, risk
+analysis of rules, FortiGate, Azure Firewall and Strata Cloud Manager, and the production deployment for RHEL.

@@ -18,10 +18,11 @@ dependencies = [
   "redis>=8,<9",
   "celery[redis]>=5.7,<5.8",
   "defusedxml>=0.7.1,<0.8",
+  "xlsxwriter>=3.3,<4",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9.2", "pytest-cov>=7", "ruff>=0.17", "import-linter>=2.18", "mypy>=1.18", "types-defusedxml", "pip-audit>=2.9", "python-multipart>=0.0.20"]
+dev = ["pytest>=9.2", "pytest-cov>=7", "ruff>=0.17", "import-linter>=2.18", "mypy>=1.18", "types-defusedxml", "pip-audit>=2.9", "python-multipart>=0.0.20", "openpyxl>=3.1"]
 
 [build-system]
 requires = ["setuptools>=80"]
@@ -62,6 +63,7 @@ layers = ["api", "application", "(infrastructure)", "(domain)"]
 containers = [
   "app.modules.identity", "app.modules.audit", "app.modules.integrations",
   "app.modules.notifications", "app.modules.jobs", "app.modules.settings", "app.modules.firewalls",
+  "app.modules.policies",
 ]
 
 [[tool.importlinter.contracts]]

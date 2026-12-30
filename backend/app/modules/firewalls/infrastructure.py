@@ -6,17 +6,32 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
-from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Sequence,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.config import Settings
 from app.core.db import Base, UuidPk
 from app.core.vault import read_secret
+from app.modules.firewalls.domain import ENVIRONMENTS
 from app.modules.integrations.infrastructure import Integration
 from connectors.contracts import ConnectorError, FirewallConnector, Unreachable
 from connectors.panos.client import PanosClient, tls_context
 from connectors.panos.connector import PanoramaConnector, StandaloneConnector
+
+PALO_ALTO = "Palo Alto Networks"
 
 
 class InventoryColumns:
@@ -34,7 +49,7 @@ class Scope(UuidPk, InventoryColumns, Base):
     __tablename__ = "scopes"
     __table_args__ = (
         UniqueConstraint("integration_id", "external_id"),
-        CheckConstraint("kind IN ('device_group', 'vsys')", name="kind"),
+        CheckConstraint("kind IN ('shared', 'device_group', 'vsys')", name="kind"),
         CheckConstraint("data_origin IN ('live', 'simulated', 'demo')", name="data_origin"),
     )
 
@@ -51,18 +66,28 @@ class Firewall(UuidPk, InventoryColumns, Base):
         UniqueConstraint("integration_id", "external_id"),
         CheckConstraint("health IN ('good', 'warning', 'critical', 'unknown')", name="health"),
         CheckConstraint("policy_status IN ('in_sync', 'out_of_sync', 'unknown')", name="policy_status"),
-        CheckConstraint("data_origin IN ('live', 'simulated', 'demo')", name="data_origin"),
+        CheckConstraint("data_origin IN ('live', 'simulated', 'demo', 'manual')", name="data_origin"),
+        CheckConstraint("(integration_id IS NULL) = (data_origin = 'manual')", name="manual_without_integration"),
+        CheckConstraint(f"environment IN ({', '.join(repr(e) for e in ENVIRONMENTS)})", name="environment"),
         Index("ix_firewalls_hostname_id", "hostname", "id"),
-    )
+        # A serial number belongs to one firewall that was added by hand.
+        Index(
+            "uq_firewalls_manual_external_id", "external_id",
+            unique=True, postgresql_where=text("integration_id IS NULL"),
+        ),
+    )  # fmt: skip
 
-    integration_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("integrations.id", ondelete="CASCADE"))
-    external_id: Mapped[str] = mapped_column(String(100))
+    number: Mapped[int] = mapped_column(Sequence("firewall_number"), server_default=text("nextval('firewall_number')"))
+    # None for a firewall that was added by hand and that no connected system reports.
+    integration_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("integrations.id", ondelete="CASCADE"))
+    external_id: Mapped[str | None] = mapped_column(String(100))
+    vendor: Mapped[str] = mapped_column(String(100), default=PALO_ALTO, server_default=PALO_ALTO)
     # Sorted by plain character order, so pages follow the index and never skip a row.
     hostname: Mapped[str] = mapped_column(String(255, collation="C"))
     management_ip: Mapped[str | None] = mapped_column(String(45))
     model: Mapped[str] = mapped_column(String(100))
     version: Mapped[str] = mapped_column(String(50))
-    connected: Mapped[bool]
+    connected: Mapped[bool | None]  # None when nothing checks it
     ha_state: Mapped[str | None] = mapped_column(String(50))
     ha_peer_external_id: Mapped[str | None] = mapped_column(String(100))
     policy_status: Mapped[str] = mapped_column(String(20), default="unknown")
@@ -70,8 +95,19 @@ class Firewall(UuidPk, InventoryColumns, Base):
     health_reasons: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     health_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    integration: Mapped[Integration] = relationship(lazy="joined")
+    # Kept by people in the Hub. A synchronisation never touches these.
+    location: Mapped[str | None] = mapped_column(String(100), index=True)
+    environment: Mapped[str | None] = mapped_column(String(20), index=True)
+    owner: Mapped[str | None] = mapped_column(String(200))
+    notes: Mapped[str] = mapped_column(Text, default="", server_default="")
+    revision: Mapped[int] = mapped_column(default=1, server_default="1")  # `version` is the PAN-OS version
+
+    integration: Mapped[Integration | None] = relationship(lazy="joined")
     memberships: Mapped[list["FirewallScope"]] = relationship(cascade="all, delete-orphan", lazy="selectin")
+
+    @property
+    def code(self) -> str:
+        return f"FW-{self.number:04}"
 
 
 class FirewallScope(UuidPk, Base):

@@ -25,7 +25,9 @@ const STATUS: Record<string, [Tone, string]> = {
   good: ["ok", "Good"], warning: ["warn", "Warning"], critical: ["critical", "Critical"], unknown: ["idle", "Unknown"],
   in_sync: ["ok", "In sync"], out_of_sync: ["warn", "Out of sync"], disconnected: ["critical", "Disconnected"],
   supported: ["ok", "Supported"], ending_soon: ["warn", "Ends soon"], extended_only: ["high", "Extended only"],
-  ended: ["critical", "Support ended"], simulated: ["info", "Simulated"], demo: ["info", "Demo"], live: ["ok", "Live"],
+  ended: ["critical", "Support ended"], simulated: ["info", "Simulated"], demo: ["info", "Demo"], manual: ["idle", "Added by hand"],
+  not_monitored: ["idle", "Not monitored"], enabled: ["ok", "Enabled"], add: ["ok", "New"], update: ["info", "Update"], unchanged: ["idle", "No change"],
+  live: ["ok", "Live"],
 };
 
 export function StatusBadge({ status }: { status: string }) {

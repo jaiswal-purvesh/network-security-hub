@@ -34,7 +34,8 @@ celery.conf.update(
     beat_schedule={
         "heartbeat": {"task": "nsh.heartbeat", "schedule": 30.0, "options": {"expires": 30}},
         "health": {"task": "nsh.health", "schedule": 300.0, "options": {"expires": 240}},
-        "sync": {"task": "nsh.sync_all", "schedule": crontab(minute=7)},
+        # Starts what is due. Each integration has its own interval.
+        "sync": {"task": "nsh.sync_due", "schedule": 60.0, "options": {"expires": 55}},
         "audit": {
             "task": "nsh.schedule",
             "schedule": crontab(hour=20, minute=47),
@@ -76,10 +77,10 @@ def heartbeat() -> None:
         r.set("nsh:worker:heartbeat", "1", ex=90)
 
 
-@celery.task(name="nsh.sync_all")
-def sync_all(never_synced: bool = False) -> None:
+@celery.task(name="nsh.sync_due")
+def sync_due() -> None:
     with get_sessionmaker()() as db:
-        for integration_id in [i.id for i in integrations.ready_to_sync(db, never_synced=never_synced)]:
+        for integration_id in [i.id for i in integrations.ready_to_sync(db, due=True)]:
             with contextlib.suppress(Conflict):
                 jobs.start(db, "integration.sync", enqueue, integration_id=integration_id)
 
@@ -100,7 +101,7 @@ def health() -> None:
 @worker_ready.connect
 def _on_start(**_: object) -> None:
     heartbeat()  # otherwise the status page reports a problem until the schedule's first beat
-    sync_all.delay(never_synced=True)
+    sync_due.delay()
 
 
 def enqueue(job_id: uuid.UUID) -> None:

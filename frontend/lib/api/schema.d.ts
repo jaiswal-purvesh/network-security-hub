@@ -140,6 +140,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/firewall-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List security and NAT rules in evaluation order */
+        get: operations["policies-list_rules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewall-rules/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many rules match the filters */
+        get: operations["policies-count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewall-rules/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download rules as Excel or CSV */
+        get: operations["policies-export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewall-rules/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Counts of rules */
+        get: operations["policies-summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewall-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One rule */
+        get: operations["policies-get_rule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewall-rules/{rule_id}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set owner, application and expiry date (needs If-Match) */
+        put: operations["policies-edit_details"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewall-rules/{rule_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What changed on a rule */
+        get: operations["policies-history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/firewalls": {
         parameters: {
             query?: never;
@@ -150,7 +269,8 @@ export interface paths {
         /** List firewalls */
         get: operations["firewalls-list_firewalls"];
         put?: never;
-        post?: never;
+        /** Add a firewall by hand */
+        post: operations["firewalls-create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -164,8 +284,42 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Download firewalls as CSV */
+        /** Download firewalls as Excel or CSV */
         get: operations["firewalls-export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewalls/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check or import a CSV file */
+        post: operations["firewalls-import_csv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewalls/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Locations in use */
+        get: operations["firewalls-locations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -200,9 +354,11 @@ export interface paths {
         };
         /** One firewall */
         get: operations["firewalls-get_firewall"];
-        put?: never;
+        /** Edit a firewall (needs If-Match) */
+        put: operations["firewalls-edit"];
         post?: never;
-        delete?: never;
+        /** Remove a firewall that was added by hand */
+        delete: operations["firewalls-remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -427,6 +583,74 @@ export interface paths {
         put?: never;
         /** Mark one as read */
         post: operations["notifications-read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/policy-objects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Address and service objects */
+        get: operations["policies-list_objects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/policy-snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Copies of the policy, one for each change */
+        get: operations["policies-list_snapshots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/policy-snapshots/{snapshot_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a policy copy */
+        get: operations["policies-download_snapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/policy-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Templates and template stacks */
+        get: operations["policies-list_templates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -738,6 +962,11 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** CountOut */
+        CountOut: {
+            /** Count */
+            count: number;
+        };
         /**
          * CredentialIn
          * @description Where the secret is kept. There is deliberately no field for the secret itself.
@@ -786,17 +1015,86 @@ export interface components {
             unread_notifications: number;
             users: components["schemas"]["UserSummary"] | null;
         };
+        /** DetailsIn */
+        DetailsIn: {
+            /** Application Name */
+            application_name?: string | null;
+            /** Expires On */
+            expires_on?: string | null;
+            /** Owner */
+            owner?: string | null;
+        };
+        /**
+         * Device
+         * @description Only for a firewall added by hand. For the others the connected system is the source.
+         */
+        Device: {
+            /** Hostname */
+            hostname: string;
+            /** Management Ip */
+            management_ip?: string | null;
+            /**
+             * Model
+             * @default Unknown
+             */
+            model: string;
+            /** Serial */
+            serial?: string | null;
+            /**
+             * Vendor
+             * @default Palo Alto Networks
+             */
+            vendor: string;
+            /**
+             * Version
+             * @default Unknown
+             */
+            version: string;
+        };
+        /** EventOut */
+        EventOut: {
+            /** Actor */
+            actor: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Changes */
+            changes: {
+                [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "added" | "changed" | "removed" | "returned" | "details";
+        };
+        /** FirewallCreate */
+        FirewallCreate: {
+            device: components["schemas"]["Device"];
+            metadata: components["schemas"]["Metadata"];
+        };
         /** FirewallDetail */
         FirewallDetail: {
+            /** Code */
+            code: string;
             /** Connected */
-            connected: boolean;
+            connected: boolean | null;
             /**
              * Data Origin
              * @enum {string}
              */
-            data_origin: "live" | "simulated" | "demo";
+            data_origin: "live" | "simulated" | "demo" | "manual";
             /** Device Groups */
             device_groups: components["schemas"]["MembershipOut"][];
+            /** Environment */
+            environment: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
             /**
              * First Seen At
              * Format: date-time
@@ -821,22 +1119,25 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * Integration Id
-             * Format: uuid
-             */
-            integration_id: string;
+            /** Integration Id */
+            integration_id: string | null;
             /** Integration Name */
-            integration_name: string;
+            integration_name: string | null;
             /**
              * Last Seen At
              * Format: date-time
              */
             last_seen_at: string;
+            /** Location */
+            location: string | null;
             /** Management Ip */
             management_ip: string | null;
             /** Model */
             model: string;
+            /** Notes */
+            notes: string;
+            /** Owner */
+            owner: string | null;
             /**
              * Policy Status
              * @enum {string}
@@ -848,8 +1149,10 @@ export interface components {
             };
             /** Removed At */
             removed_at: string | null;
+            /** Revision */
+            revision: number;
             /** Serial */
-            serial: string;
+            serial: string | null;
             /**
              * Support
              * @enum {string}
@@ -857,25 +1160,34 @@ export interface components {
             support: "supported" | "ending_soon" | "extended_only" | "ended" | "unknown";
             /** Support Ends On */
             support_ends_on: string | null;
-            /**
-             * Verification
-             * @enum {string}
-             */
-            verification: "verified" | "unverified";
+            /** Vendor */
+            vendor: string;
+            /** Verification */
+            verification: ("verified" | "unverified") | null;
             /** Version */
             version: string;
         };
+        /** FirewallEdit */
+        FirewallEdit: {
+            /** @description Only for a firewall added by hand */
+            device?: components["schemas"]["Device"] | null;
+            metadata: components["schemas"]["Metadata"];
+        };
         /** FirewallOut */
         FirewallOut: {
+            /** Code */
+            code: string;
             /** Connected */
-            connected: boolean;
+            connected: boolean | null;
             /**
              * Data Origin
              * @enum {string}
              */
-            data_origin: "live" | "simulated" | "demo";
+            data_origin: "live" | "simulated" | "demo" | "manual";
             /** Device Groups */
             device_groups: components["schemas"]["MembershipOut"][];
+            /** Environment */
+            environment: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
             /** Ha State */
             ha_state: string | null;
             /**
@@ -894,22 +1206,23 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * Integration Id
-             * Format: uuid
-             */
-            integration_id: string;
+            /** Integration Id */
+            integration_id: string | null;
             /** Integration Name */
-            integration_name: string;
+            integration_name: string | null;
             /**
              * Last Seen At
              * Format: date-time
              */
             last_seen_at: string;
+            /** Location */
+            location: string | null;
             /** Management Ip */
             management_ip: string | null;
             /** Model */
             model: string;
+            /** Owner */
+            owner: string | null;
             /**
              * Policy Status
              * @enum {string}
@@ -917,8 +1230,10 @@ export interface components {
             policy_status: "in_sync" | "out_of_sync" | "unknown";
             /** Removed At */
             removed_at: string | null;
+            /** Revision */
+            revision: number;
             /** Serial */
-            serial: string;
+            serial: string | null;
             /**
              * Support
              * @enum {string}
@@ -926,13 +1241,22 @@ export interface components {
             support: "supported" | "ending_soon" | "extended_only" | "ended" | "unknown";
             /** Support Ends On */
             support_ends_on: string | null;
-            /**
-             * Verification
-             * @enum {string}
-             */
-            verification: "verified" | "unverified";
+            /** Vendor */
+            vendor: string;
+            /** Verification */
+            verification: ("verified" | "unverified") | null;
             /** Version */
             version: string;
+        };
+        /** FirewallRef */
+        FirewallRef: {
+            /** Hostname */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -945,13 +1269,45 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "firewall" | "user" | "integration" | "role";
+            kind: "firewall" | "rule" | "user" | "integration" | "role";
             /** Link */
             link: string;
             /** Subtitle */
             subtitle: string;
             /** Title */
             title: string;
+        };
+        /** HitsOut */
+        HitsOut: {
+            /** Count */
+            count: number | null;
+            firewall: components["schemas"]["FirewallRef"];
+            /** Ha State */
+            ha_state: string | null;
+            /** Last Hit At */
+            last_hit_at: string | null;
+            /** Read At */
+            read_at: string | null;
+        };
+        /** ImportIn */
+        ImportIn: {
+            /**
+             * Apply
+             * @description False only checks the file
+             * @default false
+             */
+            apply: boolean;
+            /** Csv */
+            csv: string;
+        };
+        /** ImportOut */
+        ImportOut: {
+            /** Applied */
+            applied: boolean;
+            /** Ignored Columns */
+            ignored_columns: string[];
+            /** Lines */
+            lines: components["schemas"]["LineOut"][];
         };
         /** IntegrationCreate */
         IntegrationCreate: {
@@ -967,6 +1323,12 @@ export interface components {
             description: string;
             /** Name */
             name: string;
+            /**
+             * Sync Interval Minutes
+             * @default 60
+             * @enum {integer}
+             */
+            sync_interval_minutes: 0 | 15 | 30 | 60 | 120 | 240 | 480 | 720 | 1440;
             /**
              * Type
              * @enum {string}
@@ -1008,6 +1370,8 @@ export interface components {
             last_synced_at: string | null;
             /** Name */
             name: string;
+            /** Next Sync At */
+            next_sync_at: string | null;
             /**
              * Status
              * @enum {string}
@@ -1015,6 +1379,8 @@ export interface components {
             status: "not_connected" | "connected" | "error" | "disabled";
             /** Status Detail */
             status_detail: string | null;
+            /** Sync Interval Minutes */
+            sync_interval_minutes: number;
             /**
              * Type
              * @enum {string}
@@ -1054,6 +1420,12 @@ export interface components {
             enabled: boolean;
             /** Name */
             name: string;
+            /**
+             * Sync Interval Minutes
+             * @default 60
+             * @enum {integer}
+             */
+            sync_interval_minutes: 0 | 15 | 30 | 60 | 120 | 240 | 480 | 720 | 1440;
         };
         /** JobIn */
         JobIn: {
@@ -1065,6 +1437,8 @@ export interface components {
         };
         /** JobOut */
         JobOut: {
+            /** Attempt */
+            attempt: number;
             /**
              * Created At
              * Format: date-time
@@ -1102,7 +1476,21 @@ export interface components {
              * Trigger
              * @enum {string}
              */
-            trigger: "manual" | "schedule";
+            trigger: "manual" | "schedule" | "retry";
+        };
+        /** LineOut */
+        LineOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "add" | "update" | "unchanged" | "error";
+            /** Detail */
+            detail: string;
+            /** Line */
+            line: number;
+            /** Name */
+            name: string;
         };
         /** Live */
         Live: {
@@ -1150,6 +1538,23 @@ export interface components {
             /** Vsys */
             vsys: string;
         };
+        /**
+         * Metadata
+         * @description Editable for every firewall.
+         */
+        Metadata: {
+            /** Environment */
+            environment?: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
+            /** Location */
+            location?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Owner */
+            owner?: string | null;
+        };
         /** NotificationOut */
         NotificationOut: {
             /** Body */
@@ -1176,10 +1581,61 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ObjectOut */
+        ObjectOut: {
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Description */
+            description: string;
+            /** Device Group */
+            device_group: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Integration Name */
+            integration_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "address" | "address_group" | "service" | "service_group";
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Members */
+            members: string[];
+            /** Name */
+            name: string;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Tags */
+            tags: string[];
+            /** Value */
+            value: string;
+            /** Value Type */
+            value_type: string;
+        };
         /** Page[AuditOut] */
         Page_AuditOut_: {
             /** Items */
             items: components["schemas"]["AuditOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[EventOut] */
+        Page_EventOut_: {
+            /** Items */
+            items: components["schemas"]["EventOut"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -1201,6 +1657,27 @@ export interface components {
         Page_NotificationOut_: {
             /** Items */
             items: components["schemas"]["NotificationOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[ObjectOut] */
+        Page_ObjectOut_: {
+            /** Items */
+            items: components["schemas"]["ObjectOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[RuleOut] */
+        Page_RuleOut_: {
+            /** Items */
+            items: components["schemas"]["RuleOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[SnapshotOut] */
+        Page_SnapshotOut_: {
+            /** Items */
+            items: components["schemas"]["SnapshotOut"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -1293,6 +1770,248 @@ export interface components {
             /** Roles */
             roles: string[];
         };
+        /** RuleDetail */
+        RuleDetail: {
+            /** Action */
+            action: string | null;
+            /** Addresses */
+            addresses: {
+                [key: string]: components["schemas"]["ObjectOut"];
+            };
+            /** Application Name */
+            application_name: string | null;
+            /** Applications */
+            applications: string[];
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Description */
+            description: string;
+            /** Destination Zones */
+            destination_zones: string[];
+            /** Destinations */
+            destinations: string[];
+            /** Device Group */
+            device_group: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Expires On */
+            expires_on: string | null;
+            /** Firewall Count */
+            firewall_count: number;
+            /** Firewalls */
+            firewalls: components["schemas"]["FirewallRef"][];
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /** Hit Count */
+            hit_count: number | null;
+            /** Hits */
+            hits: components["schemas"]["HitsOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Integration Id
+             * Format: uuid
+             */
+            integration_id: string;
+            /** Integration Name */
+            integration_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "security" | "nat";
+            /** Last Hit At */
+            last_hit_at: string | null;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Name */
+            name: string;
+            /** Negate Destination */
+            negate_destination: boolean;
+            /** Negate Source */
+            negate_source: boolean;
+            /** Owner */
+            owner: string | null;
+            /** Position */
+            position: number;
+            /** Provider Attributes */
+            provider_attributes: {
+                [key: string]: unknown;
+            };
+            /** Removed At */
+            removed_at: string | null;
+            /** Revision */
+            revision: number;
+            /** Rule Type */
+            rule_type: string;
+            /**
+             * Rulebase
+             * @enum {string}
+             */
+            rulebase: "pre" | "local" | "post";
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Security Profile */
+            security_profile: string | null;
+            /** Service Objects */
+            service_objects: {
+                [key: string]: components["schemas"]["ObjectOut"];
+            };
+            /** Services */
+            services: string[];
+            /** Source Zones */
+            source_zones: string[];
+            /** Sources */
+            sources: string[];
+            /** Tags */
+            tags: string[];
+            /** Translated Destinations */
+            translated_destinations: string[];
+            /** Translated Port */
+            translated_port: string | null;
+            /** Translated Sources */
+            translated_sources: string[];
+            /** Unresolved Addresses */
+            unresolved_addresses: string[];
+            /** Unresolved Services */
+            unresolved_services: string[];
+            /** Uuid */
+            uuid: string | null;
+        };
+        /** RuleOut */
+        RuleOut: {
+            /** Action */
+            action: string | null;
+            /** Application Name */
+            application_name: string | null;
+            /** Applications */
+            applications: string[];
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Description */
+            description: string;
+            /** Destination Zones */
+            destination_zones: string[];
+            /** Destinations */
+            destinations: string[];
+            /** Device Group */
+            device_group: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Expires On */
+            expires_on: string | null;
+            /** Firewall Count */
+            firewall_count: number;
+            /** Firewalls */
+            firewalls: components["schemas"]["FirewallRef"][];
+            /** Hit Count */
+            hit_count: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Integration Id
+             * Format: uuid
+             */
+            integration_id: string;
+            /** Integration Name */
+            integration_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "security" | "nat";
+            /** Last Hit At */
+            last_hit_at: string | null;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Name */
+            name: string;
+            /** Negate Destination */
+            negate_destination: boolean;
+            /** Negate Source */
+            negate_source: boolean;
+            /** Owner */
+            owner: string | null;
+            /** Position */
+            position: number;
+            /** Removed At */
+            removed_at: string | null;
+            /** Revision */
+            revision: number;
+            /** Rule Type */
+            rule_type: string;
+            /**
+             * Rulebase
+             * @enum {string}
+             */
+            rulebase: "pre" | "local" | "post";
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Security Profile */
+            security_profile: string | null;
+            /** Services */
+            services: string[];
+            /** Source Zones */
+            source_zones: string[];
+            /** Sources */
+            sources: string[];
+            /** Tags */
+            tags: string[];
+            /** Translated Destinations */
+            translated_destinations: string[];
+            /** Translated Port */
+            translated_port: string | null;
+            /** Translated Sources */
+            translated_sources: string[];
+            /** Uuid */
+            uuid: string | null;
+        };
+        /** RuleSummary */
+        RuleSummary: {
+            /** Disabled */
+            disabled: number;
+            /** Expired */
+            expired: number;
+            /** Nat */
+            nat: number;
+            /** Never Hit */
+            never_hit: number;
+            /** Security */
+            security: number;
+            /** Simulated */
+            simulated: number;
+            /** Unresolved Addresses */
+            unresolved_addresses: number;
+            /** Unresolved Services */
+            unresolved_services: number;
+        };
         /** SampleOut */
         SampleOut: {
             /** Dataplane Cpu */
@@ -1323,7 +2042,7 @@ export interface components {
              * Data Origin
              * @enum {string}
              */
-            data_origin: "live" | "simulated" | "demo";
+            data_origin: "live" | "simulated" | "demo" | "manual";
             /** Firewall Count */
             firewall_count: number;
             /**
@@ -1342,7 +2061,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "device_group" | "vsys";
+            kind: "shared" | "device_group" | "vsys";
             /**
              * Last Seen At
              * Format: date-time
@@ -1393,12 +2112,42 @@ export interface components {
             /** Redirect To */
             redirect_to: string;
         };
+        /** SnapshotOut */
+        SnapshotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Integration Id
+             * Format: uuid
+             */
+            integration_id: string;
+            /** Integration Name */
+            integration_name: string;
+            /** Objects */
+            objects: number;
+            /** Rules */
+            rules: number;
+            /** Sha256 */
+            sha256: string;
+            /** Size */
+            size: number;
+            /**
+             * Taken At
+             * Format: date-time
+             */
+            taken_at: string;
+        };
         /** SummaryOut */
         SummaryOut: {
             /** Connected */
             connected: number;
             /** Critical */
             critical: number;
+            /** Disconnected */
+            disconnected: number;
             /** Out Of Sync */
             out_of_sync: number;
             /** Releases */
@@ -1420,6 +2169,39 @@ export interface components {
             sign_in_provider: string;
             /** Version */
             version: string;
+        };
+        /** TemplateOut */
+        TemplateOut: {
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Description */
+            description: string;
+            /** Firewalls */
+            firewalls: components["schemas"]["FirewallRef"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Integration Name */
+            integration_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "template" | "template_stack";
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Members */
+            members: string[];
+            /** Name */
+            name: string;
         };
         /** TypeOut */
         TypeOut: {
@@ -1716,13 +2498,285 @@ export interface operations {
             };
         };
     };
+    "policies-list_rules": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                kind?: ("security" | "nat") | null;
+                source?: string | null;
+                destination?: string | null;
+                port?: string | null;
+                application?: string | null;
+                /** @description Also rules that match because they say any */
+                include_any?: boolean;
+                integration?: string | null;
+                /** @description Rules written in this device group */
+                scope?: string | null;
+                /** @description Rules this firewall receives */
+                firewall?: string | null;
+                environment?: string | null;
+                action?: ("allow" | "deny") | null;
+                enabled?: boolean | null;
+                usage?: ("never" | "used" | "unknown") | null;
+                expired?: boolean;
+                removed?: boolean;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RuleOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "policies-count": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                kind?: ("security" | "nat") | null;
+                source?: string | null;
+                destination?: string | null;
+                port?: string | null;
+                application?: string | null;
+                /** @description Also rules that match because they say any */
+                include_any?: boolean;
+                integration?: string | null;
+                /** @description Rules written in this device group */
+                scope?: string | null;
+                /** @description Rules this firewall receives */
+                firewall?: string | null;
+                environment?: string | null;
+                action?: ("allow" | "deny") | null;
+                enabled?: boolean | null;
+                usage?: ("never" | "used" | "unknown") | null;
+                expired?: boolean;
+                removed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "policies-export": {
+        parameters: {
+            query?: {
+                format?: "xlsx" | "csv";
+                q?: string | null;
+                kind?: ("security" | "nat") | null;
+                source?: string | null;
+                destination?: string | null;
+                port?: string | null;
+                application?: string | null;
+                /** @description Also rules that match because they say any */
+                include_any?: boolean;
+                integration?: string | null;
+                /** @description Rules written in this device group */
+                scope?: string | null;
+                /** @description Rules this firewall receives */
+                firewall?: string | null;
+                environment?: string | null;
+                action?: ("allow" | "deny") | null;
+                enabled?: boolean | null;
+                usage?: ("never" | "used" | "unknown") | null;
+                expired?: boolean;
+                removed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "policies-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSummary"];
+                };
+            };
+        };
+    };
+    "policies-get_rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "policies-edit_details": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetailsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "policies-history": {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_EventOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     "firewalls-list_firewalls": {
         parameters: {
             query?: {
                 q?: string | null;
                 integration?: string | null;
                 scope?: string | null;
-                state?: ("disconnected" | "out_of_sync" | "good" | "warning" | "critical" | "unknown") | null;
+                state?: ("disconnected" | "not_monitored" | "out_of_sync" | "good" | "warning" | "critical" | "unknown") | null;
+                environment?: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
+                location?: string | null;
                 removed?: boolean;
                 limit?: number;
                 cursor?: string | null;
@@ -1753,13 +2807,49 @@ export interface operations {
             };
         };
     };
+    "firewalls-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FirewallCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirewallOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     "firewalls-export": {
         parameters: {
             query?: {
+                format?: "xlsx" | "csv";
                 q?: string | null;
                 integration?: string | null;
                 scope?: string | null;
-                state?: ("disconnected" | "out_of_sync" | "good" | "warning" | "critical" | "unknown") | null;
+                state?: ("disconnected" | "not_monitored" | "out_of_sync" | "good" | "warning" | "critical" | "unknown") | null;
+                environment?: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
+                location?: string | null;
                 removed?: boolean;
             };
             header?: never;
@@ -1782,6 +2872,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "firewalls-import_csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "firewalls-locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
         };
@@ -1825,6 +2968,72 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FirewallDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "firewalls-edit": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                firewall_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FirewallEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirewallOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "firewalls-remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                firewall_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2106,6 +3315,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: ("queued" | "running" | "succeeded" | "failed") | null;
+                job_type?: string | null;
+                integration?: string | null;
                 limit?: number;
                 cursor?: string | null;
             };
@@ -2319,6 +3530,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "policies-list_objects": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                kind?: ("address" | "address_group" | "service" | "service_group") | null;
+                scope?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ObjectOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "policies-list_snapshots": {
+        parameters: {
+            query?: {
+                integration?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SnapshotOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "policies-download_snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                snapshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "policies-list_templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"][];
                 };
             };
         };

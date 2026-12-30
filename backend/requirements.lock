@@ -49,3 +49,4 @@ vine==5.1.0
 watchfiles==1.3.0
 wcwidth==0.9.6
 websockets==17.4
+xlsxwriter==3.3.5

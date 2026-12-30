@@ -10,12 +10,13 @@ from app.modules.identity import application as identity
 from app.modules.identity.dependencies import Db, SignedIn
 from app.modules.integrations import application as integrations
 from app.modules.integrations.domain import TYPES
+from app.modules.policies import application as policies
 
 router = APIRouter(prefix="/search", tags=["Search"])
 
 
 class Hit(BaseModel):
-    kind: Literal["firewall", "user", "integration", "role"]
+    kind: Literal["firewall", "rule", "user", "integration", "role"]
     title: str
     subtitle: str
     link: str
@@ -42,6 +43,16 @@ def search(
                 link=f"/firewalls/{f.id}",
             )
             for f in firewalls.search(db, q, 5)
+        ]
+    if principal.can("policy:view"):
+        hits += [
+            Hit(
+                kind="rule",
+                title=r.name,
+                subtitle=f"{'NAT rule' if r.kind == 'nat' else 'Security rule'} in {r.scope.name}",
+                link=f"/firewalls/rules/{r.id}",
+            )
+            for r in policies.search(db, q, 5)
         ]
     if principal.can("integration:view"):
         hits += [

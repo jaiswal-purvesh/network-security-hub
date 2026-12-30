@@ -1,7 +1,7 @@
 """PAN-OS XML API client that can only read.
 
-It sends operational `show` commands and nothing else. Any other command is refused here, before
-the network, whatever rights the API key has.
+It sends two kinds of request: operational `show` commands, and `type=config&action=show`, which reads the
+active configuration. There is no code path for anything else, whatever rights the API key has.
 """
 
 import ssl
@@ -16,6 +16,11 @@ from connectors.contracts import AuthenticationFailed, ConnectorError, Unexpecte
 
 MAX_ANSWER_BYTES = 64 * 1024 * 1024
 _AUTH_CODES = {"16", "22", "403", "401"}
+_CONFIG_ROOTS = ("/config/shared/", "/config/devices/entry[@name='localhost.localdomain']/")
+
+
+class NotThere(UnexpectedAnswer):
+    """The part of the configuration does not exist. Empty rulebases and lists are simply absent."""
 
 
 def tls_context(ca_certificate: str | None) -> ssl.SSLContext:
@@ -42,6 +47,28 @@ class PanosClient:
         data = {"type": "op", "cmd": command}
         if target:
             data["target"] = target  # Panorama passes the command on to this managed firewall
+        return self._with_retries(data)
+
+    def _config(self, xpath: str) -> Element | None:
+        if not xpath.startswith(_CONFIG_ROOTS):
+            raise ValueError("Only the shared and device configuration may be read")
+        try:
+            result = self._with_retries({"type": "config", "action": "show", "xpath": xpath})
+        except NotThere:
+            return None
+        return result
+
+    def read_config(self, xpath: str) -> Element | None:
+        """One part of the active configuration, or None when it does not exist."""
+        result = self._config(xpath)
+        return next(iter(result), None) if result is not None else None
+
+    def read_names(self, xpath: str) -> list[str]:
+        """The names of the entries in a list, without what is in them."""
+        result = self._config(f"{xpath}/entry/@name")
+        return [name for e in (result if result is not None else ()) if (name := e.get("name"))]
+
+    def _with_retries(self, data: dict[str, str]) -> Element:
         for attempt in (1, 2, 3):
             try:
                 return self._send(data)
@@ -88,8 +115,12 @@ class PanosClient:
             if root.get("code") in _AUTH_CODES:
                 raise AuthenticationFailed("The system refused the API key, or the key may not run this command.")
             text = " ".join(t.strip() for m in root.iter("msg") for t in m.itertext() if t.strip())
+            if "no such node" in text.lower():
+                raise NotThere("This part of the configuration does not exist.")
             raise UnexpectedAnswer(f"The system refused the command: {text[:200] or 'no reason given'}")
         result = root.find("result")
+        if root.get("code") == "7":
+            raise NotThere("This part of the configuration does not exist.")
         if result is None:
             raise UnexpectedAnswer("The answer holds no result.")
         return result

@@ -14,8 +14,9 @@ class SyncJob(UuidPk, Base):
     __tablename__ = "sync_jobs"
     __table_args__ = (
         CheckConstraint("status IN ('queued', 'running', 'succeeded', 'failed')", name="status"),
-        CheckConstraint("trigger IN ('manual', 'schedule')", name="trigger"),
+        CheckConstraint("trigger IN ('manual', 'schedule', 'retry')", name="trigger"),
         Index("ix_sync_jobs_created_at_id", "created_at", "id"),
+        Index("ix_sync_jobs_integration_created", "integration_id", "job_type", "created_at"),
         # The database itself refuses a second copy of a job that is still waiting or running.
         Index(
             "uq_sync_jobs_active", "job_type", "integration_id",
@@ -31,6 +32,9 @@ class SyncJob(UuidPk, Base):
     requested_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     result: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     error: Mapped[str | None] = mapped_column(String(1000))
+    attempt: Mapped[int] = mapped_column(default=1, server_default="1")
+    # Set on a failure that may pass, so the schedule tries again soon.
+    retryable: Mapped[bool] = mapped_column(default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

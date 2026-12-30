@@ -44,6 +44,8 @@ class IntegrationIn(BaseModel):
     description: Annotated[str, Field(max_length=500)] = ""
     credential: CredentialIn | None = None
     ca_certificate: Annotated[str, Field(max_length=20_000)] | None = None
+    # 0 means only by hand.
+    sync_interval_minutes: Literal[0, 15, 30, 60, 120, 240, 480, 720, 1440] = 60
 
     def credential_input(self) -> integrations.CredentialInput | None:
         c = self.credential
@@ -73,6 +75,8 @@ class IntegrationOut(BaseModel):
     connector_phase: int
     last_checked_at: datetime | None
     last_synced_at: datetime | None
+    sync_interval_minutes: int
+    next_sync_at: datetime | None
     ca_certificate: str | None
     credentials: list[CredentialOut]
     version: int
@@ -121,6 +125,7 @@ def create(body: IntegrationCreate, db: Db, principal: CanManage, response: Resp
     row = integrations.create(
         db, principal, name=body.name, type_=body.type, base_url=body.base_url,
         description=body.description, credential=body.credential_input(), ca_certificate=body.ca_certificate,
+        sync_interval_minutes=body.sync_interval_minutes,
     )  # fmt: skip
     response.headers["ETag"] = f'"{row.version}"'
     return IntegrationOut.of(row)
@@ -146,6 +151,7 @@ def edit(
         db, principal, integration_id, version, name=body.name, base_url=body.base_url,
         description=body.description, enabled=body.enabled, credential=body.credential_input(),
         ca_certificate=body.ca_certificate,
+        sync_interval_minutes=body.sync_interval_minutes,
     )  # fmt: skip
     response.headers["ETag"] = f'"{row.version}"'
     return IntegrationOut.of(row)
