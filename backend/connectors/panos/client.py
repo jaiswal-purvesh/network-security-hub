@@ -1,0 +1,95 @@
+"""PAN-OS XML API client that can only read.
+
+It sends operational `show` commands and nothing else. Any other command is refused here, before
+the network, whatever rights the API key has.
+"""
+
+import ssl
+import time
+from xml.etree.ElementTree import Element
+
+import httpx
+from defusedxml.common import DefusedXmlException
+from defusedxml.ElementTree import ParseError, fromstring
+
+from connectors.contracts import AuthenticationFailed, ConnectorError, UnexpectedAnswer, Unreachable
+
+MAX_ANSWER_BYTES = 64 * 1024 * 1024
+_AUTH_CODES = {"16", "22", "403", "401"}
+
+
+def tls_context(ca_certificate: str | None) -> ssl.SSLContext:
+    """Always verifies. A private certificate authority is added, never skipped."""
+    context = ssl.create_default_context()
+    # Python 3.13 also demands optional fields that many company certificate authorities leave out.
+    context.verify_flags &= ~ssl.VERIFY_X509_STRICT
+    if ca_certificate:
+        context.load_verify_locations(cadata=ca_certificate)
+    return context
+
+
+class PanosClient:
+    def __init__(self, base_url: str, api_key: str, http: httpx.Client, *, retry_wait: float = 1.0):
+        self._url = f"{base_url.rstrip('/')}/api/"
+        self._headers = {"X-PAN-KEY": api_key}  # a header, so the key never appears in a URL or access log
+        self._http = http
+        self._retry_wait = retry_wait
+
+    def show(self, command: str, *, target: str | None = None) -> Element:
+        """Run one show command and return the <result> element."""
+        if fromstring(command).tag != "show":
+            raise ValueError("Only show commands are allowed")
+        data = {"type": "op", "cmd": command}
+        if target:
+            data["target"] = target  # Panorama passes the command on to this managed firewall
+        for attempt in (1, 2, 3):
+            try:
+                return self._send(data)
+            except Unreachable:
+                if attempt == 3:
+                    raise
+                time.sleep(self._retry_wait * attempt)
+        raise AssertionError("unreachable")
+
+    def _send(self, data: dict[str, str]) -> Element:
+        try:
+            with self._http.stream("POST", self._url, data=data, headers=self._headers) as response:
+                body = bytearray()
+                for chunk in response.iter_bytes():
+                    body += chunk
+                    if len(body) > MAX_ANSWER_BYTES:
+                        raise UnexpectedAnswer("The answer is larger than the Hub accepts.")
+                status = response.status_code
+        except httpx.TimeoutException as exc:
+            raise Unreachable("The system did not answer in time.") from exc
+        except httpx.ConnectError as exc:
+            if "CERTIFICATE_VERIFY_FAILED" in str(exc):
+                raise ConnectorError(
+                    "The system's certificate is not trusted. Add its certificate authority to the integration."
+                ) from exc
+            raise Unreachable("No connection to the system. Check the address and the network path.") from exc
+        except httpx.HTTPError as exc:
+            raise Unreachable("The connection to the system was interrupted.") from exc
+        if status in (401, 403):
+            raise AuthenticationFailed("The system refused the API key.")
+        if status >= 500 and not body.lstrip().startswith(b"<"):
+            raise Unreachable(f"The system answered with status {status}.")
+        return self._parse(bytes(body))
+
+    @staticmethod
+    def _parse(body: bytes) -> Element:
+        try:
+            root = fromstring(body)
+        except (ParseError, DefusedXmlException, ValueError) as exc:
+            raise UnexpectedAnswer("The system did not answer with valid XML. Is the address right?") from exc
+        if root.tag != "response":
+            raise UnexpectedAnswer("The answer does not come from a PAN-OS API.")
+        if root.get("status") != "success":
+            if root.get("code") in _AUTH_CODES:
+                raise AuthenticationFailed("The system refused the API key, or the key may not run this command.")
+            text = " ".join(t.strip() for m in root.iter("msg") for t in m.itertext() if t.strip())
+            raise UnexpectedAnswer(f"The system refused the command: {text[:200] or 'no reason given'}")
+        result = root.find("result")
+        if result is None:
+            raise UnexpectedAnswer("The answer holds no result.")
+        return result

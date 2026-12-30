@@ -19,9 +19,11 @@ class IntegrationType:
 TYPES: dict[str, IntegrationType] = {
     t.code: t
     for t in (
-        IntegrationType("panorama", "Palo Alto Panorama", 3, True),
-        IntegrationType("panos", "Palo Alto firewall (standalone)", 3, True),
+        IntegrationType("panorama", "Palo Alto Panorama", 3, True, connector_available=True),
+        IntegrationType("panos", "Palo Alto firewall (standalone)", 3, True, connector_available=True),
         IntegrationType("scm", "Strata Cloud Manager", 4, False),
+        IntegrationType("fortigate", "FortiGate firewall", 4, True),
+        IntegrationType("azure_firewall", "Azure Firewall", 4, False),
         IntegrationType("aws", "Amazon Web Services", 8, False),
         IntegrationType("azure", "Microsoft Azure", 8, False),
         IntegrationType("oci", "Oracle Cloud Infrastructure", 8, False),

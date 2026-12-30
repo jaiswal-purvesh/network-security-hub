@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 const CONTROL = "min-h-9 w-full rounded-md border border-field bg-surface px-2.5 py-1.5 text-sm placeholder:text-muted disabled:bg-page disabled:text-muted";
 
@@ -31,6 +31,15 @@ export function SelectField({ label, hint, hideLabel, className, children, ...re
   return (
     <Field id={id} label={label} hint={hint} hideLabel={hideLabel}>
       <select id={id} aria-describedby={hint ? `${id}-hint` : undefined} className={clsx(CONTROL, className)} {...rest}>{children}</select>
+    </Field>
+  );
+}
+
+export function TextAreaField({ label, hint, hideLabel, className, ...rest }: Shared & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId();
+  return (
+    <Field id={id} label={label} hint={hint} hideLabel={hideLabel}>
+      <textarea id={id} aria-describedby={hint ? `${id}-hint` : undefined} spellCheck={false} className={clsx(CONTROL, "font-mono", className)} {...rest} />
     </Field>
   );
 }

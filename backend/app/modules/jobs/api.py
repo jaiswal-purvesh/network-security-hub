@@ -20,6 +20,7 @@ class JobOut(BaseModel):
     job_type: str
     label: str
     integration_id: uuid.UUID | None
+    integration_name: str | None
     status: Literal["queued", "running", "succeeded", "failed"]
     trigger: Literal["manual", "schedule"]
     result: dict[str, Any]
@@ -30,8 +31,10 @@ class JobOut(BaseModel):
 
     @classmethod
     def of(cls, job: SyncJob) -> "JobOut":
-        fields = {f: getattr(job, f) for f in cls.model_fields if f != "label"}
-        return cls.model_validate({**fields, "label": JOB_TYPES.get(job.job_type, job.job_type)})
+        fields = {f: getattr(job, f) for f in cls.model_fields if f not in ("label", "integration_name")}
+        name = job.integration.name if job.integration else None
+        label = JOB_TYPES.get(job.job_type, job.job_type)
+        return cls.model_validate({**fields, "label": label, "integration_name": name})
 
 
 class JobIn(BaseModel):

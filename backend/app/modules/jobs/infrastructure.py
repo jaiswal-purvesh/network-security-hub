@@ -4,9 +4,10 @@ from typing import Any
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func, text
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, UuidPk
+from app.modules.integrations.infrastructure import Integration
 
 
 class SyncJob(UuidPk, Base):
@@ -33,3 +34,5 @@ class SyncJob(UuidPk, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    integration: Mapped[Integration | None] = relationship(lazy="joined")

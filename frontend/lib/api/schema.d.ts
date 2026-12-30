@@ -140,6 +140,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/firewalls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List firewalls */
+        get: operations["firewalls-list_firewalls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewalls/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download firewalls as CSV */
+        get: operations["firewalls-export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewalls/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Counts by state and PAN-OS release */
+        get: operations["firewalls-summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewalls/{firewall_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One firewall */
+        get: operations["firewalls-get_firewall"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewalls/{firewall_id}/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health readings over time */
+        get: operations["firewalls-health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations": {
         parameters: {
             query?: never;
@@ -189,6 +274,40 @@ export interface paths {
         post?: never;
         /** Remove an integration */
         delete: operations["integrations-remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/{integration_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Synchronise now */
+        post: operations["integrations-sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/{integration_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test the connection */
+        post: operations["integrations-test"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -323,6 +442,23 @@ export interface paths {
         };
         /** Roles and what each one allows */
         get: operations["users-and-roles-roles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Device groups and virtual systems */
+        get: operations["firewalls-scopes"];
         put?: never;
         post?: never;
         delete?: never;
@@ -632,6 +768,7 @@ export interface components {
         DashboardOut: {
             /** Audit Events 24H */
             audit_events_24h: number | null;
+            firewalls: components["schemas"]["SummaryOut"] | null;
             /**
              * Generated At
              * Format: date-time
@@ -649,6 +786,154 @@ export interface components {
             unread_notifications: number;
             users: components["schemas"]["UserSummary"] | null;
         };
+        /** FirewallDetail */
+        FirewallDetail: {
+            /** Connected */
+            connected: boolean;
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Device Groups */
+            device_groups: components["schemas"]["MembershipOut"][];
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            ha_peer: components["schemas"]["PeerOut"] | null;
+            /** Ha State */
+            ha_state: string | null;
+            /**
+             * Health
+             * @enum {string}
+             */
+            health: "good" | "warning" | "critical" | "unknown";
+            /** Health Checked At */
+            health_checked_at: string | null;
+            /** Health Reasons */
+            health_reasons: string[];
+            /** Hostname */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Integration Id
+             * Format: uuid
+             */
+            integration_id: string;
+            /** Integration Name */
+            integration_name: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Management Ip */
+            management_ip: string | null;
+            /** Model */
+            model: string;
+            /**
+             * Policy Status
+             * @enum {string}
+             */
+            policy_status: "in_sync" | "out_of_sync" | "unknown";
+            /** Provider Attributes */
+            provider_attributes: {
+                [key: string]: unknown;
+            };
+            /** Removed At */
+            removed_at: string | null;
+            /** Serial */
+            serial: string;
+            /**
+             * Support
+             * @enum {string}
+             */
+            support: "supported" | "ending_soon" | "extended_only" | "ended" | "unknown";
+            /** Support Ends On */
+            support_ends_on: string | null;
+            /**
+             * Verification
+             * @enum {string}
+             */
+            verification: "verified" | "unverified";
+            /** Version */
+            version: string;
+        };
+        /** FirewallOut */
+        FirewallOut: {
+            /** Connected */
+            connected: boolean;
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Device Groups */
+            device_groups: components["schemas"]["MembershipOut"][];
+            /** Ha State */
+            ha_state: string | null;
+            /**
+             * Health
+             * @enum {string}
+             */
+            health: "good" | "warning" | "critical" | "unknown";
+            /** Health Checked At */
+            health_checked_at: string | null;
+            /** Health Reasons */
+            health_reasons: string[];
+            /** Hostname */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Integration Id
+             * Format: uuid
+             */
+            integration_id: string;
+            /** Integration Name */
+            integration_name: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Management Ip */
+            management_ip: string | null;
+            /** Model */
+            model: string;
+            /**
+             * Policy Status
+             * @enum {string}
+             */
+            policy_status: "in_sync" | "out_of_sync" | "unknown";
+            /** Removed At */
+            removed_at: string | null;
+            /** Serial */
+            serial: string;
+            /**
+             * Support
+             * @enum {string}
+             */
+            support: "supported" | "ending_soon" | "extended_only" | "ended" | "unknown";
+            /** Support Ends On */
+            support_ends_on: string | null;
+            /**
+             * Verification
+             * @enum {string}
+             */
+            verification: "verified" | "unverified";
+            /** Version */
+            version: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -660,7 +945,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "user" | "integration" | "role";
+            kind: "firewall" | "user" | "integration" | "role";
             /** Link */
             link: string;
             /** Subtitle */
@@ -672,6 +957,8 @@ export interface components {
         IntegrationCreate: {
             /** Base Url */
             base_url?: string | null;
+            /** Ca Certificate */
+            ca_certificate?: string | null;
             credential?: components["schemas"]["CredentialIn"] | null;
             /**
              * Description
@@ -684,12 +971,14 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "panorama" | "panos" | "scm" | "aws" | "azure" | "oci" | "gcp" | "akamai";
+            type: "panorama" | "panos" | "scm" | "fortigate" | "azure_firewall" | "aws" | "azure" | "oci" | "gcp" | "akamai";
         };
         /** IntegrationOut */
         IntegrationOut: {
             /** Base Url */
             base_url: string | null;
+            /** Ca Certificate */
+            ca_certificate: string | null;
             /** Connector Available */
             connector_available: boolean;
             /** Connector Phase */
@@ -715,6 +1004,8 @@ export interface components {
             id: string;
             /** Last Checked At */
             last_checked_at: string | null;
+            /** Last Synced At */
+            last_synced_at: string | null;
             /** Name */
             name: string;
             /**
@@ -728,7 +1019,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "panorama" | "panos" | "scm" | "aws" | "azure" | "oci" | "gcp" | "akamai";
+            type: "panorama" | "panos" | "scm" | "fortigate" | "azure_firewall" | "aws" | "azure" | "oci" | "gcp" | "akamai";
             /** Type Name */
             type_name: string;
             /**
@@ -748,6 +1039,8 @@ export interface components {
         IntegrationUpdate: {
             /** Base Url */
             base_url?: string | null;
+            /** Ca Certificate */
+            ca_certificate?: string | null;
             credential?: components["schemas"]["CredentialIn"] | null;
             /**
              * Description
@@ -788,6 +1081,8 @@ export interface components {
             id: string;
             /** Integration Id */
             integration_id: string | null;
+            /** Integration Name */
+            integration_name: string | null;
             /** Job Type */
             job_type: string;
             /** Label */
@@ -838,6 +1133,23 @@ export interface components {
             /** Roles */
             roles: components["schemas"]["RoleRef"][];
         };
+        /** MembershipOut */
+        MembershipOut: {
+            /** Name */
+            name: string;
+            /**
+             * Policy Status
+             * @enum {string}
+             */
+            policy_status: "in_sync" | "out_of_sync" | "unknown";
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Vsys */
+            vsys: string;
+        };
         /** NotificationOut */
         NotificationOut: {
             /** Body */
@@ -871,6 +1183,13 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** Page[FirewallOut] */
+        Page_FirewallOut_: {
+            /** Items */
+            items: components["schemas"]["FirewallOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** Page[JobOut] */
         Page_JobOut_: {
             /** Items */
@@ -892,6 +1211,18 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** PeerOut */
+        PeerOut: {
+            /** Ha State */
+            ha_state: string | null;
+            /** Hostname */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** PermissionOut */
         PermissionOut: {
             /** Code */
@@ -910,6 +1241,20 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded";
+        };
+        /** ReleaseOut */
+        ReleaseOut: {
+            /** Count */
+            count: number;
+            /** Ends On */
+            ends_on: string | null;
+            /** Release */
+            release: string;
+            /**
+             * Support
+             * @enum {string}
+             */
+            support: "supported" | "ending_soon" | "extended_only" | "ended" | "unknown";
         };
         /** Revoked */
         Revoked: {
@@ -947,6 +1292,66 @@ export interface components {
         RolesIn: {
             /** Roles */
             roles: string[];
+        };
+        /** SampleOut */
+        SampleOut: {
+            /** Dataplane Cpu */
+            dataplane_cpu: number | null;
+            /** Disk Used */
+            disk_used: number | null;
+            /** Management Cpu */
+            management_cpu: number | null;
+            /** New Sessions Per Second */
+            new_sessions_per_second: number | null;
+            /** Session Use */
+            session_use: number | null;
+            /** Sessions */
+            sessions: number | null;
+            /** Sessions Max */
+            sessions_max: number | null;
+            /**
+             * Taken At
+             * Format: date-time
+             */
+            taken_at: string;
+            /** Throughput Kbps */
+            throughput_kbps: number | null;
+        };
+        /** ScopeOut */
+        ScopeOut: {
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Firewall Count */
+            firewall_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Integration Id
+             * Format: uuid
+             */
+            integration_id: string;
+            /** Integration Name */
+            integration_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "device_group" | "vsys";
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id: string | null;
         };
         /** SearchOut */
         SearchOut: {
@@ -988,6 +1393,23 @@ export interface components {
             /** Redirect To */
             redirect_to: string;
         };
+        /** SummaryOut */
+        SummaryOut: {
+            /** Connected */
+            connected: number;
+            /** Critical */
+            critical: number;
+            /** Out Of Sync */
+            out_of_sync: number;
+            /** Releases */
+            releases: components["schemas"]["ReleaseOut"][];
+            /** Simulated */
+            simulated: number;
+            /** Total */
+            total: number;
+            /** Warning */
+            warning: number;
+        };
         /** SystemStatus */
         SystemStatus: {
             /** Checks */
@@ -1005,7 +1427,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "panorama" | "panos" | "scm" | "aws" | "azure" | "oci" | "gcp" | "akamai";
+            code: "panorama" | "panos" | "scm" | "fortigate" | "azure_firewall" | "aws" | "azure" | "oci" | "gcp" | "akamai";
             /** Connector Available */
             connector_available: boolean;
             /** Name */
@@ -1294,6 +1716,160 @@ export interface operations {
             };
         };
     };
+    "firewalls-list_firewalls": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                integration?: string | null;
+                scope?: string | null;
+                state?: ("disconnected" | "out_of_sync" | "good" | "warning" | "critical" | "unknown") | null;
+                removed?: boolean;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FirewallOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "firewalls-export": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                integration?: string | null;
+                scope?: string | null;
+                state?: ("disconnected" | "out_of_sync" | "good" | "warning" | "critical" | "unknown") | null;
+                removed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "firewalls-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+        };
+    };
+    "firewalls-get_firewall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                firewall_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirewallDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "firewalls-health": {
+        parameters: {
+            query?: {
+                hours?: number;
+            };
+            header?: never;
+            path: {
+                firewall_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     "integrations-list_all": {
         parameters: {
             query?: never;
@@ -1452,6 +2028,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "integrations-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                integration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "integrations-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                integration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -1701,6 +2339,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleMatrix"];
+                };
+            };
+        };
+    };
+    "firewalls-scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeOut"][];
                 };
             };
         };

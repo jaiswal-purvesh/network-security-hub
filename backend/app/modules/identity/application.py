@@ -231,12 +231,16 @@ def _guard_last_admin(db: Session, user: User) -> None:
 
 
 def admin_ids(db: Session) -> list[uuid.UUID]:
+    return ids_with_role(db, "platform_admin")
+
+
+def ids_with_role(db: Session, role: str) -> list[uuid.UUID]:
     return list(
         db.scalars(
             select(User.id)
             .join(UserRole, UserRole.user_id == User.id)
             .join(Role, Role.id == UserRole.role_id)
-            .where(Role.code == "platform_admin", User.is_active)
+            .where(Role.code == role, User.is_active)
             .distinct()
         )
     )

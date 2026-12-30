@@ -96,7 +96,7 @@ def test_integration_life_cycle(as_user):
     body = made.json()
     assert made.status_code == 201
     assert body["base_url"] == "https://panorama.example.com"
-    assert (body["status"], body["verification"], body["connector_available"]) == ("not_connected", "unverified", False)
+    assert (body["status"], body["verification"], body["connector_available"]) == ("not_connected", "unverified", True)
     url = f"/api/v1/integrations/{body['id']}"
     edit = {"name": "Panorama DC", "base_url": "https://panorama2.example.com", "enabled": False}
     assert c.put(url, json=edit).status_code == 428
@@ -148,7 +148,12 @@ def test_job_runs_once_and_reports(as_user, queued):
         jobs.run(db, queued[0])
         jobs.run(db, queued[0])  # delivered twice: the second one does nothing
     job = c.get(f"/api/v1/jobs/{queued[0]}").json()
-    assert job["status"] == "succeeded" and job["result"] == {"sessions": 0, "notifications": 0, "jobs": 0}
+    assert job["status"] == "succeeded" and job["result"] == {
+        "sessions": 0,
+        "notifications": 0,
+        "health_samples": 0,
+        "jobs": 0,
+    }
 
 
 def test_unreachable_queue_is_reported(api, as_user):

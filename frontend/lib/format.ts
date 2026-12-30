@@ -16,6 +16,7 @@ export function timeAgo(iso: string, now = Date.now()): string {
 const ACTIONS: Record<string, string> = {
   "auth.sign_in": "Signed in", "auth.sign_out": "Signed out", "access.denied": "Tried to open something not allowed",
   "audit.verify": "Checked the audit log", "job.start": "Started a job", "setting.update": "Changed a setting",
+  "data.export": "Downloaded data",
   "integration.create": "Added an integration", "integration.update": "Edited an integration",
   "integration.delete": "Removed an integration", "user.enable": "Enabled a user", "user.disable": "Disabled a user",
   "user.roles_change": "Changed a user's roles", "user.sessions_revoke": "Signed a user out everywhere",

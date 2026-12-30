@@ -11,11 +11,13 @@ from app.modules.identity.domain import Principal
 from app.modules.integrations import application as integrations
 from app.modules.integrations.domain import TYPES
 from app.modules.integrations.infrastructure import Integration
+from app.modules.jobs import application as jobs
+from app.modules.jobs.api import JobOut, get_enqueue
 
 router = APIRouter(prefix="/integrations", tags=["Integrations"])
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
-TypeCode = Literal["panorama", "panos", "scm", "aws", "azure", "oci", "gcp", "akamai"]
+TypeCode = Literal["panorama", "panos", "scm", "fortigate", "azure_firewall", "aws", "azure", "oci", "gcp", "akamai"]
 
 
 class CredentialIn(BaseModel):
@@ -41,6 +43,7 @@ class IntegrationIn(BaseModel):
     base_url: Annotated[str, Field(max_length=300)] | None = None
     description: Annotated[str, Field(max_length=500)] = ""
     credential: CredentialIn | None = None
+    ca_certificate: Annotated[str, Field(max_length=20_000)] | None = None
 
     def credential_input(self) -> integrations.CredentialInput | None:
         c = self.credential
@@ -69,6 +72,8 @@ class IntegrationOut(BaseModel):
     connector_available: bool
     connector_phase: int
     last_checked_at: datetime | None
+    last_synced_at: datetime | None
+    ca_certificate: str | None
     credentials: list[CredentialOut]
     version: int
     created_at: datetime
@@ -115,7 +120,7 @@ def list_all(db: Db, _: CanView) -> list[IntegrationOut]:
 def create(body: IntegrationCreate, db: Db, principal: CanManage, response: Response) -> IntegrationOut:
     row = integrations.create(
         db, principal, name=body.name, type_=body.type, base_url=body.base_url,
-        description=body.description, credential=body.credential_input(),
+        description=body.description, credential=body.credential_input(), ca_certificate=body.ca_certificate,
     )  # fmt: skip
     response.headers["ETag"] = f'"{row.version}"'
     return IntegrationOut.of(row)
@@ -140,9 +145,32 @@ def edit(
     row = integrations.edit(
         db, principal, integration_id, version, name=body.name, base_url=body.base_url,
         description=body.description, enabled=body.enabled, credential=body.credential_input(),
+        ca_certificate=body.ca_certificate,
     )  # fmt: skip
     response.headers["ETag"] = f'"{row.version}"'
     return IntegrationOut.of(row)
+
+
+@router.post("/{integration_id}/test", summary="Test the connection", status_code=202)
+def test(
+    integration_id: uuid.UUID,
+    db: Db,
+    principal: Annotated[Principal, Depends(require("integration:sync"))],
+    enqueue: Annotated[jobs.Enqueue, Depends(get_enqueue)],
+) -> JobOut:
+    integrations.check_can_connect(integrations.get(db, integration_id))
+    return JobOut.of(jobs.start(db, "integration.test", enqueue, principal=principal, integration_id=integration_id))
+
+
+@router.post("/{integration_id}/sync", summary="Synchronise now", status_code=202)
+def sync(
+    integration_id: uuid.UUID,
+    db: Db,
+    principal: Annotated[Principal, Depends(require("integration:sync"))],
+    enqueue: Annotated[jobs.Enqueue, Depends(get_enqueue)],
+) -> JobOut:
+    integrations.check_can_connect(integrations.get(db, integration_id))
+    return JobOut.of(jobs.start(db, "integration.sync", enqueue, principal=principal, integration_id=integration_id))
 
 
 @router.delete("/{integration_id}", summary="Remove an integration", status_code=204)

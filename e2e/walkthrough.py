@@ -111,7 +111,6 @@ with sync_playwright() as pw:
     expect(p.get_by_text("Coming soon", exact=True)).to_be_visible()
     p.screenshot(path=f"{out}/soon.png")
     for s in [
-        "firewalls",
         "rule-analysis",
         "changes",
         "cloud-security/aws",
@@ -128,6 +127,38 @@ with sync_playwright() as pw:
     ]:
         assert p.goto(B + "/" + s).status == 200
         expect(p.get_by_text("Coming soon", exact=True)).to_be_visible()
+    # Firewall Management, filled by the simulator
+    p.goto(B + "/firewalls")
+    expect(p.get_by_text("Simulated data.")).to_be_visible(timeout=60000)
+    expect(p.get_by_role("row")).to_have_count(16)
+    p.screenshot(path=f"{out}/firewalls.png", full_page=True)
+    p.get_by_label("State").select_option("out_of_sync")
+    expect(p.get_by_role("row")).to_have_count(4)
+    p.get_by_label("State").select_option("")
+    p.get_by_label("Name, address, serial, model or version").fill("CHN-BR04")
+    expect(p.get_by_role("row")).to_have_count(2)
+    p.get_by_role("link", name="CHN-BR04-FW01").click()
+    expect(p.get_by_text("Dataplane CPU at")).to_be_visible()
+    p.screenshot(path=f"{out}/firewall.png", full_page=True)
+    p.goto(B + "/firewalls/device-groups")
+    expect(p.get_by_text("Datacenters")).to_be_visible()
+    p.screenshot(path=f"{out}/groups.png")
+    p.goto(B + "/administration/integrations")
+    p.get_by_role("button", name="Simulated Panorama").click()
+    p.get_by_role("button", name="Synchronise now").click()
+    expect(p.get_by_text("Synchronisation started")).to_be_visible()
+    p.screenshot(path=f"{out}/simulated.png")
+    p.keyboard.press("Escape")
+    # A real system cannot be read without access to the vault, and the Hub says so.
+    p.get_by_role("button", name="Panorama HQ").click()
+    p.get_by_role("button", name="Test connection").click()
+    expect(p.get_by_role("dialog").get_by_text("cannot be found")).to_be_visible(timeout=30000)
+    fe = b.new_context(accept_downloads=True).new_page()
+    watch(fe)
+    login(fe, "firewall-engineer", "/firewalls")
+    with fe.expect_download() as d:
+        fe.get_by_role("link", name="Download CSV").click()
+    assert d.value.suggested_filename.startswith("firewalls-")
     n = len(bad)
     p.goto(B + "/nonsense")
     expect(p.get_by_text("This page does not exist")).to_be_visible()

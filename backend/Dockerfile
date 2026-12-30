@@ -8,8 +8,11 @@ ENV PIP_CERT=/etc/ssl/certs/ca-certificates.crt SSL_CERT_FILE=/etc/ssl/certs/ca-
 WORKDIR /srv
 COPY requirements.lock .
 RUN pip install --no-cache-dir --no-deps -r requirements.lock
+# --no-deps installs only what the lock names, so fail here, not at start, if the queue client is incomplete.
+RUN python -c "import kombu.transport.redis, celery.bin.celery, psycopg, uvicorn.loops.uvloop"
 COPY alembic.ini ./
 COPY migrations ./migrations
+COPY connectors ./connectors
 COPY app ./app
 RUN useradd --uid 10001 --no-create-home hub
 USER 10001

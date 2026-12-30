@@ -9,6 +9,8 @@ from app.core.db import utcnow
 from app.core.pagination import PageParams
 from app.modules.audit import application as audit
 from app.modules.audit.api import AuditOut
+from app.modules.firewalls import application as firewalls
+from app.modules.firewalls.api import SummaryOut
 from app.modules.identity import application as identity
 from app.modules.identity.dependencies import Config, Db, SignedIn
 from app.modules.integrations import application as integrations
@@ -29,6 +31,7 @@ class DashboardOut(BaseModel):
     generated_at: datetime
     unread_notifications: int
     # Each block is null when the user may not see that data.
+    firewalls: SummaryOut | None
     integrations: dict[str, int] | None
     users: UserSummary | None
     audit_events_24h: int | None
@@ -41,8 +44,10 @@ def summary(db: Db, principal: SignedIn, settings: Config) -> DashboardOut:
     out = DashboardOut(
         generated_at=utcnow(),
         unread_notifications=notifications.unread_count(db, principal.user_id),
-        integrations=None, users=None, audit_events_24h=None, recent_activity=None, recent_jobs=None,
+        firewalls=None, integrations=None, users=None, audit_events_24h=None, recent_activity=None, recent_jobs=None,
     )  # fmt: skip
+    if principal.can("firewall:view"):
+        out.firewalls = SummaryOut.model_validate(firewalls.summary(db))
     if principal.can("integration:view"):
         counts = integrations.status_counts(db)
         out.integrations = {s: counts.get(s, 0) for s in ("connected", "not_connected", "error", "disabled")}

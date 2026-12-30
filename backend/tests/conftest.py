@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "simulators" / "oidc"))
+sys.path[:0] = [str(ROOT / "simulators" / "oidc"), str(ROOT / "simulators" / "panos")]
 
 BASE = "http://localhost:18080"
 os.environ.update(
@@ -23,6 +23,7 @@ os.environ.update(
             "NSH_TEST_MIGRATION_DATABASE_URL", "postgresql+psycopg://nsh_owner:nsh_owner@localhost:5432/nsh_test"
         ),
         "NSH_REDIS_URL": os.environ.get("NSH_TEST_REDIS_URL", "redis://localhost:6379/9"),
+        "NSH_SIMULATOR_URL": "http://panos-sim:8080",
         "NSH_OIDC_PROVIDER": "dev",
         "NSH_OIDC_CLIENT_ID": "nsh-dev",
         "NSH_OIDC_CLIENT_SECRET": "nsh-dev-secret",
@@ -34,6 +35,7 @@ os.environ.update(
 )
 
 import idp  # noqa: E402
+import panos_sim  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -73,7 +75,8 @@ def clean(request, owner_engine) -> None:
         c.execute(
             text(
                 "TRUNCATE audit_logs, users, user_roles, user_sessions, integrations, "
-                "integration_credentials_references, notifications, sync_jobs, system_settings CASCADE"
+                "integration_credentials_references, notifications, sync_jobs, system_settings, "
+                "firewalls, scopes, firewall_scopes, health_samples CASCADE"
             )
         )
         c.execute(text("ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_no_change"))
@@ -138,3 +141,20 @@ def as_user(browser, provider) -> Callable[[str], TestClient]:
         return client
 
     return _go
+
+
+@pytest.fixture
+def simulator(monkeypatch) -> dict[str, str]:
+    """Connect the worker code to the simulator in this process. Returns the switch for its faults."""
+    from app.modules.firewalls import infrastructure
+
+    real = infrastructure.httpx.Client
+
+    def client(*args, **kwargs):
+        kwargs.pop("timeout", None)
+        return TestClient(panos_sim.app, base_url="http://panos-sim:8080") if not args else real(*args, **kwargs)
+
+    monkeypatch.setattr(infrastructure.httpx, "Client", client)
+    monkeypatch.setattr("connectors.panos.client.time.sleep", lambda _: None)
+    monkeypatch.setitem(panos_sim.STATE, "fault", "none")
+    return panos_sim.STATE

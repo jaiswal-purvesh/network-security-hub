@@ -1,8 +1,11 @@
 # Enterprise Network Security Hub
 
-Phase 1: the application foundation. Sign-in, roles, audit log, integrations register, background jobs,
-notifications, search and the application shell all work. **Nothing connects to a firewall or a cloud yet.** Modules that are not
-built say "Coming soon" and show no sample data.
+**Built so far:** the application foundation (Phase 1) and the firewall inventory for Palo Alto (Phase 3): firewalls,
+device groups, health history, CSV export and synchronisation. Modules that are not built say "Coming soon".
+
+**The firewalls you see are dummy data.** They come from the simulator in `simulators/panos` and are labelled
+"Simulated" on every screen and in every export. The connector for a real Panorama or firewall is built, but has never been
+used with one.
 
 ## Start it
 
@@ -18,7 +21,7 @@ Open <http://localhost:18080>, choose **Sign in with a test user**, and pick one
 | --- | --- |
 | Asha Platform | Everything in Administration |
 | Anita Auditor | Audit log, users, jobs and integrations, read-only |
-| Farid Engineer | Integrations and jobs, read-only |
+| Farid Engineer | Firewalls with CSV download, can start a synchronisation |
 | Vera Viewer | No administration at all |
 | Nadia No-Role | Is refused, which is correct |
 
@@ -37,22 +40,37 @@ docker compose down -v              # stop and delete the data
 
 **Use real Entra ID accounts:** [docs/entra-setup.md](docs/entra-setup.md).
 
+## Connect a real Panorama or firewall
+
+1. On Panorama, create an admin with a custom role that allows only **XML API > Operational Requests**, and generate
+   an API key for it. Set an API key lifetime.
+2. Store the key as a secret in Azure Key Vault. Create an Entra app registration that may read secrets there.
+3. Put `NSH_VAULT_TENANT_ID`, `NSH_VAULT_CLIENT_ID` and `NSH_VAULT_CLIENT_SECRET` in `.env`, and run `docker compose up -d worker`.
+4. In the Hub: Administration > Integrations > Add integration. Give the address, the vault and the secret name. If Panorama
+   uses your own certificate authority, paste its public certificate.
+5. Choose **Test connection**, then **Synchronise now**.
+
+It stays "Unverified" until its results have been compared with the vendor console. To switch the dummy
+data off, set `NSH_SIMULATOR_URL=` (empty) in `.env` and remove the two simulated integrations.
+
 ## What is inside
 
 ```text
 browser > nginx :18080 > web (Next.js)
                       > api (FastAPI) > postgres
                                       > redis > worker (Celery)
+                                        worker > panos-sim (dummy Panorama and firewall)
 idp :19000 is the development identity provider with the test users
 ```
 
 | Folder | Contents |
 | --- | --- |
 | `backend/app/core` | Settings, database, errors, logging, OpenID Connect, pagination |
-| `backend/app/modules` | One folder per module: identity, audit, integrations, jobs, notifications, settings, search, dashboard, system |
+| `backend/app/modules` | One folder per module: identity, audit, integrations, firewalls, jobs, notifications, settings, search, dashboard, system |
+| `backend/connectors` | Connectors. They know nothing about the database or the web |
 | `backend/migrations` | Alembic migrations, including the audit trigger and database rights |
 | `frontend/app`, `components`, `lib` | Pages, reusable components, API client and navigation |
-| `simulators/oidc` | Development identity provider |
+| `simulators` | Development identity provider and the PAN-OS simulator |
 | `deploy` | NGINX, database roles, company certificates |
 | `e2e` | Browser walk-through |
 | `docs` | Entra setup and design decisions |
@@ -63,7 +81,9 @@ idp :19000 is the development identity provider with the test users
 - Every route names its permission. A test calls every route as every role, and fails if a route has none.
 - Nobody can change their own roles, and the last administrator cannot be removed.
 - The audit log is append-only and hash-chained. The API's database account cannot change it, or change what a role allows.
-- Integrations store where a secret is kept in Azure Key Vault, never the secret. **The Hub does not read the vault yet**; that comes with the first connector in Phase 3.
+- Integrations store where a secret is kept in Azure Key Vault, never the secret. Only the worker may read the vault.
+- The PAN-OS client sends `show` commands only. Anything else is refused before it reaches the network.
+- A simulated integration can never be pointed at a real system, and production refuses the simulator.
 - `NSH_ENVIRONMENT=production` refuses to start without HTTPS, Entra ID, a role map and a real session secret.
 
 `compose.yml` is for local development only: it has known passwords and an identity provider that lets anyone in.
@@ -103,9 +123,11 @@ them can also be a file in `/run/secrets` with the same name in lower case, such
 | `NSH_SESSION_SECRET` | required | At least 32 characters |
 | `NSH_SESSION_IDLE_MINUTES` | 30 | 5 to 480 |
 | `NSH_SESSION_ABSOLUTE_HOURS` | 10 | 1 to 24 |
+| `NSH_VAULT_TENANT_ID`, `_CLIENT_ID`, `_CLIENT_SECRET` | none | Identity that reads Key Vault. Worker only |
+| `NSH_SIMULATOR_URL` | none | Address of the simulator. Refused in production |
 | `NSH_OIDC_*`, `NSH_ENTRA_TENANT_ID` | | See docs/entra-setup.md |
 
-## Not in this phase
+## Not built yet
 
-Break-glass sign-in, roles limited to a device group, `Idempotency-Key`, data export, reading Key Vault, sending
-the audit log to a SIEM, and the production deployment for RHEL.
+Break-glass sign-in, roles limited to a device group, `Idempotency-Key`, sending the audit log to a SIEM, security rules and
+NAT rules (Phase 4), FortiGate, Azure Firewall and Strata Cloud Manager, and the production deployment for RHEL.

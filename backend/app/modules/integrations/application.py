@@ -2,11 +2,14 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, select
+from cryptography import x509
+from cryptography.hazmat.primitives.serialization import Encoding
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.concurrency import check_version
+from app.core.db import utcnow
 from app.core.errors import Conflict, NotFound, Unprocessable
 from app.modules.identity import application as identity
 from app.modules.identity.domain import Principal
@@ -46,6 +49,18 @@ def _address(type_: str, base_url: str | None) -> str | None:
         raise Unprocessable(f"{exc}.") from exc
 
 
+def _certificate(pem: str | None) -> str | None:
+    if not pem or not pem.strip():
+        return None
+    if "PRIVATE KEY" in pem:
+        raise Unprocessable("This contains a private key. Paste only the certificate.")
+    try:
+        found = x509.load_pem_x509_certificates(pem.encode())
+    except ValueError as exc:
+        raise Unprocessable("This is not a certificate in PEM format.") from exc
+    return "".join(c.public_bytes(Encoding.PEM).decode() for c in found)
+
+
 def _set_credential(row: Integration, given: CredentialInput | None) -> None:
     existing = next((c for c in row.credentials if c.purpose == "read"), None)
     if given is None:
@@ -77,10 +92,11 @@ def create(
     base_url: str | None,
     description: str,
     credential: CredentialInput | None,
+    ca_certificate: str | None = None,
 ) -> Integration:
     row = Integration(
         id=uuid.uuid4(), name=name, type=type_, base_url=_address(type_, base_url), description=description,
-        status="not_connected", created_by=principal.user_id,
+        status="not_connected", created_by=principal.user_id, ca_certificate=_certificate(ca_certificate),
     )  # fmt: skip
     _set_credential(row, credential)
     db.add(row)
@@ -116,13 +132,16 @@ def edit(
     description: str,
     enabled: bool,
     credential: CredentialInput | None,
+    ca_certificate: str | None = None,
 ) -> Integration:
     row = db.scalar(select(Integration).where(Integration.id == integration_id).with_for_update(of=Integration))
     if row is None:
         raise NotFound("This integration does not exist.")
     check_version(row.version, expected)
     before = {"name": row.name, "address": row.base_url, "enabled": row.status != "disabled"}
-    address = _address(row.type, base_url)
+    simulated = row.data_origin != "live"
+    # A simulated integration can never be pointed at a real system, or its data would be mislabelled.
+    address = row.base_url if simulated else _address(row.type, base_url)
     if address != row.base_url:
         # A different address is a different system: whatever was proven before no longer counts.
         row.verification, row.last_checked_at = "unverified", None
@@ -132,7 +151,9 @@ def edit(
         row.status = "disabled"
     elif row.status == "disabled":
         row.status = "not_connected"
-    _set_credential(row, credential)
+    if not simulated:
+        _set_credential(row, credential)
+        row.ca_certificate = _certificate(ca_certificate)
     row.updated_at = func.now()  # makes the version move even when only the credential changed
     after = {"name": name, "address": address, "enabled": enabled}
     try:
@@ -172,3 +193,66 @@ def search(db: Session, q: str, limit: int) -> list[Integration]:
             .limit(limit)
         )
     )
+
+
+# -- used by the worker
+
+
+def seed_simulated(db: Session, simulator_url: str) -> None:
+    """Development only: register the simulator, labelled as simulated."""
+    for name, type_, path in (
+        ("Simulated Panorama", "panorama", "/panorama"),
+        ("Simulated branch firewall", "panos", "/standalone"),
+    ):
+        address = simulator_url.rstrip("/") + path
+        if db.scalar(select(Integration.id).where(Integration.base_url == address)) is None:
+            db.add(
+                Integration(
+                    name=name,
+                    type=type_,
+                    base_url=address,
+                    data_origin="simulated",
+                    description="Dummy data from the project's simulator. Not a real system.",
+                )
+            )
+
+
+def ready_to_sync(db: Session, *, never_synced: bool = False) -> list[Integration]:
+    rows = db.scalars(select(Integration).where(Integration.status != "disabled"))
+    return [
+        r
+        for r in rows
+        if TYPES[r.type].connector_available
+        and (r.data_origin == "simulated" or r.credentials)
+        and not (never_synced and r.last_synced_at)
+    ]
+
+
+def set_outcome(
+    db: Session, integration_id: uuid.UUID, *, error: str | None, detail: str = "", synced: bool = False
+) -> None:
+    """Record what the last contact showed. Leaves the version alone: nobody edited the integration."""
+    now = utcnow()
+    values: dict[str, object] = {
+        "status": "error" if error else "connected",
+        "status_detail": (error or detail)[:500],
+        "last_checked_at": now,
+    }
+    if synced:
+        values["last_synced_at"] = now
+    db.execute(
+        update(Integration)
+        .where(Integration.id == integration_id, Integration.status != "disabled")
+        .values(**values)
+        .execution_options(synchronize_session=False)
+    )
+
+
+def check_can_connect(row: Integration) -> None:
+    kind = TYPES[row.type]
+    if not kind.connector_available:
+        raise Conflict(f"The connector for {kind.name} arrives in Phase {kind.phase}.", code="no_connector")
+    if row.status == "disabled":
+        raise Conflict("This integration is disabled. Enable it first.", code="integration_disabled")
+    if row.data_origin == "live" and not row.credentials:
+        raise Conflict("Add the location of a read-only credential first.", code="no_credential")

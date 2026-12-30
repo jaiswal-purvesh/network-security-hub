@@ -20,6 +20,8 @@ x-backend: &backend
     NSH_DATABASE_URL: postgresql+psycopg://nsh_app:${NSH_DB_APP_PASSWORD:-development-app}@postgres:5432/nsh
     NSH_REDIS_URL: redis://:${NSH_REDIS_PASSWORD:-development-redis}@redis:6379/0
     NSH_SESSION_SECRET: ${NSH_SESSION_SECRET:-development-only-session-secret-change-me}
+    # Dummy firewalls, always labelled as simulated. Set to empty to stop using them.
+    NSH_SIMULATOR_URL: ${NSH_SIMULATOR_URL-http://panos-sim:8080}
     NSH_OIDC_PROVIDER: ${NSH_OIDC_PROVIDER:-dev}
     NSH_ENTRA_TENANT_ID: ${NSH_ENTRA_TENANT_ID:-}
     NSH_OIDC_CLIENT_ID: ${NSH_OIDC_CLIENT_ID:-nsh-dev}
@@ -66,9 +68,16 @@ services:
     <<: *backend
     # One worker with the schedule built in. Never run two with -B: every scheduled job would start twice.
     command: ["celery", "-A", "app.worker", "worker", "-B", "-s", "/tmp/schedule", "--concurrency", "2", "--loglevel", "INFO"]
-    networks: [data]
+    environment:
+      <<: *backend-env
+      # The only process that may read connector credentials.
+      NSH_VAULT_TENANT_ID: ${NSH_VAULT_TENANT_ID:-}
+      NSH_VAULT_CLIENT_ID: ${NSH_VAULT_CLIENT_ID:-}
+      NSH_VAULT_CLIENT_SECRET: ${NSH_VAULT_CLIENT_SECRET:-}
+    networks: [data, connectors]
     depends_on:
       api: { condition: service_healthy }
+      panos-sim: { condition: service_healthy }
 
   migrate:
     <<: *backend
@@ -124,8 +133,22 @@ services:
       IDP_REDIRECT_URI: http://localhost:${HUB_PORT:-18080}/api/v1/auth/callback
     networks: [edge]
 
+  # A Panorama and a firewall with dummy data. Never deploy this service.
+  panos-sim:
+    <<: *hardening
+    build: { context: ./simulators/panos, additional_contexts: *certs }
+    image: network-security-hub/panos-sim:dev
+    networks: [connectors]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
 networks:
   edge:
+  # The way out to Panorama and the firewalls. Only the worker is on it.
+  connectors:
   data:
     internal: true
 

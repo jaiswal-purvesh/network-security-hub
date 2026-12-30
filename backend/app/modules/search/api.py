@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, StringConstraints
 
+from app.modules.firewalls import application as firewalls
 from app.modules.identity import application as identity
 from app.modules.identity.dependencies import Db, SignedIn
 from app.modules.integrations import application as integrations
@@ -14,7 +15,7 @@ router = APIRouter(prefix="/search", tags=["Search"])
 
 
 class Hit(BaseModel):
-    kind: Literal["user", "integration", "role"]
+    kind: Literal["firewall", "user", "integration", "role"]
     title: str
     subtitle: str
     link: str
@@ -32,6 +33,16 @@ def search(
     q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100), Query()],
 ) -> SearchOut:
     hits: list[Hit] = []
+    if principal.can("firewall:view"):
+        hits += [
+            Hit(
+                kind="firewall",
+                title=f.hostname,
+                subtitle=f"{f.model} {f.management_ip or ''}",
+                link=f"/firewalls/{f.id}",
+            )
+            for f in firewalls.search(db, q, 5)
+        ]
     if principal.can("integration:view"):
         hits += [
             Hit(

@@ -16,6 +16,11 @@ export type Notification = Schemas["NotificationOut"];
 export type Dashboard = Schemas["DashboardOut"];
 export type SearchResult = Schemas["SearchOut"];
 export type AuthConfig = Schemas["AuthConfig"];
+export type Firewall = Schemas["FirewallOut"];
+export type FirewallDetail = Schemas["FirewallDetail"];
+export type FirewallSummary = Schemas["SummaryOut"];
+export type HealthSample = Schemas["SampleOut"];
+export type Scope = Schemas["ScopeOut"];
 export type Page<T> = { items: T[]; next_cursor: string | null };
 
 export class ApiError extends Error {

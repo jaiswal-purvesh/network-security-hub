@@ -13,6 +13,8 @@ from app.core.config import get_settings
 from app.core.db import get_sessionmaker
 from app.core.errors import Conflict
 from app.core.logging import configure_logging, request_id_var
+from app.modules.firewalls import application as firewalls
+from app.modules.integrations import application as integrations
 from app.modules.jobs import application as jobs
 
 _settings = get_settings()
@@ -31,6 +33,8 @@ celery.conf.update(
     task_publish_retry_policy={"max_retries": 1},
     beat_schedule={
         "heartbeat": {"task": "nsh.heartbeat", "schedule": 30.0, "options": {"expires": 30}},
+        "health": {"task": "nsh.health", "schedule": 300.0, "options": {"expires": 240}},
+        "sync": {"task": "nsh.sync_all", "schedule": crontab(minute=7)},
         "audit": {
             "task": "nsh.schedule",
             "schedule": crontab(hour=20, minute=47),
@@ -72,9 +76,31 @@ def heartbeat() -> None:
         r.set("nsh:worker:heartbeat", "1", ex=90)
 
 
+@celery.task(name="nsh.sync_all")
+def sync_all(never_synced: bool = False) -> None:
+    with get_sessionmaker()() as db:
+        for integration_id in [i.id for i in integrations.ready_to_sync(db, never_synced=never_synced)]:
+            with contextlib.suppress(Conflict):
+                jobs.start(db, "integration.sync", enqueue, integration_id=integration_id)
+
+
+@celery.task(name="nsh.health")
+def health() -> None:
+    """Between full synchronisations. Skipped while the previous round is still running."""
+    with redis.Redis.from_url(_settings.redis_url.get_secret_value()) as r:
+        if not r.set("nsh:health:lock", "1", ex=280, nx=True):
+            return
+        try:
+            with get_sessionmaker()() as db:
+                firewalls.poll_health(db)
+        finally:
+            r.delete("nsh:health:lock")
+
+
 @worker_ready.connect
-def _first_heartbeat(**_: object) -> None:
+def _on_start(**_: object) -> None:
     heartbeat()  # otherwise the status page reports a problem until the schedule's first beat
+    sync_all.delay(never_synced=True)
 
 
 def enqueue(job_id: uuid.UUID) -> None:

@@ -35,7 +35,7 @@ function Jobs() {
   };
   return (
     <>
-      <PageHeader title="Background jobs" description="Work done by the background worker. Both maintenance jobs also run every night. Synchronisations will be listed here from Phase 3."
+      <PageHeader title="Background jobs" description="Work done by the background worker. Both maintenance jobs also run every night. Firewalls are synchronised every hour."
         action={mayRun && <div className="flex flex-wrap gap-2">
           <Button busy={busy === "platform.audit_verify"} onClick={() => start("platform.audit_verify")}>Check the audit log</Button>
           <Button busy={busy === "platform.cleanup"} onClick={() => start("platform.cleanup")}>Clean up old records</Button>
@@ -50,7 +50,7 @@ function Jobs() {
           </div>
           <DataTable caption="Background jobs" rows={jobs.rows} rowKey={(j) => j.id} error={jobs.error} onRetry={() => jobs.mutate()} pagination={jobs}
             empty={<EmptyState title="No jobs to show" />} columns={[
-              { key: "job", header: "Job", cell: (j) => j.label },
+              { key: "job", header: "Job", cell: (j) => (j.integration_name ? `${j.label}: ${j.integration_name}` : j.label) },
               { key: "status", header: "Status", cell: (j) => <StatusBadge status={j.status} /> },
               { key: "trigger", header: "Started by", cell: (j) => (j.trigger === "schedule" ? "Schedule" : "A user") },
               { key: "created", header: "Requested", className: "whitespace-nowrap", cell: (j) => dateTime(j.created_at) },

@@ -1,4 +1,4 @@
-"""Cursor pagination, newest first. The cursor is opaque to clients."""
+"""Cursor pagination. The cursor is opaque to clients."""
 
 import base64
 import binascii
@@ -33,14 +33,15 @@ def page_params(
     return PageParams(limit=limit, cursor=cursor)
 
 
-def _encode(moment: datetime, id_: uuid.UUID) -> str:
-    return base64.urlsafe_b64encode(json.dumps([moment.isoformat(), str(id_)]).encode()).decode()
+def _encode(value: datetime | str, id_: uuid.UUID) -> str:
+    raw = value.isoformat() if isinstance(value, datetime) else value
+    return base64.urlsafe_b64encode(json.dumps([raw, str(id_)]).encode()).decode()
 
 
-def _decode(cursor: str) -> tuple[datetime, uuid.UUID]:
+def _decode(cursor: str, *, is_time: bool) -> tuple[datetime | str, uuid.UUID]:
     try:
-        moment, id_ = json.loads(base64.urlsafe_b64decode(cursor.encode()))
-        return datetime.fromisoformat(moment), uuid.UUID(id_)
+        raw, id_ = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+        return datetime.fromisoformat(raw) if is_time else str(raw), uuid.UUID(id_)
     except (ValueError, TypeError, AttributeError, binascii.Error) as exc:
         raise AppError("The page cursor is not valid.", code="invalid_cursor") from exc
 
@@ -49,13 +50,19 @@ def paginate(
     db: Session,
     stmt: Select[Any],
     params: PageParams,
-    time_col: InstrumentedAttribute[datetime],
+    sort_col: InstrumentedAttribute[Any],
     id_col: InstrumentedAttribute[uuid.UUID],
+    *,
+    ascending: bool = False,
 ) -> tuple[Sequence[Any], str | None]:
+    """Newest first by a time column, or A to Z by a text column with ascending=True."""
+    position = tuple_(sort_col, id_col)
     if params.cursor:
-        stmt = stmt.where(tuple_(time_col, id_col) < tuple_(*_decode(params.cursor)))
-    rows = db.scalars(stmt.order_by(time_col.desc(), id_col.desc()).limit(params.limit + 1)).unique().all()
+        start = tuple_(*_decode(params.cursor, is_time=not ascending))
+        stmt = stmt.where(position > start if ascending else position < start)
+    order = (sort_col.asc(), id_col.asc()) if ascending else (sort_col.desc(), id_col.desc())
+    rows = db.scalars(stmt.order_by(*order).limit(params.limit + 1)).unique().all()
     if len(rows) <= params.limit:
         return rows, None
     last = rows[params.limit - 1]
-    return rows[: params.limit], _encode(getattr(last, time_col.key), getattr(last, id_col.key))
+    return rows[: params.limit], _encode(getattr(last, sort_col.key), getattr(last, id_col.key))

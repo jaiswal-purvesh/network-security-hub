@@ -49,6 +49,18 @@ class Settings(BaseSettings):
     # Entra group object id -> role code, for example {"0f3c...": "platform_admin"}
     oidc_role_map: dict[str, str] = Field(default_factory=dict)
 
+    # Identity that may read connector credentials. Give it to the worker only, never to the API.
+    vault_tenant_id: str = ""
+    vault_client_id: str = ""
+    vault_client_secret: SecretStr = SecretStr("")
+
+    # Address of the firewall simulator. Only integrations at this address may deliver simulated data.
+    simulator_url: str = ""
+
+    @property
+    def vault_configured(self) -> bool:
+        return bool(self.vault_client_id and self.vault_client_secret.get_secret_value())
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
@@ -108,6 +120,8 @@ class Settings(BaseSettings):
             problems.append("NSH_OIDC_ROLE_MAP is empty, so nobody could sign in")
         if "development" in self.session_secret.get_secret_value().lower():
             problems.append("NSH_SESSION_SECRET is the development value")
+        if self.simulator_url:
+            problems.append("NSH_SIMULATOR_URL must be empty: simulated data has no place in production")
         if self.log_level == "DEBUG":
             problems.append("NSH_LOG_LEVEL must not be DEBUG")
         if problems:

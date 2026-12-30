@@ -38,6 +38,14 @@ DEFINITIONS: dict[str, SettingDefinition] = {
             _days,
         ),
         SettingDefinition(
+            "retention.health_days",
+            "Keep firewall health history (days)",
+            "Older readings are deleted by the nightly clean-up.",
+            "number",
+            90,
+            _days,
+        ),
+        SettingDefinition(
             "retention.sync_jobs_days",
             "Keep job history (days)",
             "Older finished jobs are deleted by the nightly clean-up.",

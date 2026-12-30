@@ -16,18 +16,19 @@ dependencies = [
   "joserfc>=1.8,<2",
   "cryptography>=51",
   "redis>=8,<9",
-  "celery>=5.7,<5.8",
+  "celery[redis]>=5.7,<5.8",
+  "defusedxml>=0.7.1,<0.8",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9.2", "pytest-cov>=7", "ruff>=0.17", "import-linter>=2.18", "mypy>=1.18", "pip-audit>=2.9", "python-multipart>=0.0.20"]
+dev = ["pytest>=9.2", "pytest-cov>=7", "ruff>=0.17", "import-linter>=2.18", "mypy>=1.18", "types-defusedxml", "pip-audit>=2.9", "python-multipart>=0.0.20"]
 
 [build-system]
 requires = ["setuptools>=80"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["app*"]
+include = ["app*", "connectors*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -52,7 +53,7 @@ check_untyped_defs = true
 ignore_missing_imports = true
 
 [tool.importlinter]
-root_package = "app"
+root_packages = ["app", "connectors"]
 
 [[tool.importlinter.contracts]]
 name = "Layers inside each module: api, application, infrastructure, domain"
@@ -60,7 +61,7 @@ type = "layers"
 layers = ["api", "application", "(infrastructure)", "(domain)"]
 containers = [
   "app.modules.identity", "app.modules.audit", "app.modules.integrations",
-  "app.modules.notifications", "app.modules.jobs", "app.modules.settings",
+  "app.modules.notifications", "app.modules.jobs", "app.modules.settings", "app.modules.firewalls",
 ]
 
 [[tool.importlinter.contracts]]
@@ -68,6 +69,12 @@ name = "Core does not depend on modules"
 type = "forbidden"
 source_modules = ["app.core"]
 forbidden_modules = ["app.modules"]
+
+[[tool.importlinter.contracts]]
+name = "Connectors know nothing about the application"
+type = "forbidden"
+source_modules = ["connectors"]
+forbidden_modules = ["app"]
 
 [[tool.importlinter.contracts]]
 name = "Audit is a leaf: it depends on no other module"

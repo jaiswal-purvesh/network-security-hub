@@ -11,6 +11,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import CsrfMiddleware, RequestContextMiddleware
 from app.modules.audit.api import router as audit_router
 from app.modules.dashboard.api import router as dashboard_router
+from app.modules.firewalls.api import router as firewalls_router
 from app.modules.identity.api import auth_router
 from app.modules.identity.api import router as identity_router
 from app.modules.integrations.api import router as integrations_router
@@ -22,7 +23,7 @@ from app.modules.system.api import health_router
 from app.modules.system.api import router as system_router
 
 V1_ROUTERS: tuple[APIRouter, ...] = (
-    auth_router, identity_router, dashboard_router, search_router, notifications_router,
+    auth_router, identity_router, dashboard_router, search_router, notifications_router, firewalls_router,
     integrations_router, jobs_router, audit_router, settings_router, system_router,
 )  # fmt: skip
 

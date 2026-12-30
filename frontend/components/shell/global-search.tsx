@@ -11,7 +11,7 @@ import { flatten, visibleNavigation } from "@/lib/navigation";
 import { useSession } from "@/lib/session";
 import { useDebounced } from "@/lib/use-debounced";
 
-const KIND = { page: "Page", user: "User", role: "Role", integration: "Integration" } as const;
+const KIND = { page: "Page", firewall: "Firewall", user: "User", role: "Role", integration: "Integration" } as const;
 type Hit = { kind: keyof typeof KIND; title: string; subtitle: string; link: string };
 
 export function GlobalSearch() {
@@ -61,7 +61,7 @@ export function GlobalSearch() {
       <Search size={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
       <input ref={input} type="search" role="combobox" aria-label="Search" aria-expanded={show} aria-controls={`${id}-list`} aria-autocomplete="list"
         aria-activedescendant={show && hits.length ? `${id}-${selected}` : undefined} autoComplete="off" value={text}
-        placeholder="Search pages, users and integrations" title="Ctrl+K or ⌘K"
+        placeholder="Search firewalls, pages and users" title="Ctrl+K or ⌘K"
         onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setActive(0); setOpen(true); }}
         onKeyDown={(e) => {
           if (e.key === "Escape") setOpen(false);
