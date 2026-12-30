@@ -1,0 +1,148 @@
+"""Permissions, built-in roles and the rules about who may hold what. No database, no web."""
+
+import uuid
+from dataclasses import dataclass, field
+
+PERMISSIONS: dict[str, str] = {
+    "firewall:view": "View firewalls, device groups and health",
+    "policy:view": "View security rules, NAT rules and objects",
+    "analysis:view": "View findings, hit counts and zero-hit rules",
+    "data:export": "Export data to a file",
+    "backup:view": "View the list of configuration backups",
+    "backup:create": "Start a configuration backup",
+    "backup:download": "Download a configuration backup",
+    "exception:create": "Request a risk exception",
+    "exception:approve": "Approve a risk exception",
+    "change:view": "View change requests",
+    "change:create": "Create and plan a change",
+    "change:approve": "Approve or reject a change",
+    "change:implement": "Record or start the implementation of a change",
+    "integration:view": "View integrations and their status",
+    "integration:manage": "Add, edit and remove integrations",
+    "integration:sync": "Start a synchronisation",
+    "job:view": "View background jobs",
+    "job:run": "Start platform maintenance jobs",
+    "user:view": "View users and roles",
+    "user:manage": "Enable users and assign roles",
+    "audit:view": "View and verify the audit log",
+    "settings:view": "View platform settings and system status",
+    "settings:manage": "Change platform settings",
+}
+
+_READ = {"firewall:view", "policy:view", "analysis:view", "backup:view", "change:view"}
+
+
+@dataclass(frozen=True)
+class RoleDefinition:
+    code: str
+    name: str
+    description: str
+    permissions: frozenset[str]
+
+
+ROLES: tuple[RoleDefinition, ...] = (
+    RoleDefinition(
+        "platform_admin",
+        "Platform Admin",
+        "Runs the platform. Cannot approve or implement a change.",
+        frozenset(
+            _READ
+            | {
+                "backup:create",
+                "integration:view",
+                "integration:manage",
+                "integration:sync",
+                "job:view",
+                "job:run",
+                "user:view",
+                "user:manage",
+                "audit:view",
+                "settings:view",
+                "settings:manage",
+            }
+        ),
+    ),
+    RoleDefinition(
+        "firewall_engineer",
+        "Firewall Engineer",
+        "Plans and implements changes. Cannot approve them.",
+        frozenset(
+            _READ
+            | {
+                "data:export",
+                "backup:create",
+                "backup:download",
+                "exception:create",
+                "change:create",
+                "change:implement",
+                "integration:view",
+                "integration:sync",
+                "job:view",
+            }
+        ),
+    ),
+    RoleDefinition(
+        "change_approver",
+        "Change Approver",
+        "Approves changes and risk exceptions. Cannot create them.",
+        frozenset(_READ | {"data:export", "exception:approve", "change:approve"}),
+    ),
+    RoleDefinition(
+        "security_analyst",
+        "Security Analyst",
+        "Reviews findings, requests exceptions and changes.",
+        frozenset(_READ | {"data:export", "exception:create", "change:create"}),
+    ),
+    RoleDefinition(
+        "auditor",
+        "Auditor",
+        "Reads everything, including the audit log. Changes nothing.",
+        frozenset(_READ | {"data:export", "integration:view", "job:view", "user:view", "audit:view"}),
+    ),
+    RoleDefinition("viewer", "Viewer", "Reads inventory, findings and changes.", frozenset(_READ)),
+)
+ROLE_CODES = frozenset(r.code for r in ROLES)
+
+# No single role may hold both halves of one of these pairs.
+SEPARATED_DUTIES = (
+    ("change:create", "change:approve"),
+    ("change:implement", "change:approve"),
+    ("exception:create", "exception:approve"),
+    ("user:manage", "change:approve"),
+)
+
+
+@dataclass(frozen=True)
+class Principal:
+    """The signed-in user for one request."""
+
+    user_id: uuid.UUID
+    session_id: uuid.UUID
+    email: str
+    display_name: str
+    roles: tuple[str, ...]
+    permissions: frozenset[str] = field(repr=False)
+    ip_address: str | None = None
+
+    def can(self, permission: str) -> bool:
+        return permission in self.permissions
+
+
+def roles_from_groups(groups: list[str], role_map: dict[str, str]) -> set[str]:
+    """Entra group ids to role codes. Unknown groups and unknown role codes give nothing."""
+    wanted = {k.lower(): v for k, v in role_map.items()}
+    return {role for g in groups if (role := wanted.get(g.lower())) in ROLE_CODES}
+
+
+def safe_return_path(value: str | None) -> str:
+    """Only a path inside this application, never another site."""
+    if (
+        not value
+        or not value.startswith("/")
+        or value.startswith(("//", "/api/"))
+        or "\\" in value
+        or any(ord(c) < 32 for c in value)
+        or len(value) > 500
+    ):
+        return "/"
+    return value

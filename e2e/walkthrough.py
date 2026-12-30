@@ -1,0 +1,163 @@
+"""Browser walk-through of a running development stack.
+
+    docker compose up --build -d
+    pip install playwright && playwright install chromium
+    python e2e/walkthrough.py
+
+Start from an empty database (`docker compose down -v`), because it counts what it creates.
+Screenshots go to e2e/shots.
+"""
+
+import os
+import re
+
+from playwright.sync_api import expect, sync_playwright
+
+B = "http://localhost:18080"
+out = "e2e/shots"
+os.makedirs(out, exist_ok=True)
+bad = []
+
+
+def watch(p):
+    p.on("console", lambda m: bad.append(("console", p.url, m.text)) if m.type in ("error", "warning") else None)
+    p.on("pageerror", lambda e: bad.append(("pageerror", p.url, str(e))))
+    p.on("response", lambda r: bad.append(("http", r.status, r.url)) if r.status >= 500 else None)
+
+
+def login(p, user, path="/"):
+    p.goto(B + path)
+    p.wait_for_url("**/login**")
+    p.get_by_role("link", name="Sign in with a test user").click()
+    p.locator(f"button[value={user}]").click()
+    p.wait_for_url(B + path)
+
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    c = b.new_context(viewport={"width": 1440, "height": 900})
+    p = c.new_page()
+    watch(p)
+    p.goto(B)
+    p.wait_for_url("**/login**")
+    p.get_by_text("test user").first.wait_for()
+    p.screenshot(path=f"{out}/login.png")
+    login(p, "platform-admin", "/administration/integrations")
+    p.get_by_role("button", name="Add integration").click()
+    d = p.get_by_role("dialog")
+    d.get_by_label("Name", exact=True).fill("Panorama HQ")
+    d.get_by_label("Address").fill("https://127.0.0.1")
+    d.get_by_label("Vault name").fill("kv-nsh")
+    d.get_by_label("Secret name").fill("panorama-read")
+    d.get_by_role("button", name="Add integration").click()
+    expect(d.get_by_role("alert")).to_contain_text("not allowed")
+    p.screenshot(path=f"{out}/int-form.png")
+    d.get_by_label("Address").fill("https://panorama.example.com")
+    d.get_by_role("button", name="Add integration").click()
+    expect(d).to_have_count(0)
+    p.get_by_role("button", name="Panorama HQ").click()
+    p.get_by_label("Description").fill("Primary")
+    p.get_by_role("button", name="Save integration").click()
+    expect(p.get_by_role("dialog")).to_have_count(0)
+    p.screenshot(path=f"{out}/integrations.png")
+    p.goto(B + "/administration/jobs")
+    p.get_by_role("button", name="Check the audit log").click()
+    p.get_by_text("Succeeded").nth(1).wait_for(timeout=15000)
+    c2 = b.new_context()
+    v = c2.new_page()
+    watch(v)
+    login(v, "viewer")
+    expect(v.get_by_role("button", name="Administration")).to_have_count(0)
+    v.goto(B + "/administration/users")
+    expect(v.get_by_text("You do not have access")).to_be_visible()
+    p.goto(B + "/administration/users")
+    p.get_by_role("button", name="Vera Viewer").click()
+    d = p.get_by_role("dialog")
+    d.get_by_label("Auditor").check()
+    d.get_by_role("button", name="Save roles").click()
+    expect(p.get_by_text("Roles saved")).to_be_visible()
+    p.screenshot(path=f"{out}/user.png")
+    p.keyboard.press("Escape")
+    expect(p.get_by_role("dialog")).to_have_count(0)
+    v.goto(B + "/")
+    v.get_by_role("button", name=re.compile("^Notifications, 2")).click()
+    expect(v.get_by_text("Your roles changed")).to_be_visible()
+    v.screenshot(path=f"{out}/viewer-bell.png")
+    p.goto(B + "/administration/settings")
+    p.get_by_label("Announcement").fill("Maintenance on Sunday, 22:00 to 23:00")
+    p.get_by_role("button", name="Save").first.click()
+    expect(p.get_by_role("status").filter(has_text="Maintenance on Sunday")).to_be_visible()
+    p.screenshot(path=f"{out}/settings.png")
+    p.goto(B + "/administration/audit")
+    p.get_by_role("button", name="Check the log").click()
+    expect(p.get_by_text("The log is intact")).to_be_visible()
+    p.screenshot(path=f"{out}/audit.png")
+    p.goto(B + "/administration/roles")
+    p.get_by_role("cell").first.wait_for()
+    p.screenshot(path=f"{out}/roles.png")
+    p.goto(B + "/")
+    p.get_by_text("Recent activity").first.wait_for()
+    p.wait_for_timeout(700)
+    p.screenshot(path=f"{out}/dash.png", full_page=True)
+    p.keyboard.press("Control+k")
+    p.keyboard.type("pano")
+    p.get_by_role("option", name=re.compile("Panorama HQ")).wait_for()
+    p.screenshot(path=f"{out}/search.png")
+    p.keyboard.press("Enter")
+    p.wait_for_url("**/integrations?open=*")
+    p.goto(B + "/")
+    p.get_by_role("button", name="Cloud Security").click()
+    p.get_by_role("link", name=re.compile("Azure")).first.click()
+    expect(p.get_by_text("Coming soon", exact=True)).to_be_visible()
+    p.screenshot(path=f"{out}/soon.png")
+    for s in [
+        "firewalls",
+        "rule-analysis",
+        "changes",
+        "cloud-security/aws",
+        "cloud-security/oci",
+        "cloud-security/gcp",
+        "network-inventory",
+        "public-exposure",
+        "topology",
+        "compliance",
+        "monitoring",
+        "ipam",
+        "application-mapping",
+        "reports",
+    ]:
+        assert p.goto(B + "/" + s).status == 200
+        expect(p.get_by_text("Coming soon", exact=True)).to_be_visible()
+    n = len(bad)
+    p.goto(B + "/nonsense")
+    expect(p.get_by_text("This page does not exist")).to_be_visible()
+    del bad[n:]
+    m = b.new_context(viewport={"width": 390, "height": 844})
+    q = m.new_page()
+    watch(q)
+    login(q, "platform-admin")
+    q.get_by_text("Recent activity").first.wait_for()
+    q.screenshot(path=f"{out}/m-dash.png")
+    assert q.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0
+    q.get_by_role("button", name="Open navigation").click()
+    q.wait_for_timeout(200)
+    q.screenshot(path=f"{out}/m-nav.png")
+    q.get_by_role("dialog").get_by_role("link", name=re.compile("Reports")).click()
+    q.wait_for_url("**/reports")
+    expect(q.get_by_role("dialog")).to_have_count(0)
+    p.goto(B + "/")
+    p.get_by_role("button", name="Your account").click()
+    p.get_by_role("button", name="Sign out").click()
+    p.wait_for_url("**/login?signed_out=1")
+    expect(p.get_by_text("You are signed out")).to_be_visible()
+    login(p, "platform-admin")
+    x = b.new_context().new_page()
+    watch(x)
+    x.goto(B + "/login")
+    x.get_by_role("link", name="Sign in with a test user").click()
+    x.locator("button[value=no-role]").click()
+    expect(x.get_by_text("has no role")).to_be_visible()
+    b.close()
+left = [z for z in bad if not (z[0] == "console" and ("401" in z[2] or "422" in z[2]))]
+assert not left, left
+print("Walk-through passed")

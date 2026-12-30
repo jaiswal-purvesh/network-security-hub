@@ -1,0 +1,76 @@
+[project]
+name = "network-security-hub"
+version = "0.1.0"
+description = "Enterprise Network Security Hub: API and worker"
+requires-python = ">=3.13"
+dependencies = [
+  "fastapi>=0.170,<0.171",
+  "uvicorn[standard]>=0.58,<0.59",
+  "sqlalchemy>=2.1,<2.2",
+  "alembic>=1.20,<1.21",
+  "psycopg[binary]>=3.3,<3.4",
+  "pydantic>=2.14,<3",
+  "pydantic-settings>=2.16,<3",
+  "structlog>=26.1",
+  "httpx>=0.29,<0.30",
+  "joserfc>=1.8,<2",
+  "cryptography>=51",
+  "redis>=8,<9",
+  "celery>=5.7,<5.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9.2", "pytest-cov>=7", "ruff>=0.17", "import-linter>=2.18", "mypy>=1.18", "pip-audit>=2.9", "python-multipart>=0.0.20"]
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
+ignore = ["B008", "RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"migrations/**" = ["E501", "S608"]
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["pydantic.mypy"]
+check_untyped_defs = true
+ignore_missing_imports = true
+
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "Layers inside each module: api, application, infrastructure, domain"
+type = "layers"
+layers = ["api", "application", "(infrastructure)", "(domain)"]
+containers = [
+  "app.modules.identity", "app.modules.audit", "app.modules.integrations",
+  "app.modules.notifications", "app.modules.jobs", "app.modules.settings",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core does not depend on modules"
+type = "forbidden"
+source_modules = ["app.core"]
+forbidden_modules = ["app.modules"]
+
+[[tool.importlinter.contracts]]
+name = "Audit is a leaf: it depends on no other module"
+type = "forbidden"
+source_modules = ["app.modules.audit.application", "app.modules.audit.infrastructure", "app.modules.audit.domain"]
+forbidden_modules = ["app.modules.identity", "app.modules.integrations", "app.modules.notifications", "app.modules.jobs", "app.modules.settings"]

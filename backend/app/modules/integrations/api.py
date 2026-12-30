@@ -1,0 +1,150 @@
+import uuid
+from datetime import datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Response
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+
+from app.core.concurrency import expected_version
+from app.modules.identity.dependencies import Db, require
+from app.modules.identity.domain import Principal
+from app.modules.integrations import application as integrations
+from app.modules.integrations.domain import TYPES
+from app.modules.integrations.infrastructure import Integration
+
+router = APIRouter(prefix="/integrations", tags=["Integrations"])
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+TypeCode = Literal["panorama", "panos", "scm", "aws", "azure", "oci", "gcp", "akamai"]
+
+
+class CredentialIn(BaseModel):
+    """Where the secret is kept. There is deliberately no field for the secret itself."""
+
+    model_config = ConfigDict(extra="forbid")
+    vault_name: Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]$")]
+    secret_name: Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,127}$")]
+    expires_at: AwareDatetime | None = None
+
+
+class CredentialOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    purpose: Literal["read", "write"]
+    vault_name: str
+    secret_name: str
+    expires_at: datetime | None
+
+
+class IntegrationIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Name
+    base_url: Annotated[str, Field(max_length=300)] | None = None
+    description: Annotated[str, Field(max_length=500)] = ""
+    credential: CredentialIn | None = None
+
+    def credential_input(self) -> integrations.CredentialInput | None:
+        c = self.credential
+        return integrations.CredentialInput(c.vault_name, c.secret_name, c.expires_at) if c else None
+
+
+class IntegrationCreate(IntegrationIn):
+    type: TypeCode
+
+
+class IntegrationUpdate(IntegrationIn):
+    enabled: bool = True
+
+
+class IntegrationOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    type: TypeCode
+    type_name: str
+    base_url: str | None
+    description: str
+    status: Literal["not_connected", "connected", "error", "disabled"]
+    status_detail: str | None
+    verification: Literal["unverified", "verified"]
+    data_origin: Literal["live", "simulated", "demo"]
+    connector_available: bool
+    connector_phase: int
+    last_checked_at: datetime | None
+    credentials: list[CredentialOut]
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def of(cls, row: Integration) -> "IntegrationOut":
+        kind = TYPES[row.type]
+        return cls.model_validate(
+            {
+                **{f: getattr(row, f) for f in cls.model_fields if hasattr(row, f)},
+                "credentials": [CredentialOut.model_validate(c) for c in row.credentials],
+                "type_name": kind.name,
+                "connector_available": kind.connector_available,
+                "connector_phase": kind.phase,
+            }
+        )
+
+
+class TypeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    code: TypeCode
+    name: str
+    phase: int
+    needs_address: bool
+    connector_available: bool
+
+
+CanView = Annotated[Principal, Depends(require("integration:view"))]
+CanManage = Annotated[Principal, Depends(require("integration:manage"))]
+
+
+@router.get("/types", summary="Supported integration types")
+def types(_: CanView) -> list[TypeOut]:
+    return [TypeOut.model_validate(t) for t in TYPES.values()]
+
+
+@router.get("", summary="List integrations")
+def list_all(db: Db, _: CanView) -> list[IntegrationOut]:
+    return [IntegrationOut.of(r) for r in integrations.list_all(db)]
+
+
+@router.post("", summary="Register an integration", status_code=201)
+def create(body: IntegrationCreate, db: Db, principal: CanManage, response: Response) -> IntegrationOut:
+    row = integrations.create(
+        db, principal, name=body.name, type_=body.type, base_url=body.base_url,
+        description=body.description, credential=body.credential_input(),
+    )  # fmt: skip
+    response.headers["ETag"] = f'"{row.version}"'
+    return IntegrationOut.of(row)
+
+
+@router.get("/{integration_id}", summary="One integration")
+def get(integration_id: uuid.UUID, db: Db, _: CanView, response: Response) -> IntegrationOut:
+    row = integrations.get(db, integration_id)
+    response.headers["ETag"] = f'"{row.version}"'
+    return IntegrationOut.of(row)
+
+
+@router.put("/{integration_id}", summary="Edit an integration (needs If-Match)")
+def edit(
+    integration_id: uuid.UUID,
+    body: IntegrationUpdate,
+    db: Db,
+    principal: CanManage,
+    response: Response,
+    version: Annotated[int, Depends(expected_version)],
+) -> IntegrationOut:
+    row = integrations.edit(
+        db, principal, integration_id, version, name=body.name, base_url=body.base_url,
+        description=body.description, enabled=body.enabled, credential=body.credential_input(),
+    )  # fmt: skip
+    response.headers["ETag"] = f'"{row.version}"'
+    return IntegrationOut.of(row)
+
+
+@router.delete("/{integration_id}", summary="Remove an integration", status_code=204)
+def remove(integration_id: uuid.UUID, db: Db, principal: CanManage) -> None:
+    integrations.remove(db, principal, integration_id)

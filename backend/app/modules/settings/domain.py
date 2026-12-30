@@ -1,0 +1,49 @@
+"""The settings an administrator can change at run time. Security settings stay in the environment."""
+
+from dataclasses import dataclass
+from typing import Annotated, Any
+
+from pydantic import Field, StrictInt, StringConstraints, TypeAdapter
+
+
+@dataclass(frozen=True)
+class SettingDefinition:
+    key: str
+    label: str
+    description: str
+    kind: str  # "text" or "number": tells the screen which input to draw
+    default: Any
+    validator: TypeAdapter[Any]
+
+
+_days = TypeAdapter(Annotated[StrictInt, Field(ge=7, le=3650)])
+
+DEFINITIONS: dict[str, SettingDefinition] = {
+    d.key: d
+    for d in (
+        SettingDefinition(
+            "ui.announcement",
+            "Announcement",
+            "Shown to everyone at the top of each page. Leave empty for none.",
+            "text",
+            "",
+            TypeAdapter(Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]),
+        ),
+        SettingDefinition(
+            "retention.notifications_days",
+            "Keep notifications (days)",
+            "Older notifications are deleted by the nightly clean-up.",
+            "number",
+            90,
+            _days,
+        ),
+        SettingDefinition(
+            "retention.sync_jobs_days",
+            "Keep job history (days)",
+            "Older finished jobs are deleted by the nightly clean-up.",
+            "number",
+            180,
+            _days,
+        ),
+    )
+}

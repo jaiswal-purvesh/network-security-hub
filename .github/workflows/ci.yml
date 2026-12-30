@@ -1,0 +1,57 @@
+name: CI
+on: { push: { branches: [main] }, pull_request: {} }
+permissions: { contents: read }
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: ci }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 5s --health-retries 20
+      redis: { image: "redis:8-alpine", ports: ["6379:6379"] }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.lock -e '.[dev]'
+      - run: ruff check . ../simulators && ruff format --check . ../simulators
+      - run: mypy app
+      - run: lint-imports
+      - name: Create the two database roles
+        env: { PGPASSWORD: ci }
+        run: |
+          psql -h localhost -U postgres -c "CREATE ROLE nsh_owner LOGIN PASSWORD 'nsh_owner'" \
+            -c "CREATE ROLE nsh_app LOGIN PASSWORD 'nsh_app'" -c "CREATE DATABASE nsh_test OWNER nsh_owner"
+      - run: pytest --cov=app --cov-fail-under=88
+      - run: pip-audit -r requirements.lock --no-deps --disable-pip
+      - name: The published API description matches the code
+        env: { NSH_DATABASE_URL: "postgresql+psycopg://x", NSH_SESSION_SECRET: ci-only-ci-only-ci-only-ci-only-ci }
+        run: python -m app.cli openapi | diff -u ../frontend/openapi.json -
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run gen:api && git diff --exit-code lib/api/schema.d.ts
+      - run: npm run lint && npm run typecheck && npm test && npm run build
+      - run: npm audit --audit-level=high
+
+  stack:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose up --build --detach
+      - run: timeout 120 sh -c 'until curl -fsS localhost:18080/health/ready; do sleep 3; done'
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python e2e/walkthrough.py
+      - if: failure()
+        run: docker compose logs

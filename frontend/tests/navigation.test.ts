@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+
+import { flatten, isCurrent, NAVIGATION, visibleNavigation } from "@/lib/navigation";
+
+describe("navigation", () => {
+  it("has the fourteen agreed entries in order", () => {
+    expect(NAVIGATION.map((i) => i.title)).toEqual([
+      "Dashboard", "Firewall Management", "Rule Analysis", "Change Management", "Cloud Security", "Network Inventory",
+      "Public Exposure", "Network Topology", "Compliance", "Monitoring", "IPAM", "Application Mapping", "Reports", "Administration",
+    ]);
+    expect(NAVIGATION[4]!.children!.map((i) => i.title)).toEqual(["AWS", "Azure", "OCI", "GCP"]);
+  });
+  it("marks everything except the dashboard and administration as coming soon", () => {
+    const built = flatten(NAVIGATION).filter((i) => !i.soon);
+    expect(built.every((i) => i.href === "/" || i.parent === "Administration")).toBe(true);
+  });
+  it("hides administration from someone without any administration right", () => {
+    expect(visibleNavigation(["firewall:view"]).map((i) => i.title)).not.toContain("Administration");
+    expect(visibleNavigation(["audit:view"]).at(-1)!.children!.map((i) => i.title)).toEqual(["Audit log"]);
+  });
+  it("matches whole path segments", () => {
+    expect(isCurrent("/", "/reports")).toBe(false);
+    expect(isCurrent("/ipam", "/ipam-other")).toBe(false);
+    expect(isCurrent("/administration", "/administration/users")).toBe(true);
+  });
+});

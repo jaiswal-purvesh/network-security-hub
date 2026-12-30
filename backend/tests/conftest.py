@@ -1,0 +1,140 @@
+"""Tests run against a real PostgreSQL. The identity provider is the project's own simulator."""
+
+import os
+import sys
+from collections.abc import Callable, Iterator
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "simulators" / "oidc"))
+
+BASE = "http://localhost:18080"
+os.environ.update(
+    {
+        "NSH_ENVIRONMENT": "test",
+        "NSH_SESSION_SECRET": "test-secret-test-secret-test-secret-00",
+        "NSH_PUBLIC_BASE_URL": BASE,
+        "NSH_DATABASE_URL": os.environ.get(
+            "NSH_TEST_DATABASE_URL", "postgresql+psycopg://nsh_app:nsh_app@localhost:5432/nsh_test"
+        ),
+        "NSH_MIGRATION_DATABASE_URL": os.environ.get(
+            "NSH_TEST_MIGRATION_DATABASE_URL", "postgresql+psycopg://nsh_owner:nsh_owner@localhost:5432/nsh_test"
+        ),
+        "NSH_REDIS_URL": os.environ.get("NSH_TEST_REDIS_URL", "redis://localhost:6379/9"),
+        "NSH_OIDC_PROVIDER": "dev",
+        "NSH_OIDC_CLIENT_ID": "nsh-dev",
+        "NSH_OIDC_CLIENT_SECRET": "nsh-dev-secret",
+        "NSH_OIDC_ROLE_MAP": '{"dev-group-platform-admin":"platform_admin",'
+        '"dev-group-firewall-engineer":"firewall_engineer","dev-group-change-approver":"change_approver",'
+        '"dev-group-security-analyst":"security_analyst","dev-group-auditor":"auditor",'
+        '"dev-group-viewer":"viewer"}',
+    }
+)
+
+import idp  # noqa: E402
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine, text  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+
+from app.core.config import get_settings  # noqa: E402
+from app.core.db import get_sessionmaker  # noqa: E402
+from app.core.oidc import OidcClient  # noqa: E402
+from app.main import create_app  # noqa: E402
+from app.modules.identity.api import get_oidc  # noqa: E402
+from app.modules.identity.application import seed_roles  # noqa: E402
+from app.modules.jobs.api import get_enqueue  # noqa: E402
+from app.modules.settings.application import seed as seed_settings  # noqa: E402
+
+_url = os.environ["NSH_DATABASE_URL"].rsplit("/", 1)[-1]
+if not _url.endswith("_test"):
+    raise SystemExit("Refusing to run: the tests empty the database, and its name does not end in _test.")
+
+
+@pytest.fixture(scope="session")
+def owner_engine():
+    engine = create_engine(os.environ["NSH_MIGRATION_DATABASE_URL"])
+    with engine.begin() as c:
+        c.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
+    command.upgrade(Config(str(ROOT / "backend" / "alembic.ini")), "head")
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def clean(request, owner_engine) -> None:
+    if "unit" in request.node.path.parts:
+        return
+    with owner_engine.begin() as c:
+        c.execute(text("ALTER TABLE audit_logs DISABLE TRIGGER audit_logs_no_change"))
+        c.execute(
+            text(
+                "TRUNCATE audit_logs, users, user_roles, user_sessions, integrations, "
+                "integration_credentials_references, notifications, sync_jobs, system_settings CASCADE"
+            )
+        )
+        c.execute(text("ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_no_change"))
+    with Session(owner_engine) as s:
+        seed_roles(s)
+        seed_settings(s)
+        s.commit()
+
+
+@pytest.fixture
+def db() -> Iterator[Session]:
+    with get_sessionmaker()() as s:
+        yield s
+
+
+@pytest.fixture(scope="session")
+def provider() -> TestClient:
+    return TestClient(idp.app, base_url=idp.ISSUER, follow_redirects=False)
+
+
+@pytest.fixture
+def queued() -> list:
+    return []
+
+
+@pytest.fixture
+def api(provider, queued):
+    app = create_app()
+    client = OidcClient(get_settings(), http=provider)
+    app.dependency_overrides[get_oidc] = lambda: client
+    app.dependency_overrides[get_enqueue] = lambda: queued.append
+    return app
+
+
+@pytest.fixture
+def browser(api) -> Callable[[], TestClient]:
+    """A new browser: its own cookies, and the header our frontend sends."""
+    return lambda: TestClient(
+        api, base_url=BASE, follow_redirects=False, headers={"X-Requested-With": "nsh"},
+        raise_server_exceptions=False,
+    )  # fmt: skip
+
+
+def sign_in(client: TestClient, provider: TestClient, user: str, return_to: str = "/"):
+    """Walk the whole flow: our login, the provider's form, our callback."""
+    start = client.get("/api/v1/auth/login", params={"return_to": return_to})
+    assert start.status_code == 303, start.text
+    from urllib.parse import parse_qs, urlsplit
+
+    q = {k: v[0] for k, v in parse_qs(urlsplit(start.headers["location"]).query).items()}
+    assert provider.get(start.headers["location"]).status_code == 200
+    chosen = provider.post("/authorize", data={"user": user, **{k: q[k] for k in ("state", "nonce", "code_challenge")}})
+    return client.get(chosen.headers["location"])
+
+
+@pytest.fixture
+def as_user(browser, provider) -> Callable[[str], TestClient]:
+    def _go(user: str) -> TestClient:
+        client = browser()
+        done = sign_in(client, provider, user)
+        assert done.headers["location"] == "/", done.headers["location"]
+        return client
+
+    return _go

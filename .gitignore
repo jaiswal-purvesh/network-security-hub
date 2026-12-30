@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+deploy/certs/*
+!deploy/certs/README.md
+__pycache__/
+.venv/
+*.egg-info/
+.coverage
+.*_cache/
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+e2e/shots/

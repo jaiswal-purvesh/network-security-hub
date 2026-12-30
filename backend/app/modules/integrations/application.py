@@ -1,0 +1,174 @@
+import uuid
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.concurrency import check_version
+from app.core.errors import Conflict, NotFound, Unprocessable
+from app.modules.identity import application as identity
+from app.modules.identity.domain import Principal
+from app.modules.integrations.domain import TYPES, check_base_url
+from app.modules.integrations.infrastructure import CredentialReference, Integration
+from app.modules.notifications import application as notifications
+
+
+@dataclass(frozen=True)
+class CredentialInput:
+    vault_name: str
+    secret_name: str
+    expires_at: datetime | None
+
+
+def list_all(db: Session) -> list[Integration]:
+    return list(db.scalars(select(Integration).order_by(func.lower(Integration.name))))
+
+
+def get(db: Session, integration_id: uuid.UUID) -> Integration:
+    row = db.get(Integration, integration_id)
+    if row is None:
+        raise NotFound("This integration does not exist.")
+    return row
+
+
+def _address(type_: str, base_url: str | None) -> str | None:
+    if type_ not in TYPES:
+        raise Unprocessable("This integration type is not supported.")
+    if not base_url:
+        if TYPES[type_].needs_address:
+            raise Unprocessable("This type needs an address, such as https://panorama.example.com.")
+        return None
+    try:
+        return check_base_url(base_url)
+    except ValueError as exc:
+        raise Unprocessable(f"{exc}.") from exc
+
+
+def _set_credential(row: Integration, given: CredentialInput | None) -> None:
+    existing = next((c for c in row.credentials if c.purpose == "read"), None)
+    if given is None:
+        if existing:
+            row.credentials.remove(existing)
+        return
+    if existing is None:
+        # Only read access exists before Phase 7, so the API has no way to register a write credential.
+        existing = CredentialReference(purpose="read", vault_provider="azure_key_vault")
+        row.credentials.append(existing)
+    existing.vault_name, existing.secret_name = given.vault_name, given.secret_name
+    existing.expires_at = given.expires_at
+
+
+def _commit(db: Session) -> None:
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise Conflict("An integration with this name already exists.", code="name_taken") from exc
+
+
+def create(
+    db: Session,
+    principal: Principal,
+    *,
+    name: str,
+    type_: str,
+    base_url: str | None,
+    description: str,
+    credential: CredentialInput | None,
+) -> Integration:
+    row = Integration(
+        id=uuid.uuid4(), name=name, type=type_, base_url=_address(type_, base_url), description=description,
+        status="not_connected", created_by=principal.user_id,
+    )  # fmt: skip
+    _set_credential(row, credential)
+    db.add(row)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise Conflict("An integration with this name already exists.", code="name_taken") from exc
+    identity.record(
+        db, principal, "integration.create", resource_type="integration", resource_id=row.id,
+        details={"name": name, "type": type_, "address": row.base_url},
+    )  # fmt: skip
+    others = [u for u in identity.admin_ids(db) if u != principal.user_id]
+    notifications.notify(
+        db,
+        others,
+        title=f"Integration added: {name}",
+        body=f"{principal.display_name} registered {TYPES[type_].name}. It is not connected yet.",
+        link="/administration/integrations",
+    )
+    _commit(db)
+    return row
+
+
+def edit(
+    db: Session,
+    principal: Principal,
+    integration_id: uuid.UUID,
+    expected: int,
+    *,
+    name: str,
+    base_url: str | None,
+    description: str,
+    enabled: bool,
+    credential: CredentialInput | None,
+) -> Integration:
+    row = db.scalar(select(Integration).where(Integration.id == integration_id).with_for_update(of=Integration))
+    if row is None:
+        raise NotFound("This integration does not exist.")
+    check_version(row.version, expected)
+    before = {"name": row.name, "address": row.base_url, "enabled": row.status != "disabled"}
+    address = _address(row.type, base_url)
+    if address != row.base_url:
+        # A different address is a different system: whatever was proven before no longer counts.
+        row.verification, row.last_checked_at = "unverified", None
+        row.status = "not_connected"
+    row.name, row.base_url, row.description = name, address, description
+    if not enabled:
+        row.status = "disabled"
+    elif row.status == "disabled":
+        row.status = "not_connected"
+    _set_credential(row, credential)
+    row.updated_at = func.now()  # makes the version move even when only the credential changed
+    after = {"name": name, "address": address, "enabled": enabled}
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise Conflict("An integration with this name already exists.", code="name_taken") from exc
+    identity.record(
+        db, principal, "integration.update", resource_type="integration", resource_id=row.id,
+        details={"before": before, "after": after},
+    )  # fmt: skip
+    _commit(db)
+    db.refresh(row)
+    return row
+
+
+def remove(db: Session, principal: Principal, integration_id: uuid.UUID) -> None:
+    row = get(db, integration_id)
+    db.delete(row)
+    identity.record(
+        db, principal, "integration.delete", resource_type="integration", resource_id=integration_id,
+        details={"name": row.name, "type": row.type},
+    )  # fmt: skip
+    db.commit()
+
+
+def status_counts(db: Session) -> dict[str, int]:
+    return dict(db.execute(select(Integration.status, func.count()).group_by(Integration.status)).all())
+
+
+def search(db: Session, q: str, limit: int) -> list[Integration]:
+    return list(
+        db.scalars(
+            select(Integration)
+            .where(Integration.name.icontains(q, autoescape=True) | Integration.base_url.icontains(q, autoescape=True))
+            .order_by(Integration.name)
+            .limit(limit)
+        )
+    )

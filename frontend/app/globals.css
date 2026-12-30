@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-page: #f3f6f6;
+  --color-surface: #ffffff;
+  --color-ink: #16252b;
+  --color-muted: #51636a;
+  --color-line: #d5dee0;
+  --color-field: #7d8f95;
+  --color-petrol: #0d5c69;
+  --color-petrol-dark: #094651;
+  --color-petrol-tint: #e2eff0;
+  --color-rail: #12323a;
+  --color-rail-line: #27505a;
+  --color-rail-text: #c5d8da;
+
+  --color-ok: #1a6b43;
+  --color-ok-tint: #e1f1e8;
+  --color-warn: #7a5600;
+  --color-warn-tint: #fbefcf;
+  --color-high: #a3460a;
+  --color-high-tint: #fce6d8;
+  --color-critical: #a6211b;
+  --color-critical-tint: #fae1df;
+  --color-idle: #465960;
+  --color-idle-tint: #e8edee;
+
+  --shadow-pop: 0 1px 2px rgb(18 50 58 / 0.12), 0 12px 32px rgb(18 50 58 / 0.18);
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-page text-ink font-sans text-[0.9375rem] leading-normal antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-petrol); outline-offset: 2px; }
+  .on-rail :focus-visible { outline-color: #f2b84b; }
+  dialog::backdrop { background: rgb(18 50 58 / 0.45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

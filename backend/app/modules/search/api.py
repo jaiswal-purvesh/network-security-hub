@@ -1,0 +1,55 @@
+"""Global search. Each source is searched only if the user may view it."""
+
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel, StringConstraints
+
+from app.modules.identity import application as identity
+from app.modules.identity.dependencies import Db, SignedIn
+from app.modules.integrations import application as integrations
+from app.modules.integrations.domain import TYPES
+
+router = APIRouter(prefix="/search", tags=["Search"])
+
+
+class Hit(BaseModel):
+    kind: Literal["user", "integration", "role"]
+    title: str
+    subtitle: str
+    link: str
+
+
+class SearchOut(BaseModel):
+    query: str
+    hits: list[Hit]
+
+
+@router.get("", summary="Search everything I may see")
+def search(
+    db: Db,
+    principal: SignedIn,
+    q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100), Query()],
+) -> SearchOut:
+    hits: list[Hit] = []
+    if principal.can("integration:view"):
+        hits += [
+            Hit(
+                kind="integration",
+                title=i.name,
+                subtitle=TYPES[i.type].name,
+                link=f"/administration/integrations?open={i.id}",
+            )
+            for i in integrations.search(db, q, 5)
+        ]
+    if principal.can("user:view"):
+        hits += [
+            Hit(kind="user", title=u.display_name, subtitle=u.email, link=f"/administration/users?open={u.id}")
+            for u in identity.search_users(db, q, 5)
+        ]
+        hits += [
+            Hit(kind="role", title=r.name, subtitle=r.description, link="/administration/roles")
+            for r, _ in identity.list_roles(db)
+            if q.lower() in r.name.lower()
+        ]
+    return SearchOut(query=q, hits=hits)

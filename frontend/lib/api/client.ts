@@ -1,0 +1,66 @@
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+export type Me = Schemas["Me"];
+export type User = Schemas["UserOut"];
+export type UserDetail = Schemas["UserDetail"];
+export type RoleMatrix = Schemas["RoleMatrix"];
+export type Integration = Schemas["IntegrationOut"];
+export type IntegrationType = Schemas["TypeOut"];
+export type Job = Schemas["JobOut"];
+export type AuditEvent = Schemas["AuditOut"];
+export type ChainResult = Schemas["ChainOut"];
+export type Setting = Schemas["SettingOut"];
+export type SystemStatus = Schemas["SystemStatus"];
+export type Notification = Schemas["NotificationOut"];
+export type Dashboard = Schemas["DashboardOut"];
+export type SearchResult = Schemas["SearchOut"];
+export type AuthConfig = Schemas["AuthConfig"];
+export type Page<T> = { items: T[]; next_cursor: string | null };
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly requestId: string | null = null,
+    readonly fields: { field: string; message: string }[] = [],
+  ) {
+    super(message);
+  }
+}
+
+type Options = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown; version?: number };
+
+export async function api<T>(path: string, { method = "GET", body, version }: Options = {}): Promise<T> {
+  const headers: Record<string, string> = { "X-Requested-With": "nsh" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (version !== undefined) headers["If-Match"] = `"${version}"`;
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, {
+      method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "offline", "The server cannot be reached. Check your connection and try again.");
+  }
+  if (response.status === 204) return undefined as T;
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new ApiError(
+      response.status, data?.code ?? "unknown",
+      data?.detail ?? "The server gave an unexpected answer. Try again in a moment.",
+      data?.request_id ?? null, data?.errors ?? [],
+    );
+  }
+  return data as T;
+}
+
+/** Message for a person, with the first field problem when there is one. */
+export function errorText(error: unknown): string {
+  if (error instanceof ApiError) {
+    const first = error.fields[0];
+    return first ? `${first.field}: ${first.message}` : error.message;
+  }
+  return "Something went wrong in this page. Reload and try again.";
+}

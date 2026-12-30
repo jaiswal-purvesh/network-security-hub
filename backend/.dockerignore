@@ -1,0 +1,7 @@
+**/__pycache__
+.venv
+.coverage
+.*_cache
+tests
+*.egg-info
+Dockerfile
