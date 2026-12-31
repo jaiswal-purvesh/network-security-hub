@@ -22,8 +22,7 @@ const cloud = (name: string, slug: string, objects: string): NavItem => ({
 export const NAVIGATION: NavItem[] = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard },
   { title: "Firewall Management", href: "/firewalls", icon: Flame },
-  { title: "Rule Analysis", href: "/rule-analysis", icon: ListFilter, soon: { phase: 5, will: [
-    "Hit counts and rules that no traffic has matched", "Risk checks with severity and evidence", "Risk exceptions with an approver and an end date"] } },
+  { title: "Rule Analysis", href: "/rule-analysis", icon: ListFilter, anyOf: ["analysis:view"] },
   { title: "Change Management", href: "/changes", icon: GitPullRequestArrow, soon: { phase: 6, will: [
     "Change requests linked to a ticket", "A reviewable plan, approved by a second person", "A record of what was implemented"] } },
   { title: "Cloud Security", href: "/cloud-security", icon: CloudCog, children: [

@@ -10,6 +10,7 @@ Screenshots go to e2e/shots.
 
 import os
 import re
+from datetime import date, timedelta
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -111,7 +112,6 @@ with sync_playwright() as pw:
     expect(p.get_by_text("Coming soon", exact=True)).to_be_visible()
     p.screenshot(path=f"{out}/soon.png")
     for s in [
-        "rule-analysis",
         "changes",
         "cloud-security/aws",
         "cloud-security/oci",
@@ -219,7 +219,7 @@ with sync_playwright() as pw:
     fe.get_by_role("button", name="Save firewall").click()
     expect(fe.get_by_text("Network lab")).to_be_visible()
     fe.goto(B + "/firewalls/rules?q=WEB-IN-HTTPS")
-    fe.get_by_role("link", name="WEB-IN-HTTPS").click()
+    fe.get_by_role("link", name="WEB-IN-HTTPS", exact=True).click()
     fe.get_by_role("button", name="Edit").click()
     fe.get_by_label("Rule owner").fill("Web team")
     fe.get_by_label("Expiry date").fill("2027-06-30")
@@ -233,6 +233,59 @@ with sync_playwright() as pw:
     fe.goto(B + "/firewalls/sync")
     fe.get_by_role("button", name="Synchronise now").click()
     expect(fe.get_by_text(re.compile(r"Reading \d systems?"))).to_be_visible()
+    # Rule analysis: findings, a second person for the exception, usage and the checks
+    fe.goto(B + "/rule-analysis")
+    expect(fe.get_by_text("Critical findings")).to_be_visible(timeout=200000)
+    expect(fe.get_by_role("heading", name="Open findings by firewall")).to_be_visible()
+    fe.wait_for_timeout(700)
+    fe.screenshot(path=f"{out}/analysis.png", full_page=True)
+    fe.goto(B + "/rule-analysis/findings?status=active&severity=critical")
+    expect(fe.get_by_text("DMZ-ANY-ANY").first).to_be_visible()
+    fe.screenshot(path=f"{out}/findings.png", full_page=True)
+    fe.goto(B + "/rule-analysis/findings?check=public-ssh&q=ADMIN-SSH")
+    fe.get_by_role("link", name=re.compile("^FND-")).click()
+    fe.get_by_role("button", name="Assign", exact=True).click()
+    d = fe.get_by_role("dialog")
+    d.get_by_label("Assigned to").select_option(label="Farid Engineer")
+    d.get_by_role("button", name="Save assignment").click()
+    expect(fe.get_by_text("Assigned to Farid Engineer")).to_be_visible()
+    fe.get_by_role("button", name="Mark as under review").click()
+    fe.get_by_role("dialog").get_by_role("button", name="Mark as under review").click()
+    expect(fe.get_by_text("Under review", exact=True)).to_be_visible()
+    fe.get_by_label("Add a comment").fill("The supplier logs in from three addresses")
+    fe.get_by_role("button", name="Add comment").click()
+    expect(fe.get_by_role("cell", name=re.compile("three addresses"))).to_be_visible()
+    fe.get_by_role("button", name="Ask for an exception").click()
+    d = fe.get_by_role("dialog")
+    d.get_by_label("Why the risk").fill("The supplier needs SSH until the VPN is ready")
+    d.get_by_label("Until").fill((date.today() + timedelta(days=30)).isoformat())
+    fe.screenshot(path=f"{out}/exception.png")
+    d.get_by_role("button", name="Ask for an exception").click()
+    expect(fe.get_by_text("Exception requested", exact=True).first).to_be_visible()
+    expect(fe.get_by_role("button", name="Approve exception")).to_have_count(0)
+    ca = b.new_context().new_page()
+    watch(ca)
+    login(ca, "change-approver")
+    ca.goto(fe.url)
+    ca.get_by_role("button", name="Approve exception").click()
+    ca.get_by_role("dialog").get_by_role("button", name="Approve exception").click()
+    expect(ca.get_by_text("Risk accepted")).to_be_visible()
+    ca.wait_for_timeout(500)
+    ca.screenshot(path=f"{out}/finding.png", full_page=True)
+    fe.goto(B + "/rule-analysis/usage?days=90&result=unused")
+    expect(fe.get_by_role("link", name="PAY-DR-APP-TO-DB")).to_be_visible()
+    fe.wait_for_timeout(500)
+    fe.screenshot(path=f"{out}/usage.png", full_page=True)
+    fe.goto(B + "/rule-analysis/checks")
+    fe.get_by_role("button", name="Broad source range").click()
+    expect(fe.get_by_role("button", name="Save check")).to_have_count(0)
+    fe.keyboard.press("Escape")
+    p.goto(B + "/rule-analysis/checks")
+    p.get_by_role("button", name="Broad source range").click()
+    p.get_by_role("dialog").get_by_label("Widest network").fill("8")
+    p.screenshot(path=f"{out}/check.png")
+    p.get_by_role("button", name="Save check").click()
+    expect(p.get_by_text("Check saved")).to_be_visible()
     # An auditor (the role this user got above) reads and exports, but gets no way to change anything
     v.goto(B + "/firewalls/rules")
     expect(v.get_by_role("link", name="GLB-ALLOW-DNS")).to_be_visible()
@@ -256,6 +309,11 @@ with sync_playwright() as pw:
     expect(q.get_by_role("link", name="GLB-ALLOW-DNS")).to_be_visible()
     assert q.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0
     q.screenshot(path=f"{out}/m-rules.png")
+    q.goto(B + "/rule-analysis")
+    expect(q.get_by_text("Critical findings")).to_be_visible()
+    q.wait_for_timeout(500)
+    assert q.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0
+    q.screenshot(path=f"{out}/m-analysis.png")
     q.goto(B + "/")
     q.get_by_role("button", name="Open navigation").click()
     q.wait_for_timeout(200)

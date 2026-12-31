@@ -8,6 +8,8 @@ PERMISSIONS: dict[str, str] = {
     "inventory:edit": "Add and import firewalls, and edit details such as location and rule owner",
     "policy:view": "View security rules, NAT rules and objects",
     "analysis:view": "View findings, hit counts and zero-hit rules",
+    "finding:manage": "Assign, comment on and work on findings, and start an assessment",
+    "assessment:manage": "Change the security checks",
     "data:export": "Export data to a file",
     "backup:view": "View the list of configuration backups",
     "backup:create": "Start a configuration backup",
@@ -50,6 +52,7 @@ ROLES: tuple[RoleDefinition, ...] = (
             _READ
             | {
                 "inventory:edit",
+                "assessment:manage",
                 "backup:create",
                 "integration:view",
                 "integration:manage",
@@ -72,6 +75,7 @@ ROLES: tuple[RoleDefinition, ...] = (
             _READ
             | {
                 "inventory:edit",
+                "finding:manage",
                 "data:export",
                 "backup:create",
                 "backup:download",
@@ -94,7 +98,7 @@ ROLES: tuple[RoleDefinition, ...] = (
         "security_analyst",
         "Security Analyst",
         "Reviews findings, requests exceptions and changes.",
-        frozenset(_READ | {"data:export", "exception:create", "change:create"}),
+        frozenset(_READ | {"data:export", "exception:create", "change:create", "finding:manage", "assessment:manage"}),
     ),
     RoleDefinition(
         "auditor",

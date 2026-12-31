@@ -80,13 +80,14 @@ class PolicyRule(UuidPk, InventoryColumns, Base):
 
     hit_count: Mapped[int | None] = mapped_column(BigInteger)  # None when no firewall could tell
     last_hit_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # serial number -> {"count", "last", "read"}
+    # serial number -> {"count", "last", "since", "read"}
     hits: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
 
     # Kept by people in the Hub. A synchronisation never touches these.
     owner: Mapped[str | None] = mapped_column(String(200))
     application_name: Mapped[str | None] = mapped_column(String(200))
     expires_on: Mapped[date | None] = mapped_column(Date, index=True)
+    business_justification: Mapped[str | None] = mapped_column(Text)
     revision: Mapped[int] = mapped_column(default=1, server_default="1")
 
     scope: Mapped[Scope] = relationship(lazy="joined")
@@ -108,6 +109,19 @@ class RuleEvent(UuidPk, Base):
     # field -> {"before", "after"}
     changes: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     actor: Mapped[str | None] = mapped_column(String(200))  # None for what a synchronisation found
+
+    # Never read. It tells SQLAlchemy to write the rule before its history.
+    rule: Mapped[PolicyRule] = relationship()
+
+
+class RuleUsageDay(Base):
+    """How many hits a rule gained on one day (UTC). Days without a hit have no row."""
+
+    __tablename__ = "policy_rule_usage"
+
+    rule_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("policy_rules.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True, index=True)
+    gained: Mapped[int] = mapped_column(BigInteger)
 
 
 class PolicyObject(UuidPk, InventoryColumns, Base):

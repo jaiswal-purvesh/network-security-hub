@@ -29,6 +29,16 @@ export type PolicyObject = Schemas["ObjectOut"];
 export type PolicyTemplate = Schemas["TemplateOut"];
 export type PolicySnapshot = Schemas["SnapshotOut"];
 export type ImportResult = Schemas["ImportOut"];
+export type Finding = Schemas["FindingOut"];
+export type FindingEvent = Schemas["FindingEventOut"];
+export type AssessmentSummary = Schemas["AssessmentSummary"];
+export type TrendPoint = Schemas["TrendPoint"];
+export type SecurityCheck = Schemas["CheckOut"];
+export type UsageSummary = Schemas["UsageSummary"];
+export type UsageRow = Schemas["UsageRow"];
+export type RuleUsage = Schemas["RuleUsage"];
+export type UsageDay = Schemas["UsageOut"];
+export type Person = Schemas["PersonOut"];
 export type Page<T> = { items: T[]; next_cursor: string | null };
 
 export class ApiError extends Error {

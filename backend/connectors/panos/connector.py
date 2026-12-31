@@ -109,7 +109,9 @@ class _Base:
                 count, last = _number(rule, "hit-count"), _number(rule, "last-hit-timestamp")
                 if count is not None:
                     when = datetime.fromtimestamp(last, UTC) if last else None
-                    found.append(RuleHits(kind, rule.get("name") or "", count, when))
+                    starts = [_number(rule, f"{what}-timestamp") or 0 for what in ("rule-creation", "last-reset")]
+                    since = datetime.fromtimestamp(max(starts), UTC) if max(starts) else None
+                    found.append(RuleHits(kind, rule.get("name") or "", count, when, since))
         return found
 
     def _shared(self, rulebases: tuple[str, ...]) -> Element:

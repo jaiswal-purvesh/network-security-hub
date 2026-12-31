@@ -83,7 +83,7 @@ def test_pages_hold_every_rule_once(engineer):
         seen += [r["id"] for r in page["items"]]
         if not (cursor := page["next_cursor"]):
             break
-    assert len(seen) == len(set(seen)) == 31
+    assert len(seen) == len(set(seen)) == 37
 
 
 def test_standalone_rules_and_two_systems_side_by_side(engineer, sim, run):
@@ -146,7 +146,9 @@ def test_filters(engineer, sim):
     denied = names(engineer, action="deny")
     assert set(denied) == {"GLB-BLOCK-QUARANTINE", "PAY-QUARANTINE", "AZ-DATA-OUT", "GLB-DENY-ALL"}
     assert names(engineer, enabled=False) == ["PAY-OLD-TEST"]
-    assert set(names(engineer, usage="never")) == {"ERP-OLD-ACCESS", "TMP-VENDOR-RDP", "PAY-OLD-TEST"}
+    assert set(names(engineer, usage="never")) == {
+        "ERP-OLD-ACCESS", "TMP-VENDOR-RDP", "PAY-OLD-TEST", "WEB-IN-HTTPS-COPY", "BR-HYD-PORTAL",
+    }  # fmt: skip
     assert "PAY-APP-TO-DB" in names(engineer, q="payments")
     assert names(engineer, q="100%") == []
     fw = engineer.get("/api/v1/firewalls", params={"q": "AWS-EDGE"}).json()["items"][0]
@@ -160,7 +162,7 @@ def test_filters(engineer, sim):
 
 def test_summary_and_global_search(engineer, as_user):
     s = engineer.get(f"{RULES}/summary").json()
-    assert (s["security"], s["nat"], s["disabled"], s["never_hit"], s["simulated"]) == (27, 4, 1, 2, 31)
+    assert (s["security"], s["nat"], s["disabled"], s["never_hit"], s["simulated"]) == (33, 4, 1, 4, 37)
     assert s["unresolved_addresses"] == 2 and s["unresolved_services"] >= 3
     hits = as_user("viewer").get("/api/v1/search", params={"q": "pay-app-to"}).json()["hits"]
     assert hits[0]["kind"] == "rule" and hits[0]["link"].startswith("/firewalls/rules/")
@@ -216,6 +218,17 @@ def test_history_of_a_rule(engineer, sim, run):
     assert one(engineer, "WEB-IN-HTTPS")["id"] == rule["id"]
 
 
+def test_rule_added_after_the_first_synchronisation(as_user, sim, run):
+    c = as_user("firewall-engineer")
+    panos_sim.change_policy({"remove": ["MAIL-IN", "WEB-IN-HTTPS"]})
+    run(c, sim["panorama"])
+    panos_sim.change_policy({})
+    job = run(c, sim["panorama"])
+    assert job["status"] == "succeeded" and job["result"]["rules_added"] == 2
+    events = c.get(f"{RULES}/{one(c, 'MAIL-IN')['id']}/history").json()["items"]
+    assert [e["kind"] for e in events] == ["added"]
+
+
 def test_details_are_kept_in_the_hub(engineer, sim, run, as_user):
     rule = one(engineer, "PAY-APP-TO-DB")
     path = f"{RULES}/{rule['id']}/details"
@@ -238,7 +251,7 @@ def test_details_are_kept_in_the_hub(engineer, sim, run, as_user):
 def test_policy_copies(engineer, sim, run, as_user):
     run(engineer, sim["panorama"])
     copies = engineer.get("/api/v1/policy-snapshots").json()["items"]
-    assert len(copies) == 1 and copies[0]["rules"] == 31  # nothing changed, so no second copy
+    assert len(copies) == 1 and copies[0]["rules"] == 37  # nothing changed, so no second copy
     panos_sim.change_policy({"change": {"MAIL-IN": {"disabled": True}}})
     run(engineer, sim["panorama"])
     copies = engineer.get("/api/v1/policy-snapshots").json()["items"]
@@ -272,12 +285,12 @@ def test_excel_export(engineer, as_user, owner_engine):
     sheet = openpyxl.load_workbook(io.BytesIO(r.content)).active
     rows = list(sheet.iter_rows(values_only=True))
     head = rows[0]
-    assert {"Firewall Name", "Rule UUID", "Hit Count", "Rule Owner", "Expiry Date"} <= set(head) and len(rows) == 5
+    assert {"Firewall Name", "Rule UUID", "Hit Count", "Rule Owner", "Expiry Date"} <= set(head) and len(rows) == 9
     mail = next(row for row in rows if "MAIL-IN" in row)
     assert isinstance(mail[head.index("Hit Count")], int)
     cell = sheet.cell(rows.index(mail) + 1, head.index("Rule Description") + 1)
     assert cell.value == "=1+1" and cell.data_type == "s"  # text, not a formula
-    assert engineer.get(f"{RULES}/export", params={"format": "csv"}).text.count("\n") == 32
+    assert engineer.get(f"{RULES}/export", params={"format": "csv"}).text.count("\n") == 38
     assert as_user("viewer").get(f"{RULES}/export").status_code == 403
 
 

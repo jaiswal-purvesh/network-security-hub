@@ -77,7 +77,9 @@ def clean(request, owner_engine) -> None:
                 "TRUNCATE audit_logs, users, user_roles, user_sessions, integrations, "
                 "integration_credentials_references, notifications, sync_jobs, system_settings, "
                 "firewalls, scopes, firewall_scopes, health_samples, policy_rules, policy_objects, "
-                "policy_templates, policy_snapshots, policy_rule_events RESTART IDENTITY CASCADE"
+                "policy_templates, policy_snapshots, policy_rule_events, policy_rule_usage, "
+                "rule_usage_states, assessment_checks, assessment_runs, findings, finding_events "
+                "RESTART IDENTITY CASCADE"
             )
         )
         c.execute(text("ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_no_change"))

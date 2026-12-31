@@ -12,7 +12,7 @@ from typing import Any
 
 import structlog
 from sqlalchemy import Select, all_, and_, any_, delete, func, literal, not_, or_, select
-from sqlalchemy.dialects.postgresql import MultiRange, Range, distinct_on
+from sqlalchemy.dialects.postgresql import MultiRange, Range, distinct_on, insert
 from sqlalchemy.orm import Session, undefer
 
 from app.core.concurrency import check_version
@@ -25,8 +25,15 @@ from app.modules.identity import application as identity
 from app.modules.identity.domain import Principal
 from app.modules.integrations import application as integrations
 from app.modules.policies.domain import Range as Numbers
-from app.modules.policies.domain import Resolver, address_range, merge, port_ranges, total_hits
-from app.modules.policies.infrastructure import PolicyObject, PolicyRule, PolicySnapshot, PolicyTemplate, RuleEvent
+from app.modules.policies.domain import Resolver, address_range, gained_hits, merge, port_ranges, total_hits
+from app.modules.policies.infrastructure import (
+    PolicyObject,
+    PolicyRule,
+    PolicySnapshot,
+    PolicyTemplate,
+    RuleEvent,
+    RuleUsageDay,
+)
 from connectors.contracts import (
     AuthenticationFailed,
     ConnectorError,
@@ -140,10 +147,11 @@ class Where:
         return above.external_id if above else None
 
     def firewalls(self, rule: PolicyRule) -> list[Firewall]:
-        named = set(rule.targets)
-        return [
-            f for f in self.below.get(rule.scope_id, []) if not named or (f.external_id in named) != rule.target_negate
-        ]
+        return self.reached(rule.scope_id, rule.targets, rule.target_negate)
+
+    def reached(self, scope_id: uuid.UUID, targets: Sequence[str], negate: bool) -> list[Firewall]:
+        named = set(targets)
+        return [f for f in self.below.get(scope_id, []) if not named or (f.external_id in named) != negate]
 
 
 def _range_values(ranges: list[Numbers]) -> list[Range[Any]]:
@@ -325,16 +333,24 @@ def _store_hits(db: Session, where: Where, integration_id: uuid.UUID, readings: 
             matching = names.get((reading.kind, reading.rule_name), [])
             if len(matching) != 1:  # two rules with one name: guessing would show a wrong number
                 continue
-            mine = fresh[matching[0].id].setdefault(serial, {"count": 0, "last": None, "read": now})
+            mine = fresh[matching[0].id].setdefault(serial, {"count": 0, "last": None, "since": None, "read": now})
             mine["count"] += reading.count  # over the virtual systems of one firewall
             last = reading.last_hit_at.isoformat() if reading.last_hit_at else None
             mine["last"] = max(filter(None, (mine["last"], last)), default=None)
+            since = reading.counting_since.isoformat() if reading.counting_since else None
+            mine["since"] = max(filter(None, (mine["since"], since)), default=None)
+    today, usage = utcnow().date(), []
     pairs = {f.external_id or "": f.ha_peer_external_id for f, _, _ in where.members if f.ha_peer_external_id}
     for rule in rules:
         reached = {f.external_id for f in where.firewalls(rule)}
         # A firewall that did not answer keeps its last reading, with the time it was taken.
         kept = {s: h for s, h in rule.hits.items() if s in reached and s not in answered}
         hits = kept | fresh.get(rule.id, {})
+        new = gained_hits(
+            {s: h["count"] for s, h in rule.hits.items()}, {s: h["count"] for s, h in hits.items()}, pairs
+        )
+        if new:
+            usage.append({"rule_id": rule.id, "day": today, "gained": new})
         if hits != rule.hits:
             rule.hits = hits
         if hits:
@@ -343,6 +359,13 @@ def _store_hits(db: Session, where: Where, integration_id: uuid.UUID, readings: 
         else:
             rule.hit_count = rule.last_hit_at = None
     db.flush()
+    for start in range(0, len(usage), 5_000):
+        stmt = insert(RuleUsageDay).values(usage[start : start + 5_000])
+        db.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["rule_id", "day"], set_={"gained": RuleUsageDay.gained + stmt.excluded.gained}
+            )
+        )
 
 
 def _moment(value: str | None) -> datetime | None:
@@ -369,6 +392,7 @@ def _store_snapshot(db: Session, integration_id: uuid.UUID, policy: Policy) -> N
 def purge(db: Session, *, history_days: int, snapshot_days: int) -> dict[str, int]:
     now = utcnow()
     events = db.execute(delete(RuleEvent).where(RuleEvent.at < now - timedelta(days=history_days)))
+    db.execute(delete(RuleUsageDay).where(RuleUsageDay.day < (now - timedelta(days=history_days)).date()))
     newest = (
         select(PolicySnapshot.id)
         .ext(distinct_on(PolicySnapshot.integration_id))
@@ -439,7 +463,18 @@ def _reaching(where: Where, firewalls: Iterable[Firewall]) -> Any:
     return or_(*options) if options else literal(False)
 
 
-def _filtered(db: Session, f: RuleFilter) -> Select[Any]:
+def reaches(db: Session, *, firewall: uuid.UUID | None, environment: str | None) -> Any:
+    """A condition on PolicyRule: it applies to this firewall, or to a firewall in this environment."""
+    where = Where.load(db)
+    chosen = {
+        m[0].id: m[0]
+        for m in where.members
+        if (not firewall or m[0].id == firewall) and (not environment or m[0].environment == environment)
+    }
+    return _reaching(where, chosen.values())
+
+
+def filtered(db: Session, f: RuleFilter) -> Select[Any]:
     r = PolicyRule
     stmt = select(r).where(r.removed_at.is_not(None) if f.removed else r.removed_at.is_(None))
     if f.q:
@@ -477,13 +512,7 @@ def _filtered(db: Session, f: RuleFilter) -> Select[Any]:
     if f.scope:
         stmt = stmt.where(r.scope_id == f.scope)
     if f.firewall or f.environment:
-        where = Where.load(db)
-        chosen = {
-            m[0].id: m[0]
-            for m in where.members
-            if (not f.firewall or m[0].id == f.firewall) and (not f.environment or m[0].environment == f.environment)
-        }
-        stmt = stmt.where(_reaching(where, chosen.values()))
+        stmt = stmt.where(reaches(db, firewall=f.firewall, environment=f.environment))
     if f.action == "allow":
         stmt = stmt.where(r.action == "allow")
     elif f.action == "deny":
@@ -502,15 +531,15 @@ def _filtered(db: Session, f: RuleFilter) -> Select[Any]:
 
 
 def list_rules(db: Session, params: PageParams, f: RuleFilter) -> Any:
-    return paginate(db, _filtered(db, f), params, PolicyRule.sort_key, PolicyRule.id, ascending=True)
+    return paginate(db, filtered(db, f), params, PolicyRule.sort_key, PolicyRule.id, ascending=True)
 
 
 def count_rules(db: Session, f: RuleFilter) -> int:
-    return db.scalar(select(func.count()).select_from(_filtered(db, f).subquery())) or 0
+    return db.scalar(select(func.count()).select_from(filtered(db, f).subquery())) or 0
 
 
 def export_rules(db: Session, f: RuleFilter) -> list[PolicyRule]:
-    return list(db.scalars(_filtered(db, f).order_by(PolicyRule.sort_key, PolicyRule.id)).unique())
+    return list(db.scalars(filtered(db, f).order_by(PolicyRule.sort_key, PolicyRule.id)).unique())
 
 
 def get_rule(db: Session, rule_id: uuid.UUID, *, lock: bool = False) -> PolicyRule:
@@ -529,11 +558,14 @@ def history(db: Session, rule_id: uuid.UUID, params: PageParams) -> Any:
 def edit_details(
     db: Session, principal: Principal, rule_id: uuid.UUID, expected: int,
     *, owner: str | None, application_name: str | None, expires_on: date | None,
+    business_justification: str | None,
 ) -> PolicyRule:  # fmt: skip
     """Who a rule belongs to. Kept in the Hub only: nothing is written to the firewall."""
     rule = get_rule(db, rule_id, lock=True)
     check_version(rule.revision, expected)
-    after = {"owner": owner, "application_name": application_name, "expires_on": expires_on}
+    after = {"owner": owner, "application_name": application_name, "expires_on": expires_on,
+        "business_justification": business_justification,
+    }  # fmt: skip
     changes = {
         k: {"before": _json(getattr(rule, k)), "after": _json(v)} for k, v in after.items() if getattr(rule, k) != v
     }
@@ -553,6 +585,12 @@ def edit_details(
 
 def _json(value: Any) -> Any:
     return value.isoformat() if isinstance(value, date) else value
+
+
+def usage_by_day(db: Session, rule_id: uuid.UUID, since: date) -> list[RuleUsageDay]:
+    get_rule(db, rule_id)
+    stmt = select(RuleUsageDay).where(RuleUsageDay.rule_id == rule_id, RuleUsageDay.day >= since)
+    return list(db.scalars(stmt.order_by(RuleUsageDay.day)))
 
 
 def summary(db: Session) -> dict[str, int]:

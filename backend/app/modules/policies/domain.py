@@ -166,6 +166,16 @@ class Resolver:
         return self._all(scope, "service", names)
 
 
+def gained_hits(before: Mapping[str, int], after: Mapping[str, int], pairs: Mapping[str, str]) -> int:
+    """New hits between two readings. A counter that went down was reset, so its whole value is new."""
+    groups: dict[str, int] = {}
+    for serial, count in after.items():
+        if serial in before:
+            pair = min(serial, pairs.get(serial, serial))
+            groups[pair] = max(groups.get(pair, 0), count - before[serial] if count >= before[serial] else count)
+    return sum(groups.values())
+
+
 def total_hits(readings: Mapping[str, tuple[int, str | None]], pairs: Mapping[str, str]) -> tuple[int, str | None]:
     """Hits of a rule over its firewalls, and the latest hit.
 

@@ -16,6 +16,7 @@ class SettingDefinition:
     validator: TypeAdapter[Any]
 
 
+_list = TypeAdapter(Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)])
 _days = TypeAdapter(Annotated[StrictInt, Field(ge=7, le=3650)])
 
 DEFINITIONS: dict[str, SettingDefinition] = {
@@ -28,6 +29,22 @@ DEFINITIONS: dict[str, SettingDefinition] = {
             "text",
             "",
             TypeAdapter(Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]),
+        ),
+        SettingDefinition(
+            "assessment.internet_zones",
+            "Zones that face the internet",
+            "Zone names, separated by commas. The security checks treat them, and the zone any, as the internet.",
+            "text",
+            "untrust, internet, outside, external, wan",
+            _list,
+        ),
+        SettingDefinition(
+            "assessment.ticket_prefixes",
+            "Ticket number prefixes",
+            "Separated by commas. A number such as CHG0040112 in a rule description counts as its justification.",
+            "text",
+            "CHG, RITM, REQ, INC",
+            _list,
         ),
         SettingDefinition(
             "retention.notifications_days",

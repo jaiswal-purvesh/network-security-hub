@@ -66,7 +66,7 @@ idp :19000 is the development identity provider with the test users
 | Folder | Contents |
 | --- | --- |
 | `backend/app/core` | Settings, database, errors, logging, OpenID Connect, pagination |
-| `backend/app/modules` | One folder per module: identity, audit, integrations, firewalls, policies, jobs, notifications, settings, search, dashboard, system |
+| `backend/app/modules` | One folder per module: identity, audit, integrations, firewalls, policies, assessment, jobs, notifications, settings, search, dashboard, system |
 | `backend/connectors` | Connectors. They know nothing about the database or the web |
 | `backend/migrations` | Alembic migrations, including the audit trigger and database rights |
 | `frontend/app`, `components`, `lib` | Pages, reusable components, API client and navigation |
@@ -129,5 +129,4 @@ them can also be a file in `/run/secrets` with the same name in lower case, such
 
 ## Not built yet
 
-Break-glass sign-in, roles limited to a device group, `Idempotency-Key`, sending the audit log to a SIEM, risk
-analysis of rules, FortiGate, Azure Firewall and Strata Cloud Manager, and the production deployment for RHEL.
+Break-glass sign-in, roles limited to a device group, `Idempotency-Key`, sending the audit log to a SIEM, FortiGate, Azure Firewall and Strata Cloud Manager, and the production deployment for RHEL.

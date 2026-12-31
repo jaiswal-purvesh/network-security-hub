@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.db import get_sessionmaker
 from app.core.errors import Conflict
 from app.core.logging import configure_logging, request_id_var
+from app.modules.assessment import application as assessment
 from app.modules.firewalls import application as firewalls
 from app.modules.integrations import application as integrations
 from app.modules.jobs import application as jobs
@@ -36,6 +37,7 @@ celery.conf.update(
         "health": {"task": "nsh.health", "schedule": 300.0, "options": {"expires": 240}},
         # Starts what is due. Each integration has its own interval.
         "sync": {"task": "nsh.sync_due", "schedule": 60.0, "options": {"expires": 55}},
+        "assess": {"task": "nsh.assess_due", "schedule": 60.0, "options": {"expires": 55}},
         "audit": {
             "task": "nsh.schedule",
             "schedule": crontab(hour=20, minute=47),
@@ -83,6 +85,13 @@ def sync_due() -> None:
         for integration_id in [i.id for i in integrations.ready_to_sync(db, due=True)]:
             with contextlib.suppress(Conflict):
                 jobs.start(db, "integration.sync", enqueue, integration_id=integration_id)
+
+
+@celery.task(name="nsh.assess_due")
+def assess_due() -> None:
+    with get_sessionmaker()() as db, contextlib.suppress(Conflict):
+        if assessment.is_due(db):
+            jobs.start(db, "assessment.run", enqueue)
 
 
 @celery.task(name="nsh.health")

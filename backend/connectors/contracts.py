@@ -152,6 +152,8 @@ class RuleHits:
     rule_name: str
     count: int
     last_hit_at: datetime | None
+    # Since when the counter counts: the later of the rule's creation and its last reset. None when not reported.
+    counting_since: datetime | None = None
 
 
 class FirewallConnector(Protocol):

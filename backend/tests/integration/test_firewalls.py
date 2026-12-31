@@ -20,7 +20,7 @@ def test_sync_fills_the_inventory(as_user, sim, run):
     assert job["status"] == "succeeded", job
     expected = {
         "firewalls": 14, "device_groups": 10, "added": 14, "changed": 0, "removed": 0, "health_failed": 0,
-        "security_rules": 27, "nat_rules": 4, "rules_added": 31, "rules_changed": 0, "rules_removed": 0,
+        "security_rules": 33, "nat_rules": 4, "rules_added": 37, "rules_changed": 0, "rules_removed": 0,
         "templates": 8, "hit_counts_failed": 0,
     }  # fmt: skip
     assert job["result"].items() >= expected.items(), job["result"]

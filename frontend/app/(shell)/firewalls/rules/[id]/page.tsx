@@ -5,13 +5,14 @@ import { useParams } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import useSWR from "swr";
 
+import { RuleFindings, RuleUsagePanel } from "@/components/analysis/rule-panels";
 import { RuleAction } from "@/components/firewalls/rule-action";
 import { Guard } from "@/components/guard";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Facts } from "@/components/ui/facts";
-import { TextField } from "@/components/ui/form";
+import { TextAreaField, TextField } from "@/components/ui/form";
 import { PageHeader, Panel } from "@/components/ui/panel";
 import { EmptyState, ErrorState, InlineError } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
@@ -29,6 +30,7 @@ export default function RulePage() {
 
 function RuleView() {
   const { id } = useParams<{ id: string }>();
+  const can = useCan();
   const { data: r, error, mutate } = useSWR<RuleDetail>(`/firewall-rules/${id}`, { refreshInterval: 60_000 });
   const history = usePages<RuleEvent>(`/firewall-rules/${id}/history`, {});
   if (error && !r) return <ErrorState error={error} onRetry={() => mutate()} />;
@@ -84,6 +86,8 @@ function RuleView() {
             { key: "read", header: "Counter read", cell: (h) => dateTime(h.read_at) },
           ]} />
         </Panel>
+        {can("analysis:view") && <RuleFindings rule={r} />}
+        {can("analysis:view") && r.enabled && !r.removed_at && <RuleUsagePanel ruleId={r.id} />}
         <Panel title="History" flush>
           <DataTable caption="History of the rule" rows={history.rows} rowKey={(e) => e.id} error={history.error} onRetry={() => history.mutate()} pagination={history}
             empty={<EmptyState title="No changes yet">The Hub compares the rule at every synchronisation, since {dateTime(r.first_seen_at)}.</EmptyState>} columns={[
@@ -128,7 +132,7 @@ function EventName({ event }: { event: RuleEvent }) {
   return <><Badge tone={tone}>{label}</Badge>{event.actor && <span className="block text-muted">by {event.actor}</span>}</>;
 }
 
-const FIELDS: Record<string, string> = { expires_on: "Expiry date", enabled: "Enabled", owner: "Rule owner" };
+const FIELDS: Record<string, string> = { expires_on: "Expiry date", business_justification: "Business justification", enabled: "Enabled", owner: "Rule owner" };
 const shown = (v: unknown): string => v === null || v === "" || (Array.isArray(v) && !v.length) ? "nothing" : Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "yes" : "no") : String(v);
 function Changes({ changes }: { changes: RuleEvent["changes"] }) {
   const all = Object.entries(changes) as [string, { before: unknown; after: unknown }][];
@@ -140,14 +144,14 @@ function Details({ rule, onSaved }: { rule: RuleDetail; onSaved: () => void }) {
   const may = useCan()("inventory:edit") && !rule.removed_at;
   const toast = useToast();
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ owner: rule.owner ?? "", application_name: rule.application_name ?? "", expires_on: rule.expires_on ?? "" });
+  const [form, setForm] = useState({ owner: rule.owner ?? "", application_name: rule.application_name ?? "", expires_on: rule.expires_on ?? "", business_justification: rule.business_justification ?? "" });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
   const save = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setProblem("");
     try {
-      await api(`/firewall-rules/${rule.id}/details`, { method: "PUT", version: rule.revision, body: { owner: form.owner || null, application_name: form.application_name || null, expires_on: form.expires_on || null } });
+      await api(`/firewall-rules/${rule.id}/details`, { method: "PUT", version: rule.revision, body: { owner: form.owner || null, application_name: form.application_name || null, expires_on: form.expires_on || null, business_justification: form.business_justification || null } });
       toast("Rule details saved"); setEditing(false); onSaved();
     } catch (err) { setProblem(errorText(err)); }
     setBusy(false);
@@ -159,12 +163,13 @@ function Details({ rule, onSaved }: { rule: RuleDetail; onSaved: () => void }) {
           <TextField label="Rule owner" maxLength={200} value={form.owner} onChange={set("owner")} />
           <TextField label="Application name" maxLength={200} value={form.application_name} onChange={set("application_name")} />
           <TextField label="Expiry date" type="date" value={form.expires_on} onChange={set("expires_on")} hint="A reminder in the Hub. The firewall does not stop the rule on this date." />
+          <TextAreaField label="Business justification" rows={3} maxLength={2000} className="!font-sans" value={form.business_justification} onChange={set("business_justification")} />
           <InlineError>{problem}</InlineError>
           <div className="flex gap-2"><Button type="submit" variant="primary" busy={busy}>Save details</Button><Button onClick={() => setEditing(false)}>Cancel</Button></div>
         </form>
       ) : (
         <>
-          <Facts rows={[["Rule owner", rule.owner ?? "Not set"], ["Application name", rule.application_name ?? "Not set"], ["Expiry date", rule.expires_on ? day(rule.expires_on) : "None"]]} />
+          <Facts rows={[["Rule owner", rule.owner ?? "Not set"], ["Application name", rule.application_name ?? "Not set"], ["Expiry date", rule.expires_on ? day(rule.expires_on) : "None"], ["Business justification", rule.business_justification ?? "Not set"]]} />
           <p className="mt-4 text-sm text-muted">Kept in the Hub. Nothing is written to the firewall.</p>
         </>
       )}

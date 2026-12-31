@@ -14,6 +14,7 @@ from app.core.db import utcnow
 from app.core.errors import Conflict, NotFound, ServiceUnavailable
 from app.core.pagination import PageParams, paginate
 from app.core.vault import VaultError
+from app.modules.assessment import application as assessment
 from app.modules.audit import application as audit
 from app.modules.firewalls import application as firewalls
 from app.modules.identity import application as identity
@@ -227,6 +228,7 @@ Handler = Callable[[Session, uuid.UUID | None], dict[str, Any]]
 _HANDLERS: dict[str, Handler] = {
     "platform.audit_verify": _verify_audit,
     "platform.cleanup": _cleanup,
+    "assessment.run": lambda db, _: assessment.run(db),
     "integration.test": _on_integration(firewalls.test_connection),
     "integration.sync": _on_integration(_synchronise),
 }

@@ -26,6 +26,9 @@ const STATUS: Record<string, [Tone, string]> = {
   in_sync: ["ok", "In sync"], out_of_sync: ["warn", "Out of sync"], disconnected: ["critical", "Disconnected"],
   supported: ["ok", "Supported"], ending_soon: ["warn", "Ends soon"], extended_only: ["high", "Extended only"],
   ended: ["critical", "Support ended"], simulated: ["info", "Simulated"], demo: ["info", "Demo"], manual: ["idle", "Added by hand"],
+  open: ["warn", "Open"], under_review: ["info", "Under review"], remediation_requested: ["high", "Remediation requested"],
+  exception_requested: ["warn", "Exception requested"], accepted: ["idle", "Risk accepted"], fixed: ["ok", "Fixed, to validate"], closed: ["idle", "Closed"],
+  used: ["ok", "In use"], previously_used: ["warn", "Used before"], never_used: ["high", "Never used"], no_counter: ["idle", "No counter"],
   not_monitored: ["idle", "Not monitored"], enabled: ["ok", "Enabled"], add: ["ok", "New"], update: ["info", "Update"], unchanged: ["idle", "No change"],
   live: ["ok", "Live"],
 };
@@ -37,7 +40,9 @@ export function StatusBadge({ status }: { status: string }) {
 
 const SEVERITY: Record<string, Tone> = { critical: "critical", high: "high", medium: "warn", low: "info", info: "idle" };
 
-/** For findings from Phase 5 on. The word carries the meaning; colour only repeats it. */
+export const SEVERITY_LABEL = { critical: "Critical", high: "High", medium: "Medium", low: "Low", info: "Informational" } as const;
+
+/** The word carries the meaning; colour only repeats it. */
 export function SeverityBadge({ severity }: { severity: "critical" | "high" | "medium" | "low" | "info" }) {
-  return <Badge tone={SEVERITY[severity]}>{severity[0]!.toUpperCase() + severity.slice(1)}</Badge>;
+  return <Badge tone={SEVERITY[severity]}>{SEVERITY_LABEL[severity]}</Badge>;
 }

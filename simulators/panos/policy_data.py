@@ -49,7 +49,7 @@ SERVICES = {
     "shared": {"TCP-8443": "tcp/8443", "UDP-NTP": "udp/123", "TCP-SYSLOG": "tcp/1514,6514"},
     "DC-Mumbai": {"TCP-ORACLE": "tcp/1521-1526", "TCP-MSSQL": "tcp/1433"},
     "DC-Pune": {"TCP-ORACLE": "tcp/1521"},
-    "DMZ": {"TCP-SMTP": "tcp/25,587"},
+    "DMZ": {"TCP-SMTP": "tcp/25,587", "TCP-FTP": "tcp/21"},
 }
 SERVICE_GROUPS = {"shared": {"G-WEB-PORTS": ["service-http", "service-https", "TCP-8443"]}}
 
@@ -83,10 +83,10 @@ RULES = {
              ["service-https"], hits=18_220_145, profile="Strict", tag=["payments"], desc="CHG0040112 payments portal"),
         rule("PAY-APP-TO-DB", "pay-app>pay-db", ["NET-PAY-APP", "NET-PAY-APP-V6"], ["H-PAY-DB-01"], ["oracle"],
              ["TCP-ORACLE"], hits=40_118_230, profile="Strict", tag=["payments"], desc="CHG0040113 application to database"),
-        rule("PAY-BATCH-SFTP", "pay-app>untrust", ["R-BATCH-HOSTS"], ["198.51.100.20"], ["ssh"], ["tcp-22"], hits=3_310),
+        rule("PAY-BATCH-SFTP", "pay-app>untrust", ["R-BATCH-HOSTS"], ["198.51.100.20"], ["ssh"], ["tcp-22"], hits=3_310, last_days=45),
         rule("ERP-OLD-ACCESS", "users>erp", ["NET-CORP-USERS"], ["NET-OLD-ERP"], ["any"], ["any"], hits=None,
              tag=["erp"], desc="Old ERP, replaced in 2025"),
-        rule("TMP-VENDOR-RDP", "untrust>pay-app", ["any"], ["NET-PAY-APP"], ["ms-rdp"], ["any"], hits=None,
+        rule("TMP-VENDOR-RDP", "untrust>pay-app", ["any"], ["NET-PAY-APP"], ["ms-rdp"], ["any"], hits=None, created_days=20,
              desc="Temporary vendor access, to be removed"),
         rule("PAY-MGMT-NOT-USERS", "any>pay-app", ["NET-CORP-USERS"], ["NET-PAY-APP"], ["ssh"], ["application-default"],
              negate_source=True, hits=77_120),
@@ -96,7 +96,7 @@ RULES = {
         rule("PAY-OLD-TEST", "users>pay-app", ["10.50.9.0/24"], ["NET-PAY-APP"], ["any"], ["any"], disabled=True, hits=None),
     ],
     ("DC-Pune", "pre-rulebase", "security"): [
-        rule("PAY-DR-APP-TO-DB", "pay-app>pay-db", ["NET-PAY-APP"], ["NET-PAY-DB"], ["oracle"], ["TCP-ORACLE"], hits=1_204,
+        rule("PAY-DR-APP-TO-DB", "pay-app>pay-db", ["NET-PAY-APP"], ["NET-PAY-DB"], ["oracle"], ["TCP-ORACLE"], hits=1_204, last_days=200,
              profile="Strict", tag=["payments"], desc="Disaster recovery copy of the payments path"),
         rule("PAY-DR-REPLICATION", "pay-db>pay-db", ["10.10.41.0/24"], ["NET-PAY-DB"], ["oracle"], ["TCP-ORACLE"], hits=904_118),
     ],
@@ -105,12 +105,21 @@ RULES = {
              hits=310_449_871, profile="Strict", tag=["internet-facing"], desc="Public website"),
         rule("MAIL-IN", "untrust>dmz", ["any"], ["H-MAIL-PUB"], ["smtp-base"], ["TCP-SMTP"], hits=5_220_911, profile="Strict"),
         rule("PARTNER-API", "untrust>dmz", ["NET-PARTNER"], ["G-WEB"], ["ssl"], ["TCP-8443"], hits=88_172, profile="Baseline"),
+        rule("WEB-IN-HTTPS-COPY", "untrust>dmz", ["any"], ["H-WEB-VIP"], ["web-browsing", "ssl"], ["service-https"],
+             hits=None, profile="Strict", desc="Copy made during the move to the new template"),
+        rule("ADMIN-SSH-IN", "untrust>dmz", ["any"], ["G-WEB"], ["ssh"], ["tcp-22"], hits=4_402),
+        rule("PARTNER-FTP", "untrust>dmz", ["NET-PARTNER"], ["H-MAIL-01"], ["ftp"], ["TCP-FTP"], hits=310, last_days=75,
+             desc="Old file exchange with the partner"),
+        rule("DMZ-IN-TEMP", "untrust>dmz", ["any"], ["H-WEB-02"], ["any"], ["any"], hits=88, last_days=100),
         rule("DMZ-ANY-ANY", "dmz>trust", ["any"], ["any"], ["any"], ["any"], hits=6_201,
              desc="Added during an incident. No ticket"),
     ],
     ("Branches", "pre-rulebase", "security"): [
         rule("BR-USERS-TO-DC", "trust>dc", ["NET-BRANCHES", "NET-BR-HYD"], ["NET-RFC1918-10"], ["ssl", "web-browsing"],
              ["G-WEB-PORTS"], hits=9_810_440, profile="Baseline"),
+        rule("BR-HYD-PORTAL", "trust>dc", ["NET-BR-HYD"], ["10.10.40.0/24"], ["ssl"], ["service-https"], hits=None,
+             profile="Baseline", desc="CHG0041200 portal access for Hyderabad"),
+        rule("BR-GUEST-OUT", "trust>untrust", ["10.31.200.0/24"], ["any"], ["any"], ["any"], hits=9_120_000),
         rule("BR-INTERNET", "trust>untrust", ["NET-BRANCHES", "NET-BR-HYD"], ["any"], ["web-browsing", "ssl"],
              ["application-default"], hits=66_102_938, profile="Strict"),
     ],
@@ -137,7 +146,7 @@ STANDALONE_ADDRESSES = {"NET-SITE": "10.44.0.0/16", "H-PLC-GW": "10.44.8.10/32"}
 STANDALONE_RULES = {
     "security": [
         rule("SITE-TO-DC", "trust>vpn", ["NET-SITE"], ["10.10.0.0/16"], ["ssl"], ["service-https"], hits=441_020),
-        rule("SITE-PLC", "trust>ot", ["NET-SITE"], ["H-PLC-GW"], ["modbus"], ["tcp-502"], hits=20_118),
+        rule("SITE-PLC", "trust>ot", ["NET-SITE"], ["H-PLC-GW"], ["modbus"], ["tcp-502"], hits=None, reset_days=12),
         rule("SITE-DENY", "any>any", ["any"], ["any"], ["any"], ["any"], "deny", hits=902_133),
     ],
     "nat": [
@@ -290,11 +299,17 @@ def hits_xml(serial: str, chain: list[str], vsys: str, kind: str, now: float) ->
         spread = 100 - (int(serial[-2:]) - 1) // 2 * 7 % 60
         count = 0 if r.get("hits") is None or vsys != "vsys1" else r["hits"] * spread // 100
         last = int(now) - zlib.crc32(r["name"].encode()) % 5_000 if count else 0
+        if count and "last_days" in r:
+            last = int(now) - r["last_days"] * 86_400
+        elif count:  # a rule in use keeps counting, in steps of an hour
+            count += int(now - NOW_CREATED) // 3_600 * (count // 9_000 + 1)
+        reset = int(now) - r["reset_days"] * 86_400 if "reset_days" in r else 0
+        created = int(now) - r["created_days"] * 86_400 if "created_days" in r else NOW_CREATED
         body += (
             f"<entry name={quoteattr(r['name'])}><latest>yes</latest><hit-count>{count}</hit-count>"
-            f"<last-hit-timestamp>{last}</last-hit-timestamp><last-reset-timestamp>0</last-reset-timestamp>"
+            f"<last-hit-timestamp>{last}</last-hit-timestamp><last-reset-timestamp>{reset}</last-reset-timestamp>"
             f"<first-hit-timestamp>{NOW_CREATED if count else 0}</first-hit-timestamp>"
-            f"<rule-creation-timestamp>{NOW_CREATED}</rule-creation-timestamp></entry>"
+            f"<rule-creation-timestamp>{created}</rule-creation-timestamp></entry>"
         )
     return (
         f'<rule-hit-count><vsys><entry name="{vsys}"><rule-base><entry name="{kind}"><rules>{body}</rules></entry>'

@@ -234,6 +234,19 @@ def admin_ids(db: Session) -> list[uuid.UUID]:
     return ids_with_role(db, "platform_admin")
 
 
+def users_with_permission(db: Session, permission: str) -> list[User]:
+    return list(
+        db.scalars(
+            select(User)
+            .join(UserRole, UserRole.user_id == User.id)
+            .join(RolePermission, RolePermission.role_id == UserRole.role_id)
+            .join(Permission, Permission.id == RolePermission.permission_id)
+            .where(Permission.code == permission, User.is_active)
+            .order_by(User.display_name)
+        ).unique()
+    )
+
+
 def ids_with_role(db: Session, role: str) -> list[uuid.UUID]:
     return list(
         db.scalars(

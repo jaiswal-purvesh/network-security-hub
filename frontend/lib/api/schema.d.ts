@@ -21,6 +21,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assessment/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The security checks and their settings */
+        get: operations["assessment-list_checks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessment/checks/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a check (needs If-Match) */
+        put: operations["assessment-edit_check"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessment/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assess all rules now */
+        post: operations["assessment-run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessment/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Numbers for the rule analysis dashboard */
+        get: operations["assessment-summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessment/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open findings per day, from the last assessment of each day */
+        get: operations["assessment-trend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-events": {
         parameters: {
             query?: never;
@@ -140,6 +225,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List findings, the most severe first */
+        get: operations["assessment-list_findings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who can work on findings */
+        get: operations["assessment-list_assignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many findings match the filters */
+        get: operations["assessment-count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download findings as Excel or CSV */
+        get: operations["assessment-export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One finding */
+        get: operations["assessment-get_finding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign a finding (needs If-Match) */
+        post: operations["assessment-assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a finding after validation (needs If-Match) */
+        post: operations["assessment-close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a comment */
+        post: operations["assessment-comment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}/exception": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for a risk exception (needs If-Match) */
+        post: operations["assessment-request_exception"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}/exception/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or refuse an exception (needs If-Match) */
+        post: operations["assessment-decide_exception"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everything that happened to a finding */
+        get: operations["assessment-history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change the status (needs If-Match) */
+        post: operations["assessment-set_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/firewall-rules": {
         parameters: {
             query?: never;
@@ -251,6 +540,23 @@ export interface paths {
         };
         /** What changed on a rule */
         get: operations["policies-history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/firewall-rules/{rule_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hits gained per day. Days without a hit are left out */
+        get: operations["policies-usage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -674,6 +980,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rule-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Enabled rules with what their counters prove */
+        get: operations["assessment-list_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rule-usage/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Used and unused rules for 30, 60, 90 and 180 days */
+        get: operations["assessment-usage_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rule-usage/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the counters prove about one rule */
+        get: operations["assessment-rule_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scopes": {
         parameters: {
             query?: never;
@@ -876,6 +1233,36 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** AssessmentSummary */
+        AssessmentSummary: {
+            /** Assessed At */
+            assessed_at: string | null;
+            /** Check */
+            check: {
+                [key: string]: number;
+            };
+            /** Environments */
+            environments: components["schemas"]["EnvironmentPlace"][];
+            /** Firewalls */
+            firewalls: components["schemas"]["FirewallPlace"][];
+            /** Rules */
+            rules: number;
+            /** Severity */
+            severity: {
+                [key: string]: number;
+            };
+            /** Status */
+            status: {
+                [key: string]: number;
+            };
+            /** Unused 90 Days */
+            unused_90_days: number;
+        };
+        /** AssignIn */
+        AssignIn: {
+            /** User Id */
+            user_id: string | null;
+        };
         /** Assignment */
         Assignment: {
             /** Role */
@@ -962,6 +1349,71 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** CheckIn */
+        CheckIn: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+        };
+        /** CheckOut */
+        CheckOut: {
+            /** Category */
+            category: string;
+            /** Code */
+            code: string;
+            /** Default Params */
+            default_params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Default Severity
+             * @enum {string}
+             */
+            default_severity: "critical" | "high" | "medium" | "low" | "info";
+            /** Description */
+            description: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Remediation */
+            remediation: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /** Title */
+            title: string;
+        };
+        /** CloseIn */
+        CloseIn: {
+            /**
+             * Comment
+             * @description How the fix was validated
+             */
+            comment: string;
+        };
+        /** CommentIn */
+        CommentIn: {
+            /** Comment */
+            comment: string;
+        };
         /** CountOut */
         CountOut: {
             /** Count */
@@ -1015,10 +1467,25 @@ export interface components {
             unread_notifications: number;
             users: components["schemas"]["UserSummary"] | null;
         };
+        /** DecisionIn */
+        DecisionIn: {
+            /**
+             * Approve
+             * @description False refuses the exception
+             */
+            approve: boolean;
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+        };
         /** DetailsIn */
         DetailsIn: {
             /** Application Name */
             application_name?: string | null;
+            /** Business Justification */
+            business_justification?: string | null;
             /** Expires On */
             expires_on?: string | null;
             /** Owner */
@@ -1051,6 +1518,15 @@ export interface components {
              */
             version: string;
         };
+        /** EnvironmentPlace */
+        EnvironmentPlace: {
+            /** Environment */
+            environment: string | null;
+            /** Severity */
+            severity: {
+                [key: string]: number;
+            };
+        };
         /** EventOut */
         EventOut: {
             /** Actor */
@@ -1074,6 +1550,146 @@ export interface components {
              * @enum {string}
              */
             kind: "added" | "changed" | "removed" | "returned" | "details";
+        };
+        /** EvidenceOut */
+        EvidenceOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** ExceptionIn */
+        ExceptionIn: {
+            /** Reason */
+            reason: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** ExceptionOut */
+        ExceptionOut: {
+            /** Approved By */
+            approved_by: string | null;
+            /** Reason */
+            reason: string;
+            /** Requested By */
+            requested_by: string | null;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** FindingCount */
+        FindingCount: {
+            /** Count */
+            count: number;
+        };
+        /** FindingEventOut */
+        FindingEventOut: {
+            /** Actor */
+            actor: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Comment */
+            comment: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+        };
+        /** FindingOut */
+        FindingOut: {
+            assignee: components["schemas"]["PersonOut"] | null;
+            /** Category */
+            category: string;
+            /** Check */
+            check: string;
+            /** Code */
+            code: string;
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Detected */
+            detected: boolean;
+            /** Device Group */
+            device_group: string;
+            /** Due On */
+            due_on: string | null;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            exception: components["schemas"]["ExceptionOut"] | null;
+            /** Firewall Count */
+            firewall_count: number;
+            /** Firewalls */
+            firewalls: components["schemas"]["FirewallRef"][];
+            /**
+             * First Detected At
+             * Format: date-time
+             */
+            first_detected_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Detected At
+             * Format: date-time
+             */
+            last_detected_at: string;
+            /** Occurrences */
+            occurrences: number;
+            /** Reason */
+            reason: string;
+            /** Remediation */
+            remediation: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Rule Id
+             * Format: uuid
+             */
+            rule_id: string;
+            /**
+             * Rule Kind
+             * @enum {string}
+             */
+            rule_kind: "security" | "nat";
+            /** Rule Name */
+            rule_name: string;
+            /** Rule Removed */
+            rule_removed: boolean;
+            /** Rule Uuid */
+            rule_uuid: string | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "under_review" | "remediation_requested" | "exception_requested" | "accepted" | "fixed" | "closed";
+            /** Ticket */
+            ticket: string | null;
+            /** Title */
+            title: string;
         };
         /** FirewallCreate */
         FirewallCreate: {
@@ -1247,6 +1863,22 @@ export interface components {
             verification: ("verified" | "unverified") | null;
             /** Version */
             version: string;
+        };
+        /** FirewallPlace */
+        FirewallPlace: {
+            /** Environment */
+            environment: string | null;
+            /** Hostname */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Severity */
+            severity: {
+                [key: string]: number;
+            };
         };
         /** FirewallRef */
         FirewallRef: {
@@ -1639,6 +2271,20 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** Page[FindingEventOut] */
+        Page_FindingEventOut_: {
+            /** Items */
+            items: components["schemas"]["FindingEventOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[FindingOut] */
+        Page_FindingOut_: {
+            /** Items */
+            items: components["schemas"]["FindingOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** Page[FirewallOut] */
         Page_FirewallOut_: {
             /** Items */
@@ -1681,6 +2327,13 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** Page[UsageRow] */
+        Page_UsageRow_: {
+            /** Items */
+            items: components["schemas"]["UsageRow"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** Page[UserOut] */
         Page_UserOut_: {
             /** Items */
@@ -1706,6 +2359,16 @@ export interface components {
             code: string;
             /** Description */
             description: string;
+        };
+        /** PersonOut */
+        PersonOut: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** Ready */
         Ready: {
@@ -1782,6 +2445,8 @@ export interface components {
             application_name: string | null;
             /** Applications */
             applications: string[];
+            /** Business Justification */
+            business_justification: string | null;
             /**
              * Data Origin
              * @enum {string}
@@ -1901,6 +2566,8 @@ export interface components {
             application_name: string | null;
             /** Applications */
             applications: string[];
+            /** Business Justification */
+            business_justification: string | null;
             /**
              * Data Origin
              * @enum {string}
@@ -2011,6 +2678,31 @@ export interface components {
             unresolved_addresses: number;
             /** Unresolved Services */
             unresolved_services: number;
+        };
+        /** RuleUsage */
+        RuleUsage: {
+            /**
+             * Assessed At
+             * Format: date-time
+             */
+            assessed_at: string;
+            /** Complete */
+            complete: boolean;
+            /** Counting Since */
+            counting_since: string | null;
+            /** Idle Since */
+            idle_since: string | null;
+            /** Last Hit At */
+            last_hit_at: string | null;
+            /** Logs Traffic */
+            logs_traffic: boolean;
+            /** Missing */
+            missing: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "used" | "previously_used" | "never_used" | "no_counter";
         };
         /** SampleOut */
         SampleOut: {
@@ -2140,6 +2832,23 @@ export interface components {
              */
             taken_at: string;
         };
+        /** StatusIn */
+        StatusIn: {
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "under_review" | "remediation_requested";
+            /** Ticket */
+            ticket?: string | null;
+        };
         /** SummaryOut */
         SummaryOut: {
             /** Connected */
@@ -2203,6 +2912,22 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** TrendPoint */
+        TrendPoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Rules */
+            rules: number;
+            /** Severity */
+            severity: {
+                [key: string]: number;
+            };
+            /** Unused 90 Days */
+            unused_90_days: number;
+        };
         /** TypeOut */
         TypeOut: {
             /**
@@ -2223,6 +2948,90 @@ export interface components {
         UnreadCount: {
             /** Unread */
             unread: number;
+        };
+        /** UsageDayOut */
+        UsageDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Hits */
+            hits: number;
+            /** Rules */
+            rules: number;
+        };
+        /** UsageOut */
+        UsageOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Gained */
+            gained: number;
+        };
+        /** UsageRow */
+        UsageRow: {
+            /** Action */
+            action: string | null;
+            /** Application Name */
+            application_name: string | null;
+            /**
+             * Assessed At
+             * Format: date-time
+             */
+            assessed_at: string;
+            /** Complete */
+            complete: boolean;
+            /** Counting Since */
+            counting_since: string | null;
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Device Group */
+            device_group: string;
+            /** Firewall Count */
+            firewall_count: number;
+            /** Firewalls */
+            firewalls: components["schemas"]["FirewallRef"][];
+            /** Hit Count */
+            hit_count: number | null;
+            /** Idle Since */
+            idle_since: string | null;
+            /** Last Hit At */
+            last_hit_at: string | null;
+            /** Logs Traffic */
+            logs_traffic: boolean;
+            /** Missing */
+            missing: string[];
+            /** Owner */
+            owner: string | null;
+            /**
+             * Rule Id
+             * Format: uuid
+             */
+            rule_id: string;
+            /** Rule Name */
+            rule_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "used" | "previously_used" | "never_used" | "no_counter";
+        };
+        /** UsageSummary */
+        UsageSummary: {
+            /** Days */
+            days: components["schemas"]["UsageDayOut"][];
+            /** States */
+            states: {
+                [key: string]: number;
+            };
+            /** Windows */
+            windows: components["schemas"]["WindowOut"][];
         };
         /** UserDetail */
         UserDetail: {
@@ -2294,6 +3103,17 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** WindowOut */
+        WindowOut: {
+            /** Days */
+            days: number;
+            /** Unknown */
+            unknown: number;
+            /** Unused */
+            unused: number;
+            /** Used */
+            used: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -2319,6 +3139,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Announcement"];
+                };
+            };
+        };
+    };
+    "assessment-list_checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckOut"][];
+                };
+            };
+        };
+    };
+    "assessment-edit_check": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    "assessment-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentSummary"];
+                };
+            };
+        };
+    };
+    "assessment-trend": {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrendPoint"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2494,6 +3442,429 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+        };
+    };
+    "assessment-list_findings": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                severity?: ("critical" | "high" | "medium" | "low" | "info") | null;
+                status?: ("open" | "under_review" | "remediation_requested" | "exception_requested" | "accepted" | "fixed" | "closed") | "active" | null;
+                check?: string | null;
+                category?: string | null;
+                rule?: string | null;
+                firewall?: string | null;
+                environment?: string | null;
+                assignee?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FindingOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-list_assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"][];
+                };
+            };
+        };
+    };
+    "assessment-count": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                severity?: ("critical" | "high" | "medium" | "low" | "info") | null;
+                status?: ("open" | "under_review" | "remediation_requested" | "exception_requested" | "accepted" | "fixed" | "closed") | "active" | null;
+                check?: string | null;
+                category?: string | null;
+                rule?: string | null;
+                firewall?: string | null;
+                environment?: string | null;
+                assignee?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingCount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-export": {
+        parameters: {
+            query?: {
+                format?: "xlsx" | "csv";
+                q?: string | null;
+                severity?: ("critical" | "high" | "medium" | "low" | "info") | null;
+                status?: ("open" | "under_review" | "remediation_requested" | "exception_requested" | "accepted" | "fixed" | "closed") | "active" | null;
+                check?: string | null;
+                category?: string | null;
+                rule?: string | null;
+                firewall?: string | null;
+                environment?: string | null;
+                assignee?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-get_finding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-assign": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-close": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-request_exception": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExceptionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-decide_exception": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-history": {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FindingEventOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-set_status": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2755,6 +4126,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_EventOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "policies-usage": {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"][];
                 };
             };
             /** @description Validation Error */
@@ -3667,6 +5071,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleMatrix"];
+                };
+            };
+        };
+    };
+    "assessment-list_usage": {
+        parameters: {
+            query?: {
+                /** @description 30, 60, 90 or 180 */
+                days?: number;
+                result?: ("used" | "unused" | "unknown") | null;
+                state?: ("used" | "previously_used" | "never_used" | "no_counter") | null;
+                q?: string | null;
+                firewall?: string | null;
+                environment?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UsageRow_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-usage_summary": {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "assessment-rule_usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleUsage"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

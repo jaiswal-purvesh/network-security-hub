@@ -1,5 +1,5 @@
 from collections.abc import Iterator
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.core.concurrency import expected_version
+from app.core.db import utcnow
 from app.core.export import FileFormat, check_size, download
 from app.core.pagination import Page, PageParams, page_params
 from app.modules.firewalls.infrastructure import Firewall
@@ -70,6 +71,7 @@ class RuleOut(BaseModel):
     owner: str | None
     application_name: str | None
     expires_on: date | None
+    business_justification: str | None
     revision: int
     data_origin: Origin
     last_seen_at: datetime
@@ -141,6 +143,7 @@ class DetailsIn(BaseModel):
     owner: Short | None = None
     application_name: Short | None = None
     expires_on: date | None = None
+    business_justification: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
 
 
 class RuleSummary(BaseModel):
@@ -237,7 +240,7 @@ _COLUMNS = (
     "Source Zone", "Source Address", "Source Negated", "Destination Zone", "Destination Address",
     "Destination Negated", "Application", "Service", "Action", "Translated Source", "Translated Destination",
     "Translated Port", "Security Profile", "Enabled Status", "Hit Count", "Last Hit", "Rule Description", "Tags",
-    "Rule Owner", "Application Name", "Expiry Date", "Data", "System",
+    "Rule Owner", "Application Name", "Expiry Date", "Business Justification", "Data", "System",
 )  # fmt: skip
 
 
@@ -251,7 +254,7 @@ def _export_rows(rules: list[PolicyRule], where: Where) -> Iterator[list[Any]]:
             many(r.applications), many(r.services), r.action, many(r.translated_sources),
             many(r.translated_destinations), r.translated_port, r.security_profile,
             "Enabled" if r.enabled else "Disabled", r.hit_count, r.last_hit_at, r.description, many(r.tags), r.owner,
-            r.application_name, r.expires_on, r.data_origin, r.integration.name,
+            r.application_name, r.expires_on, r.business_justification, r.data_origin, r.integration.name,
         ]  # fmt: skip
 
 
@@ -311,6 +314,18 @@ def history(rule_id: UUID, db: Db, _: CanView, params: Params) -> Page[EventOut]
     return Page(items=[EventOut.model_validate(e) for e in rows], next_cursor=cursor)
 
 
+class UsageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    day: date
+    gained: int
+
+
+@router.get("/firewall-rules/{rule_id}/usage", summary="Hits gained per day. Days without a hit are left out")
+def usage(rule_id: UUID, db: Db, _: CanView, days: Annotated[int, Query(ge=7, le=365)] = 90) -> list[UsageOut]:
+    found = policies.usage_by_day(db, rule_id, utcnow().date() - timedelta(days=days - 1))
+    return [UsageOut.model_validate(u) for u in found]
+
+
 @router.put("/firewall-rules/{rule_id}/details", summary="Set owner, application and expiry date (needs If-Match)")
 def edit_details(
     rule_id: UUID,
@@ -323,6 +338,7 @@ def edit_details(
     rule = policies.edit_details(
         db, principal, rule_id, version, owner=body.owner or None,
         application_name=body.application_name or None, expires_on=body.expires_on,
+        business_justification=body.business_justification or None,
     )  # fmt: skip
     response.headers["ETag"] = f'"{rule.revision}"'
     return _detail(db, rule)
