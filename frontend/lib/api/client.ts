@@ -44,6 +44,16 @@ export type Person = Schemas["PersonOut"];
 export type Access = Schemas["AccessOut"];
 export type AccessRule = Schemas["AccessRuleOut"];
 export type EmergencyAccounts = Schemas["EmergencyOut"];
+export type Change = Schemas["ChangeOut"];
+export type ChangePerson = Schemas["ChangePerson"];
+export type ChangeRow = Schemas["ChangeRow"];
+export type ChangeStage = Schemas["StageOut"];
+export type ChangeDeployment = Schemas["DeploymentOut"];
+export type ChangeEvent = Schemas["ChangeEventOut"];
+export type ChangeCheck = Schemas["CheckResult"];
+export type ChangeValidation = Schemas["ValidationOut"];
+export type ChangeStageSetting = Schemas["StageSettingOut"];
+export type BusinessApplication = Schemas["ApplicationOut"];
 export type Page<T> = { items: T[]; next_cursor: string | null };
 
 export class ApiError extends Error {

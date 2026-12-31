@@ -19,8 +19,11 @@ PERMISSIONS: dict[str, str] = {
     "exception:approve": "Approve a risk exception",
     "change:view": "View change requests",
     "change:create": "Create and plan a change",
+    "change:decide": "Decide on a change as the owner of its application",
     "change:approve": "Approve or reject a change",
-    "change:implement": "Record or start the implementation of a change",
+    "change:implement": "Prepare the deployment or the rollback of an approved change",
+    "change:release": "Release a prepared deployment to the firewalls",
+    "change:configure": "Set up application owners and approval stages",
     "integration:view": "View integrations and their status",
     "integration:manage": "Add, edit and remove integrations",
     "integration:sync": "Start a synchronisation",
@@ -35,7 +38,18 @@ PERMISSIONS: dict[str, str] = {
 
 # Any change with one of these needs a multi-factor check from the last few minutes.
 FRESH_MFA = frozenset(
-    {"user:manage", "integration:manage", "exception:approve", "assessment:manage", "settings:manage"}
+    {
+        "user:manage",
+        "integration:manage",
+        "exception:approve",
+        "assessment:manage",
+        "settings:manage",
+        "change:decide",
+        "change:approve",
+        "change:implement",
+        "change:release",
+        "change:configure",
+    }
 )
 EMERGENCY_TENANT = "emergency"
 
@@ -71,13 +85,14 @@ ROLES: tuple[RoleDefinition, ...] = (
                 "audit:view",
                 "settings:view",
                 "settings:manage",
+                "change:configure",
             }
         ),
     ),
     RoleDefinition(
         "firewall_engineer",
         "Firewall Engineer",
-        "Plans and implements changes. Cannot approve them.",
+        "Requests, prepares and releases changes. Cannot approve them.",
         frozenset(
             _READ
             | {
@@ -89,6 +104,8 @@ ROLES: tuple[RoleDefinition, ...] = (
                 "exception:create",
                 "change:create",
                 "change:implement",
+                "change:release",
+                "change:decide",
                 "integration:view",
                 "integration:sync",
                 "job:view",
@@ -99,13 +116,23 @@ ROLES: tuple[RoleDefinition, ...] = (
         "change_approver",
         "Change Approver",
         "Approves changes and risk exceptions. Cannot create them.",
-        frozenset(_READ | {"data:export", "exception:approve", "change:approve"}),
+        frozenset(_READ | {"data:export", "exception:approve", "change:approve", "change:decide", "change:release"}),
     ),
     RoleDefinition(
         "security_analyst",
         "Security Analyst",
         "Reviews findings, requests exceptions and changes.",
-        frozenset(_READ | {"data:export", "exception:create", "change:create", "finding:manage", "assessment:manage"}),
+        frozenset(
+            _READ
+            | {
+                "data:export",
+                "exception:create",
+                "change:create",
+                "finding:manage",
+                "assessment:manage",
+                "change:decide",
+            }
+        ),
     ),
     RoleDefinition(
         "auditor",
@@ -113,7 +140,12 @@ ROLES: tuple[RoleDefinition, ...] = (
         "Reads everything, including the audit log. Changes nothing.",
         frozenset(_READ | {"data:export", "integration:view", "job:view", "user:view", "audit:view"}),
     ),
-    RoleDefinition("viewer", "Viewer", "Reads inventory, findings and changes.", frozenset(_READ)),
+    RoleDefinition(
+        "viewer",
+        "Viewer",
+        "Reads inventory, findings and changes. Decides for applications they own.",
+        frozenset(_READ | {"change:decide"}),
+    ),
 )
 ROLE_CODES = frozenset(r.code for r in ROLES)
 
@@ -121,6 +153,8 @@ ROLE_CODES = frozenset(r.code for r in ROLES)
 SEPARATED_DUTIES = (
     ("change:create", "change:approve"),
     ("change:implement", "change:approve"),
+    ("change:configure", "change:approve"),
+    ("change:configure", "change:release"),
     ("exception:create", "exception:approve"),
     ("user:manage", "change:approve"),
 )

@@ -79,6 +79,27 @@ services:
       NSH_VAULT_TENANT_ID: ${NSH_VAULT_TENANT_ID:-}
       NSH_VAULT_CLIENT_ID: ${NSH_VAULT_CLIENT_ID:-}
       NSH_VAULT_CLIENT_SECRET: ${NSH_VAULT_CLIENT_SECRET:-}
+      # Only so that a preview can say whether changes to real systems are switched on.
+      NSH_CHANGES_LIVE_WRITES: ${NSH_CHANGES_LIVE_WRITES:-false}
+    networks: [data, connectors]
+    depends_on:
+      api: { condition: service_healthy }
+      panos-sim: { condition: service_healthy }
+
+  # Carries out approved changes, and nothing else. The only process that may read the credentials for changes.
+  # Run exactly one.
+  executor:
+    <<: *backend
+    command: ["celery", "-A", "app.executor", "worker", "-Q", "executor", "--concurrency", "1", "--loglevel", "INFO"]
+    environment:
+      <<: *backend-env
+      NSH_EXECUTOR: "true"
+      # Leave this off until docs/change-management.md, "First change on a real Panorama", is done.
+      NSH_CHANGES_LIVE_WRITES: ${NSH_CHANGES_LIVE_WRITES:-false}
+      # Its own Key Vault identity. The worker's identity must not be able to read this vault, nor the other way round.
+      NSH_VAULT_TENANT_ID: ${NSH_EXECUTOR_VAULT_TENANT_ID:-}
+      NSH_VAULT_CLIENT_ID: ${NSH_EXECUTOR_VAULT_CLIENT_ID:-}
+      NSH_VAULT_CLIENT_SECRET: ${NSH_EXECUTOR_VAULT_CLIENT_SECRET:-}
     networks: [data, connectors]
     depends_on:
       api: { condition: service_healthy }

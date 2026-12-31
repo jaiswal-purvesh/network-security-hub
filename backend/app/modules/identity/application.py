@@ -204,9 +204,9 @@ def purge_old_sessions(db: Session) -> int:
     return db.execute(delete(UserSession).where(UserSession.expires_at < cutoff)).rowcount  # type: ignore[attr-defined]
 
 
-def record(db: Session, principal: Principal, action: str, **kwargs: Any) -> None:
-    """Audit shorthand for an action by the signed-in user."""
-    audit.record(
+def record(db: Session, principal: Principal, action: str, **kwargs: Any) -> int:
+    """Audit shorthand for an action by the signed-in user. Returns the number of the entry."""
+    entry = audit.record(
         db,
         action=action,
         actor_id=principal.user_id,
@@ -214,6 +214,7 @@ def record(db: Session, principal: Principal, action: str, **kwargs: Any) -> Non
         ip_address=principal.ip_address,
         **kwargs,
     )
+    return entry.seq
 
 
 # -- users and roles

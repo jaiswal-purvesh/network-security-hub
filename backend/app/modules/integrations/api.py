@@ -29,11 +29,18 @@ class CredentialIn(BaseModel):
     expires_at: AwareDatetime | None = None
 
 
+class WriteCredentialIn(CredentialIn):
+    """The account the executor uses for approved changes. Panorama only."""
+
+    account_name: Annotated[str, Field(pattern=r"^[A-Za-z0-9_.@-]{1,63}$")]
+
+
 class CredentialOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     purpose: Literal["read", "write"]
     vault_name: str
     secret_name: str
+    account_name: str | None
     expires_at: datetime | None
 
 
@@ -43,6 +50,7 @@ class IntegrationIn(BaseModel):
     base_url: Annotated[str, Field(max_length=300)] | None = None
     description: Annotated[str, Field(max_length=500)] = ""
     credential: CredentialIn | None = None
+    write_credential: WriteCredentialIn | None = None
     ca_certificate: Annotated[str, Field(max_length=20_000)] | None = None
     # 0 means only by hand.
     sync_interval_minutes: Literal[0, 15, 30, 60, 120, 240, 480, 720, 1440] = 60
@@ -50,6 +58,10 @@ class IntegrationIn(BaseModel):
     def credential_input(self) -> integrations.CredentialInput | None:
         c = self.credential
         return integrations.CredentialInput(c.vault_name, c.secret_name, c.expires_at) if c else None
+
+    def write_input(self) -> integrations.CredentialInput | None:
+        c = self.write_credential
+        return integrations.CredentialInput(c.vault_name, c.secret_name, c.expires_at, c.account_name) if c else None
 
 
 class IntegrationCreate(IntegrationIn):
@@ -124,7 +136,8 @@ def list_all(db: Db, _: CanView) -> list[IntegrationOut]:
 def create(body: IntegrationCreate, db: Db, principal: CanManage, response: Response) -> IntegrationOut:
     row = integrations.create(
         db, principal, name=body.name, type_=body.type, base_url=body.base_url,
-        description=body.description, credential=body.credential_input(), ca_certificate=body.ca_certificate,
+        description=body.description, credential=body.credential_input(),
+        write_credential=body.write_input(), ca_certificate=body.ca_certificate,
         sync_interval_minutes=body.sync_interval_minutes,
     )  # fmt: skip
     response.headers["ETag"] = f'"{row.version}"'
@@ -150,6 +163,7 @@ def edit(
     row = integrations.edit(
         db, principal, integration_id, version, name=body.name, base_url=body.base_url,
         description=body.description, enabled=body.enabled, credential=body.credential_input(),
+        write_credential=body.write_input(),
         ca_certificate=body.ca_certificate,
         sync_interval_minutes=body.sync_interval_minutes,
     )  # fmt: skip

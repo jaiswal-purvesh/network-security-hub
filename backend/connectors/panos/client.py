@@ -2,6 +2,7 @@
 
 It sends two kinds of request: operational `show` commands, and `type=config&action=show`, which reads the
 active configuration. There is no code path for anything else, whatever rights the API key has.
+`WritingClient` adds one, and only the executor makes such a client.
 """
 
 import ssl
@@ -68,6 +69,9 @@ class PanosClient:
         result = self._config(f"{xpath}/entry/@name")
         return [name for e in (result if result is not None else ()) if (name := e.get("name"))]
 
+    def change(self, data: dict[str, str]) -> Element:
+        raise ConnectorError("This connection can only read.")
+
     def _with_retries(self, data: dict[str, str]) -> Element:
         for attempt in (1, 2, 3):
             try:
@@ -79,6 +83,10 @@ class PanosClient:
         raise AssertionError("unreachable")
 
     def _send(self, data: dict[str, str]) -> Element:
+        return self._result(self._exchange(data))
+
+    def _exchange(self, data: dict[str, str]) -> Element:
+        """One request, one answer, no second attempt."""
         try:
             with self._http.stream("POST", self._url, data=data, headers=self._headers) as response:
                 body = bytearray()
@@ -118,9 +126,20 @@ class PanosClient:
             if "no such node" in text.lower():
                 raise NotThere("This part of the configuration does not exist.")
             raise UnexpectedAnswer(f"The system refused the command: {text[:200] or 'no reason given'}")
+        return root
+
+    @staticmethod
+    def _result(root: Element) -> Element:
         result = root.find("result")
         if root.get("code") == "7":
             raise NotThere("This part of the configuration does not exist.")
         if result is None:
             raise UnexpectedAnswer("The answer holds no result.")
         return result
+
+
+class WritingClient(PanosClient):
+    """For connectors/panos/writer.py, which decides what may be sent."""
+
+    def change(self, data: dict[str, str]) -> Element:
+        return self._exchange(data)

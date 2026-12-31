@@ -157,7 +157,7 @@ class RuleHits:
 
 
 class FirewallConnector(Protocol):
-    """Reading only. Writing is a separate contract that exists from Phase 7."""
+    """Reading only. Writing is a separate contract, below."""
 
     def check(self) -> SystemInfo: ...
     def inventory(self) -> Inventory: ...
@@ -165,3 +165,48 @@ class FirewallConnector(Protocol):
     def policy(self, scopes: Sequence[NormalizedScope]) -> Policy: ...
     def rule_hits(self, firewall_external_id: str, vsys: str) -> list[RuleHits]: ...
     def close(self) -> None: ...
+
+
+@dataclass(frozen=True)
+class Operation:
+    """One step of a change. `text` says the same for people."""
+
+    action: Literal["set", "edit", "delete", "move"]
+    xpath: str
+    text: str
+    element: str = ""
+    where: str = ""  # move: top, bottom, before, after
+    dst: str = ""
+
+
+@dataclass(frozen=True)
+class DeviceResult:
+    serial: str
+    succeeded: bool
+    message: str = ""
+
+
+@dataclass(frozen=True)
+class JobState:
+    job_id: str
+    finished: bool
+    succeeded: bool
+    progress: str = ""
+    messages: tuple[str, ...] = ()
+    devices: tuple[DeviceResult, ...] = ()
+
+
+class PolicyWriter(Protocol):
+    """Only the executor gets one."""
+
+    def check(self) -> SystemInfo: ...
+    def pending_changes(self) -> list[str]: ...
+    def lock(self, comment: str) -> None: ...
+    def unlock(self) -> None: ...
+    def apply(self, op: Operation) -> None: ...
+    def candidate(self, xpath: str) -> Any: ...
+    def revert(self, device_group: str) -> None: ...
+    def validate(self) -> str: ...
+    def commit(self, description: str) -> str: ...
+    def push(self, device_group: str, description: str) -> str: ...
+    def job(self, job_id: str) -> JobState: ...

@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.core.db import get_sessionmaker
 from app.core.errors import AppError
 from app.modules.audit import application as audit
+from app.modules.changes.application import seed as seed_changes
 from app.modules.identity import emergency
 from app.modules.identity.application import seed_roles
 from app.modules.integrations.application import seed_simulated
@@ -27,6 +28,7 @@ def seed() -> int:
     with Session(create_engine(url.get_secret_value())) as db:
         seed_roles(db)
         seed_settings(db)
+        seed_changes(db)
         if settings.simulator_url:
             seed_simulated(db, settings.simulator_url)
         db.commit()

@@ -11,7 +11,7 @@ import { flatten, visibleNavigation } from "@/lib/navigation";
 import { useSession } from "@/lib/session";
 import { useDebounced } from "@/lib/use-debounced";
 
-const KIND = { page: "Page", firewall: "Firewall", rule: "Rule", user: "User", role: "Role", integration: "Integration" } as const;
+const KIND = { page: "Page", firewall: "Firewall", rule: "Rule", change: "Change request", user: "User", role: "Role", integration: "Integration" } as const;
 type Hit = { kind: keyof typeof KIND; title: string; subtitle: string; link: string };
 
 export function GlobalSearch() {

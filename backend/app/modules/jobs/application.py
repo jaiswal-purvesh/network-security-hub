@@ -16,6 +16,7 @@ from app.core.pagination import PageParams, paginate
 from app.core.vault import VaultError
 from app.modules.assessment import application as assessment
 from app.modules.audit import application as audit
+from app.modules.changes import application as changes
 from app.modules.firewalls import application as firewalls
 from app.modules.identity import application as identity
 from app.modules.identity.domain import Principal
@@ -219,6 +220,7 @@ def _synchronise(db: Session, integration_id: uuid.UUID) -> dict[str, Any]:
         reason = f"The firewalls were updated, but the rules could not be read. {exc}"
         integrations.set_outcome(db, integration_id, error=reason)
         return found | {"_failed": True, "reason": reason, "_temporary": exc.temporary}
+    changes.link_rules(db, integration_id)
     detail = integrations.get(db, integration_id).status_detail or ""
     integrations.set_outcome(db, integration_id, error=None, detail=detail, synced=True)
     return found

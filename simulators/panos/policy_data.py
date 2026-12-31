@@ -37,16 +37,26 @@ ADDRESSES = {
         "NET-PARTNER": "198.51.100.0/28",
     },
     "Branches": {"NET-BRANCHES": "10.31.0.0/16", "NET-BR-HYD": "10.33.0.0/16"},
-    "Cloud-Azure": {"NET-AZ-SPOKE-APP": "10.81.0.0/20", "NET-AZ-SPOKE-DATA": "10.82.0.0/20"},
+    "Cloud-Azure": {
+        "NET-AZ-SPOKE-APP": "10.81.0.0/20",
+        "NET-AZ-SPOKE-DATA": "10.82.0.0/20",
+    },
     "Cloud-AWS": {"NET-AWS-APP": "10.91.0.0/20"},
 }
 ADDRESS_GROUPS = {
     "shared": {"G-DNS": ["H-DNS-01", "H-DNS-02"], "G-INFRA": ["G-DNS", "H-NTP-01"]},
-    "DC-Mumbai": {"G-PAY-ALL": ["NET-PAY-APP", "NET-PAY-DB", "R-BATCH-HOSTS"], "DG-QUARANTINE": "'quarantine'"},
+    "DC-Mumbai": {
+        "G-PAY-ALL": ["NET-PAY-APP", "NET-PAY-DB", "R-BATCH-HOSTS"],
+        "DG-QUARANTINE": "'quarantine'",
+    },
     "DMZ": {"G-WEB": ["H-WEB-01", "H-WEB-02"]},
 }
 SERVICES = {
-    "shared": {"TCP-8443": "tcp/8443", "UDP-NTP": "udp/123", "TCP-SYSLOG": "tcp/1514,6514"},
+    "shared": {
+        "TCP-8443": "tcp/8443",
+        "UDP-NTP": "udp/123",
+        "TCP-SYSLOG": "tcp/1514,6514",
+    },
     "DC-Mumbai": {"TCP-ORACLE": "tcp/1521-1526", "TCP-MSSQL": "tcp/1433"},
     "DC-Pune": {"TCP-ORACLE": "tcp/1521"},
     "DMZ": {"TCP-SMTP": "tcp/25,587", "TCP-FTP": "tcp/21"},
@@ -55,7 +65,16 @@ SERVICE_GROUPS = {"shared": {"G-WEB-PORTS": ["service-http", "service-https", "T
 
 
 def rule(name, zones, src, dst, app, svc, action="allow", **more):
-    return {"name": name, "zones": zones, "src": src, "dst": dst, "app": app, "svc": svc, "action": action, **more}
+    return {
+        "name": name,
+        "zones": zones,
+        "src": src,
+        "dst": dst,
+        "app": app,
+        "svc": svc,
+        "action": action,
+        **more,
+    }
 
 
 # (scope, rulebase, kind) -> rules. "hits" is the number on each firewall; None means never.
@@ -156,13 +175,19 @@ STANDALONE_RULES = {
 EXTRA_SERVICES = {"tcp-22": "tcp/22", "tcp-1433": "tcp/1433", "tcp-502": "tcp/502"}
 TEMPLATES = ["TPL-BASE", "TPL-DC-NETWORK", "TPL-BRANCH-NETWORK", "TPL-CLOUD-NETWORK"]
 STACKS = {
-    "STK-DC-MUMBAI": (["TPL-DC-NETWORK", "TPL-BASE"], ["0079SIM00001", "0079SIM00002", "0079SIM00005", "0079SIM00006"]),
+    "STK-DC-MUMBAI": (
+        ["TPL-DC-NETWORK", "TPL-BASE"],
+        ["0079SIM00001", "0079SIM00002", "0079SIM00005", "0079SIM00006"],
+    ),
     "STK-DC-PUNE": (["TPL-DC-NETWORK", "TPL-BASE"], ["0079SIM00003", "0079SIM00004"]),
     "STK-BRANCH": (
         ["TPL-BRANCH-NETWORK", "TPL-BASE"],
         ["0079SIM00007", "0079SIM00008", "0079SIM00009", "0079SIM00010"],
     ),
-    "STK-CLOUD": (["TPL-CLOUD-NETWORK", "TPL-BASE"], ["0079SIM00011", "0079SIM00012", "0079SIM00013"]),
+    "STK-CLOUD": (
+        ["TPL-CLOUD-NETWORK", "TPL-BASE"],
+        ["0079SIM00011", "0079SIM00012", "0079SIM00013"],
+    ),
 }
 # Set through POST /_policy, so a test or a demonstration can change the policy on the simulated Panorama.
 CHANGED: dict[str, dict] = {}
@@ -212,7 +237,10 @@ def rule_xml(r: dict, nat: bool) -> str:
     if r.get("disabled"):
         body += _tag("disabled", "yes")
     if targets := r.get("target"):
-        body += _tag("target", _tag("devices", "".join(f'<entry name="{t}"/>' for t in targets)) + _tag("negate", "no"))
+        body += _tag(
+            "target",
+            _tag("devices", "".join(f'<entry name="{t}"/>' for t in targets)) + _tag("negate", "no"),
+        )
     identity = uuid.uuid5(uuid.NAMESPACE_DNS, f"{r['name']}.{nat}.simulator.invalid")
     return f'<entry name={quoteattr(r["name"])} uuid="{identity}">{body}</entry>'
 
@@ -222,12 +250,18 @@ def rulebase_xml(scope: str, base: str) -> str:
     for kind in ("security", "nat"):
         found = STANDALONE_RULES[kind] if scope == "standalone" else RULES.get((scope, base, kind), [])
         if found:
-            body += _tag(kind, _tag("rules", "".join(rule_xml(r, kind == "nat") for r in current(found))))
+            body += _tag(
+                kind,
+                _tag("rules", "".join(rule_xml(r, kind == "nat") for r in current(found))),
+            )
     return _tag(base, body) if body else ""
 
 
 def _entries(tag: str, items: dict, render) -> str:
-    return _tag(tag, "".join(f"<entry name={quoteattr(n)}>{render(v)}</entry>" for n, v in items.items()))
+    return _tag(
+        tag,
+        "".join(f"<entry name={quoteattr(n)}>{render(v)}</entry>" for n, v in items.items()),
+    )
 
 
 def _address(value: str) -> str:
@@ -266,7 +300,15 @@ def section(scope: str, part: str) -> str:
     return ""
 
 
-PARTS = ("address", "address-group", "service", "service-group", "pre-rulebase", "post-rulebase", "rulebase")
+PARTS = (
+    "address",
+    "address-group",
+    "service",
+    "service-group",
+    "pre-rulebase",
+    "post-rulebase",
+    "rulebase",
+)
 
 
 def stacks_xml() -> str:
@@ -280,7 +322,7 @@ def stacks_xml() -> str:
     )
 
 
-def hits_xml(serial: str, chain: list[str], vsys: str, kind: str, now: float) -> str:
+def hits_xml(serial: str, chain: list[str], vsys: str, kind: str, now: float, store=None) -> str:
     """Counters of one firewall: the rules of its device group and everything above it."""
     if chain == ["standalone"]:
         rules = current(STANDALONE_RULES[kind])
@@ -291,6 +333,15 @@ def hits_xml(serial: str, chain: list[str], vsys: str, kind: str, now: float) ->
             for scope in chain
             for r in current(RULES.get((scope, base, kind), []))
         ]
+        if store is not None:  # the rules as they are now, with the numbers of those that were there before
+            known = {r["name"]: r for r in rules}
+            rules = []
+            for base in ("pre-rulebase", "post-rulebase"):
+                for scope in chain:
+                    names = store.rules(scope, base, kind) if scope in store.active else [
+                        r["name"] for r in current(RULES.get((scope, base, kind), []))
+                    ]  # fmt: skip
+                    rules += [known.get(n, {"name": n, "hits": None}) for n in names]
     body = ""
     for r in rules:
         if r.get("target") and serial not in r["target"]:

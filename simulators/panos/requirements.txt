@@ -2,3 +2,4 @@ fastapi==0.170.7
 joserfc==1.8.0
 uvicorn==0.58.0
 python-multipart==0.0.37
+defusedxml==0.7.1

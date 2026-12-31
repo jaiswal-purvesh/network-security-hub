@@ -44,6 +44,9 @@ class Integration(UuidPk, Timestamps, Base):
 
     __mapper_args__ = {"version_id_col": version}
 
+    def credential(self, purpose: str) -> "CredentialReference | None":
+        return next((c for c in self.credentials if c.purpose == purpose), None)
+
 
 class CredentialReference(UuidPk, Timestamps, Base):
     """Points at a secret in the vault. The secret itself is never stored here."""
@@ -58,6 +61,8 @@ class CredentialReference(UuidPk, Timestamps, Base):
     integration_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("integrations.id", ondelete="CASCADE"))
     purpose: Mapped[str] = mapped_column(String(10))
     vault_provider: Mapped[str] = mapped_column(String(30), default="azure_key_vault")
+    # The account on the system that a write credential belongs to. Its own work is told apart by this name.
+    account_name: Mapped[str | None] = mapped_column(String(63))
     vault_name: Mapped[str] = mapped_column(String(100))
     secret_name: Mapped[str] = mapped_column(String(127))
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

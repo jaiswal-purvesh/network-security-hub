@@ -9,6 +9,15 @@ from app.modules.assessment.infrastructure import (
     RuleUsageState,
 )
 from app.modules.audit.infrastructure import AuditLog
+from app.modules.changes.infrastructure import (
+    BusinessApplication,
+    ChangeDeployment,
+    ChangeEvent,
+    ChangeRequest,
+    ChangeStage,
+    ChangeStep,
+    StageSetting,
+)
 from app.modules.firewalls.infrastructure import Firewall, FirewallScope, HealthSample, Scope
 from app.modules.identity.infrastructure import (
     EmergencyAccount,
@@ -37,6 +46,12 @@ __all__ = [
     "AccessRuleScope",
     "AssessmentRun",
     "AuditLog",
+    "BusinessApplication",
+    "ChangeDeployment",
+    "ChangeEvent",
+    "ChangeRequest",
+    "ChangeStage",
+    "ChangeStep",
     "CheckSetting",
     "CredentialReference",
     "EmergencyAccount",
@@ -58,6 +73,7 @@ __all__ = [
     "RuleUsageDay",
     "RuleUsageState",
     "Scope",
+    "StageSetting",
     "SyncJob",
     "SystemSetting",
     "User",

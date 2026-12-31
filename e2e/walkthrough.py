@@ -16,7 +16,7 @@ import re
 import struct
 import subprocess
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -29,7 +29,7 @@ bad = []
 def watch(p):
     p.on("console", lambda m: bad.append(("console", p.url, m.text)) if m.type in ("error", "warning") else None)
     p.on("pageerror", lambda e: bad.append(("pageerror", p.url, str(e))))
-    p.on("response", lambda r: bad.append(("http", r.status, r.url)) if r.status >= 500 else None)
+    p.on("response", lambda r: bad.append(("http", r.status, r.url)) if r.status >= 500 or r.status == 404 else None)
 
 
 def login(p, user, path="/"):
@@ -88,6 +88,123 @@ def access_by_device_group(b, p):
     p.get_by_role("button", name="Switch the limit off").click()
     p.get_by_role("dialog").get_by_role("button", name="Switch the limit off").click()
     expect(p.get_by_text("Limit switched off")).to_be_visible()
+
+
+def change_management(b, admin, engineer):
+    """One new rule, from the form to the firewalls and back."""
+    people = {}
+
+    def person(user):
+        if user not in people:
+            q = b.new_context(viewport={"width": 1440, "height": 900}).new_page()
+            watch(q)
+            login(q, user)
+            people[user] = [q, False]
+        return people[user][0]
+
+    def act(user, page, button):
+        """Press a button in a dialog, with the identity check on the first time."""
+        page.get_by_role("dialog").get_by_role("button", name=button, exact=True).click()
+        if user in people and not people[user][1]:
+            confirm(page, user)
+            people[user][1] = True
+
+    owner = person("app-owner")
+    admin.goto(B + "/administration/change-approvals")
+    admin.get_by_role("button", name="Add application").click()
+    d = admin.get_by_role("dialog")
+    d.get_by_label("Application name").fill("Payroll")
+    d.get_by_label("Owner").select_option(label="Omkar Owner, app-owner@dev.example")
+    d.get_by_role("button", name="Save application").click()
+    expect(admin.get_by_role("button", name="Payroll")).to_be_visible()
+    for stage, group in (("2. Information Security", "security"), ("3. Network team", "network"), ("4. Change", "change")):
+        admin.get_by_role("button", name=stage).click()
+        admin.get_by_role("dialog").get_by_label("Entra group that decides").fill(f"dev-group-{group}-team")
+        admin.get_by_role("dialog").get_by_role("button", name="Save stage").click()
+        expect(admin.get_by_role("dialog")).to_have_count(0)
+    admin.wait_for_timeout(300)
+    admin.screenshot(path=f"{out}/chg-admin.png", full_page=True)
+
+    engineer.goto(B + "/changes")
+    expect(engineer.get_by_text("No change requests yet")).to_be_visible()
+    engineer.get_by_role("link", name="New change request").click()
+    f = engineer
+    f.get_by_label("Application name").select_option(label="Payroll")
+    f.get_by_label("Firewalls: device group").select_option(label="DC-Pune (Simulated Panorama)")
+    f.get_by_label("Source IP or CIDR").fill("10.10.40.0/24")
+    f.get_by_label("Destination IP or CIDR").fill("10.20.40.15/24")
+    f.get_by_label("Source zone").fill("pay-app")
+    f.get_by_label("Destination zone").fill("pay-db")
+    f.get_by_label("Port").fill("9443")
+    f.get_by_label("Application (App-ID)").fill("ssl")
+    f.get_by_label("Business justification").fill("Payroll sends its nightly file to the Pune server")
+    f.get_by_label("Implementation date").fill((datetime.now() - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M"))
+    f.get_by_label("Implementation plan").fill("Add one rule in the evening")
+    f.get_by_label("Rollback plan").fill("Remove the rule again")
+    f.get_by_role("button", name="Check the request").click()
+    expect(f.get_by_text("The request cannot be submitted like this")).to_be_visible()
+    expect(f.get_by_text("does not start at this address")).to_be_visible()
+    f.screenshot(path=f"{out}/chg-form.png", full_page=True)
+    f.get_by_label("Destination IP or CIDR").fill("10.20.40.15")
+    f.get_by_role("button", name="Check the request").click()
+    expect(f.get_by_text("The request can be submitted")).to_be_visible()
+    f.get_by_role("button", name="Submit for approval").click()
+    f.wait_for_url(re.compile(r"/changes/[0-9a-f-]{36}$"))
+    url = f.url
+    expect(f.get_by_role("button", name="Prepare the deployment")).to_have_count(0)
+    for user in ("app-owner", "security-approver", "network-approver", "change-manager"):
+        q = person(user)
+        q.goto(B + "/changes?view=decide")
+        q.get_by_role("link", name="FCR-000001").click()
+        q.get_by_role("button", name="Approve", exact=True).click()
+        if user == "change-manager":
+            q.get_by_label("ServiceNow change number").fill("CHG0040112")
+            q.screenshot(path=f"{out}/chg-approve.png")
+        act(user, q, "Approve")
+        expect(q.get_by_text(re.compile(f"{q.get_by_role('button', name='Your account').inner_text().splitlines()[-1]}, "))
+            .first).to_be_visible()  # fmt: skip
+    owner.goto(url)
+    owner.screenshot(path=f"{out}/chg-approved.png", full_page=True)
+    engineer.reload()
+    engineer.get_by_role("button", name="Prepare the deployment").click()
+    engineer.get_by_role("dialog").get_by_role("button", name="Prepare the deployment").click()
+    confirm(engineer, "firewall-engineer")
+    expect(engineer.get_by_text("Waits for a second person")).to_be_visible(timeout=30000)
+    expect(engineer.get_by_role("button", name="Release to the firewalls")).to_have_count(0)
+    second = person("firewall-engineer-2")
+    second.goto(url)
+    second.get_by_role("button", name="Release to the firewalls").wait_for()
+    second.screenshot(path=f"{out}/chg-preview.png", full_page=True)
+    second.get_by_role("button", name="Release to the firewalls").click()
+    act("firewall-engineer-2", second, "Release")
+    expect(second.get_by_text("Deployed and verified").first).to_be_visible(timeout=60000)
+    second.wait_for_timeout(1500)
+    second.screenshot(path=f"{out}/chg-done.png", full_page=True)
+    # The next synchronisation, started by the executor, brings the rule into the Hub.
+    expect(second.get_by_role("link", name="FCR-000001-PAYROLL")).to_be_visible(timeout=90000)
+    second.get_by_role("button", name="Prepare a rollback").click()
+    second.get_by_role("dialog").get_by_label("Reason").fill("The transfer was moved to another server")
+    second.get_by_role("dialog").get_by_role("button", name="Prepare a rollback").click()
+    expect(second.get_by_text("Waits for a second person")).to_be_visible(timeout=30000)
+    engineer.reload()
+    engineer.get_by_role("button", name="Release the rollback").click()
+    engineer.get_by_role("dialog").get_by_role("button", name="Release", exact=True).click()
+    expect(engineer.get_by_text("Rolled back").first).to_be_visible(timeout=60000)
+    engineer.goto(B + "/changes")
+    expect(engineer.get_by_role("link", name="FCR-000001")).to_be_visible()
+    engineer.screenshot(path=f"{out}/chg-list.png")
+    owner.set_viewport_size({"width": 390, "height": 844})
+    owner.goto(url)
+    owner.get_by_role("heading", name="Approvals").wait_for()
+    owner.wait_for_timeout(500)
+    assert owner.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0
+    owner.screenshot(path=f"{out}/m-change.png")
+    admin.goto(B + "/administration/settings")
+    expect(admin.get_by_text("executor", exact=True)).to_be_visible()
+    # Open pages keep refreshing, and the next part takes access away from these people.
+    for page, _ in people.values():
+        page.close()
+    engineer.goto(B + "/")
 
 
 def emergency_sign_in(b):
@@ -205,7 +322,6 @@ with sync_playwright() as pw:
     expect(p.get_by_text("Coming soon", exact=True)).to_be_visible()
     p.screenshot(path=f"{out}/soon.png")
     for s in [
-        "changes",
         "cloud-security/aws",
         "cloud-security/oci",
         "cloud-security/gcp",
@@ -380,6 +496,7 @@ with sync_playwright() as pw:
     p.screenshot(path=f"{out}/check.png")
     p.get_by_role("button", name="Save check").click()
     expect(p.get_by_text("Check saved")).to_be_visible()
+    change_management(b, p, fe)
     access_by_device_group(b, p)
     emergency_sign_in(b)
     # An auditor (the role this user got above) reads and exports, but gets no way to change anything

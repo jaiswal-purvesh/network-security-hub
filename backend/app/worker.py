@@ -14,6 +14,8 @@ from app.core.db import get_sessionmaker
 from app.core.errors import Conflict
 from app.core.logging import configure_logging, request_id_var
 from app.modules.assessment import application as assessment
+from app.modules.changes import application as changes
+from app.modules.changes import deployment
 from app.modules.firewalls import application as firewalls
 from app.modules.integrations import application as integrations
 from app.modules.jobs import application as jobs
@@ -38,6 +40,7 @@ celery.conf.update(
         # Starts what is due. Each integration has its own interval.
         "sync": {"task": "nsh.sync_due", "schedule": 60.0, "options": {"expires": 55}},
         "assess": {"task": "nsh.assess_due", "schedule": 60.0, "options": {"expires": 55}},
+        "changes": {"task": "nsh.changes_due", "schedule": 300.0, "options": {"expires": 280}},
         "audit": {
             "task": "nsh.schedule",
             "schedule": crontab(hour=20, minute=47),
@@ -107,10 +110,38 @@ def health() -> None:
             r.delete("nsh:health:lock")
 
 
+@celery.task(name="nsh.change_prepare")
+def change_prepare(deployment_id: str) -> None:
+    with get_sessionmaker()() as db:
+        deployment.make_preview(db, uuid.UUID(deployment_id))
+
+
+@celery.task(name="nsh.change_recheck")
+def change_recheck(deployment_id: str) -> None:
+    with get_sessionmaker()() as db:
+        deployment.recheck(db, uuid.UUID(deployment_id))
+
+
+@celery.task(name="nsh.changes_due")
+def changes_due() -> None:
+    """Overdue decisions, and deployments whose process died."""
+    with get_sessionmaker()() as db:
+        changes.escalate_overdue(db)
+        deployment.close_stuck(db)
+
+
 @worker_ready.connect
 def _on_start(**_: object) -> None:
     heartbeat()  # otherwise the status page reports a problem until the schedule's first beat
     sync_due.delay()
+
+
+def enqueue_change(what: str, deployment_id: uuid.UUID) -> None:
+    """The executor has a queue of its own, which the worker does not read."""
+    if what == "execute":
+        celery.send_task("nsh.change_execute", args=[str(deployment_id)], queue="executor")
+    else:
+        {"prepare": change_prepare, "recheck": change_recheck}[what].delay(str(deployment_id))
 
 
 def enqueue(job_id: uuid.UUID) -> None:

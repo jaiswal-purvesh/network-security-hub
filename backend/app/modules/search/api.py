@@ -5,6 +5,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, StringConstraints
 
+from app.core.pagination import PageParams
+from app.modules.changes import application as changes
 from app.modules.firewalls import application as firewalls
 from app.modules.identity import application as identity
 from app.modules.identity.dependencies import Db, SignedIn
@@ -16,7 +18,7 @@ router = APIRouter(prefix="/search", tags=["Search"])
 
 
 class Hit(BaseModel):
-    kind: Literal["firewall", "rule", "user", "integration", "role"]
+    kind: Literal["firewall", "rule", "change", "user", "integration", "role"]
     title: str
     subtitle: str
     link: str
@@ -53,6 +55,12 @@ def search(
                 link=f"/firewalls/rules/{r.id}",
             )
             for r in policies.search(db, q, 5)
+        ]
+    if principal.can("change:view"):
+        rows, _ = changes.list_changes(db, principal, PageParams(limit=5), changes.ChangeFilter(q=q))
+        hits += [
+            Hit(kind="change", title=c.code, subtitle=f"{c.application.name}, {c.scope.name}", link=f"/changes/{c.id}")
+            for c in rows
         ]
     if principal.can("integration:view"):
         hits += [

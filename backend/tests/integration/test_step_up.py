@@ -15,7 +15,13 @@ from tests.conftest import confirm
 from tests.integration.test_access_control import GUARDED, NOWHERE
 
 SENSITIVE = [(m, p, n) for m, p, n, _ in GUARDED if n in FRESH_MFA and m != "GET"]
-PERSON = {n: "change-approver" if n == "exception:approve" else "platform-admin" for n in FRESH_MFA}
+PERSON = dict.fromkeys(FRESH_MFA, "platform-admin") | {
+    "exception:approve": "change-approver",
+    "change:approve": "change-approver",
+    "change:decide": "viewer",
+    "change:implement": "firewall-engineer",
+    "change:release": "firewall-engineer",
+}
 
 
 def test_the_list_holds_what_was_agreed():

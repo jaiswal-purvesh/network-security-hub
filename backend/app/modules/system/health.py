@@ -68,9 +68,14 @@ def _worker() -> tuple[bool, str]:
     return (True, "Running") if beat else (False, "No sign of life in the last 90 seconds")
 
 
+def _executor() -> tuple[bool, str]:
+    beat = _redis().get("nsh:executor:heartbeat")
+    return (True, "Running") if beat else (False, "No sign of life in the last 90 seconds. Changes cannot be deployed")
+
+
 def readiness() -> list[Check]:
     return [_timed("database", _database), _timed("migrations", _migrations), _timed("queue", _queue)]
 
 
 def full_status() -> list[Check]:
-    return [*readiness(), _timed("worker", _worker)]
+    return [*readiness(), _timed("worker", _worker), _timed("executor", _executor)]

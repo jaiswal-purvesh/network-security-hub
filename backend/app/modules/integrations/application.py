@@ -23,6 +23,7 @@ class CredentialInput:
     vault_name: str
     secret_name: str
     expires_at: datetime | None
+    account_name: str | None = None
 
 
 def list_all(db: Session) -> list[Integration]:
@@ -61,18 +62,23 @@ def _certificate(pem: str | None) -> str | None:
     return "".join(c.public_bytes(Encoding.PEM).decode() for c in found)
 
 
-def _set_credential(row: Integration, given: CredentialInput | None) -> None:
-    existing = next((c for c in row.credentials if c.purpose == "read"), None)
+def _set_credential(row: Integration, given: CredentialInput | None, purpose: str = "read") -> None:
+    existing = row.credential(purpose)
     if given is None:
         if existing:
             row.credentials.remove(existing)
         return
+    if purpose == "write":
+        if row.type != "panorama":
+            raise Unprocessable("Only a Panorama can be changed from the Hub, so only it takes a write credential.")
+        reading = row.credential("read")
+        if reading and (reading.vault_name, reading.secret_name) == (given.vault_name, given.secret_name):
+            raise Unprocessable("Use a separate account for changes, not the one that reads.")
     if existing is None:
-        # Only read access exists before Phase 7, so the API has no way to register a write credential.
-        existing = CredentialReference(purpose="read", vault_provider="azure_key_vault")
+        existing = CredentialReference(purpose=purpose, vault_provider="azure_key_vault")
         row.credentials.append(existing)
     existing.vault_name, existing.secret_name = given.vault_name, given.secret_name
-    existing.expires_at = given.expires_at
+    existing.expires_at, existing.account_name = given.expires_at, given.account_name
 
 
 def _commit(db: Session) -> None:
@@ -92,6 +98,7 @@ def create(
     base_url: str | None,
     description: str,
     credential: CredentialInput | None,
+    write_credential: CredentialInput | None = None,
     ca_certificate: str | None = None,
     sync_interval_minutes: int = 60,
 ) -> Integration:
@@ -101,6 +108,7 @@ def create(
         sync_interval_minutes=sync_interval_minutes,
     )  # fmt: skip
     _set_credential(row, credential)
+    _set_credential(row, write_credential, "write")
     db.add(row)
     try:
         db.flush()
@@ -134,6 +142,7 @@ def edit(
     description: str,
     enabled: bool,
     credential: CredentialInput | None,
+    write_credential: CredentialInput | None = None,
     ca_certificate: str | None = None,
     sync_interval_minutes: int = 60,
 ) -> Integration:
@@ -159,6 +168,7 @@ def edit(
         row.status = "not_connected"
     if not simulated:
         _set_credential(row, credential)
+        _set_credential(row, write_credential, "write")
         row.ca_certificate = _certificate(ca_certificate)
     row.updated_at = func.now()  # makes the version move even when only the credential changed
     if sync_interval_minutes != row.sync_interval_minutes:
@@ -183,10 +193,19 @@ def edit(
 
 def remove(db: Session, principal: Principal, integration_id: uuid.UUID) -> None:
     row = get(db, integration_id)
+    name, type_ = row.name, row.type
     db.delete(row)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise Conflict(
+            "This system has change requests, and their history has to stay. Disable the integration instead.",
+            code="has_changes",
+        ) from exc
     identity.record(
         db, principal, "integration.delete", resource_type="integration", resource_id=integration_id,
-        details={"name": row.name, "type": row.type},
+        details={"name": name, "type": type_},
     )  # fmt: skip
     db.commit()
 
@@ -240,7 +259,7 @@ def ready_to_sync(db: Session, *, due: bool = False) -> list[Integration]:
     return [
         r
         for r in db.scalars(stmt)
-        if TYPES[r.type].connector_available and (r.data_origin == "simulated" or r.credentials)
+        if TYPES[r.type].connector_available and (r.data_origin == "simulated" or r.credential("read"))
     ]
 
 
@@ -282,5 +301,5 @@ def check_can_connect(row: Integration) -> None:
         raise Conflict(f"The connector for {kind.name} arrives in Phase {kind.phase}.", code="no_connector")
     if row.status == "disabled":
         raise Conflict("This integration is disabled. Enable it first.", code="integration_disabled")
-    if row.data_origin == "live" and not row.credentials:
+    if row.data_origin == "live" and not row.credential("read"):
         raise Conflict("Add the location of a read-only credential first.", code="no_credential")

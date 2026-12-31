@@ -1,11 +1,11 @@
 # Enterprise Network Security Hub
 
-**Built so far:** the application foundation (Phase 1) and the firewall inventory for Palo Alto (Phase 3): firewalls,
-device groups, health history, CSV export and synchronisation. Modules that are not built say "Coming soon".
+**Built so far:** firewall inventory, rules and objects for Palo Alto, rule analysis with findings, and change management:
+requests, approvals, deployment through Panorama, verification and rollback. Modules that are not built say "Coming soon".
 
 **The firewalls you see are dummy data.** They come from the simulator in `simulators/panos` and are labelled
 "Simulated" on every screen and in every export. The connector for a real Panorama or firewall is built, but has never been
-used with one.
+used with one. Changes to real systems are switched off.
 
 ## Start it
 
@@ -41,6 +41,8 @@ docker compose down -v              # stop and delete the data
 **Use real Entra ID accounts:** [docs/entra-setup.md](docs/entra-setup.md).
 
 **Limit who sees which firewalls:** [docs/access-by-device-group.md](docs/access-by-device-group.md).
+
+**Request, approve and deploy a change:** [docs/change-management.md](docs/change-management.md).
 
 **Prepare for the day Entra ID is down:** [docs/emergency-sign-in.md](docs/emergency-sign-in.md).
 
@@ -132,6 +134,7 @@ them can also be a file in `/run/secrets` with the same name in lower case, such
 | `NSH_OIDC_*`, `NSH_ENTRA_TENANT_ID` | | See docs/entra-setup.md |
 | `NSH_MFA_AUTH_CONTEXT` | `c1` | Entra authentication context for sensitive actions. See docs/entra-setup.md, step 7 |
 | `NSH_EMERGENCY_SIGN_IN`, `NSH_EMERGENCY_KEY` | off | See docs/emergency-sign-in.md |
+| `NSH_CHANGES_LIVE_WRITES`, `NSH_EXECUTOR_VAULT_*` | off | Changes on a real Panorama. See docs/change-management.md |
 
 ## Not built yet
 

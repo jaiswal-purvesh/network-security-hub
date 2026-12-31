@@ -17,6 +17,8 @@ class SettingDefinition:
 
 
 _list = TypeAdapter(Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)])
+_NAME = r"^$|^[A-Za-z0-9_.][A-Za-z0-9 ._-]{0,30}$"
+_name = TypeAdapter(Annotated[str, StringConstraints(strip_whitespace=True, pattern=_NAME)])
 _days = TypeAdapter(Annotated[StrictInt, Field(ge=7, le=3650)])
 
 DEFINITIONS: dict[str, SettingDefinition] = {
@@ -53,6 +55,30 @@ DEFINITIONS: dict[str, SettingDefinition] = {
             "text",
             "CHG, RITM, REQ, INC",
             _list,
+        ),
+        SettingDefinition(
+            "changes.profile_group",
+            "Security profile group for new rules",
+            "Name of a profile group on Panorama. Every rule made by a change request gets it. Empty means none.",
+            "text",
+            "",
+            _name,
+        ),
+        SettingDefinition(
+            "changes.log_setting",
+            "Log forwarding profile for new rules",
+            "Name of a log forwarding profile on Panorama. Empty means that the rule only logs on the firewall.",
+            "text",
+            "",
+            _name,
+        ),
+        SettingDefinition(
+            "changes.approval_days",
+            "Approval stays valid (days)",
+            "Counted from the implementation date. After that, the request has to be submitted again.",
+            "number",
+            14,
+            TypeAdapter(Annotated[StrictInt, Field(ge=1, le=90)]),
         ),
         SettingDefinition(
             "retention.notifications_days",

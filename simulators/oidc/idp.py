@@ -35,6 +35,12 @@ USERS = {
     "auditor": ("Anita Auditor", ["dev-group-auditor"]),
     # Member of a second group, for access by device group.
     "branch-engineer": ("Bruno Branch", ["dev-group-firewall-engineer", "dev-group-branch-team"]),
+    # One person for each approval stage of a change, and an application owner.
+    "security-approver": ("Ishita Security", ["dev-group-change-approver", "dev-group-security-team"]),
+    "network-approver": ("Nikhil Network", ["dev-group-change-approver", "dev-group-network-team"]),
+    "change-manager": ("Meera Change", ["dev-group-change-approver", "dev-group-change-team"]),
+    "firewall-engineer-2": ("Esha Engineer", ["dev-group-firewall-engineer"]),
+    "app-owner": ("Omkar Owner", ["dev-group-viewer"]),
     "viewer": ("Vera Viewer", ["dev-group-viewer"]),
     "no-role": ("Nadia No-Role", []),
 }

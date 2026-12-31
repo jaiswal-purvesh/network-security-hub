@@ -63,6 +63,12 @@ class Settings(BaseSettings):
     vault_client_id: str = ""
     vault_client_secret: SecretStr = SecretStr("")
 
+    # The process that carries out approved changes. It has its own Key Vault identity, because it alone may read
+    # the credentials that can change a firewall. False everywhere else.
+    executor: bool = False
+    # Off until writing was tried on a Panorama that does not matter. The simulator is always allowed.
+    changes_live_writes: bool = False
+
     # Address of the firewall simulator. Only integrations at this address may deliver simulated data.
     simulator_url: str = ""
 

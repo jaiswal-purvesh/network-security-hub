@@ -5,6 +5,7 @@ pan-os-python describe. It proves the Hub's own logic. It does not prove that a 
 answers the same way. Every serial number contains SIM, so the data cannot pass for a real estate.
 
     POST /_fault {"fault": "auth"}   auth, slow, malformed, passive, partial, health, shrink, rules, hits, none
+                                     for changes: pending, locked, write, invalid, commit, push, drift, silent
     POST /_policy {"remove": ["RULE"], "change": {"RULE": {"action": "deny"}}}   an empty body restores it
 """
 
@@ -14,6 +15,7 @@ import time
 from typing import Annotated
 from xml.sax.saxutils import escape
 
+import config_store
 import policy_data
 from fastapi import Body, FastAPI, Form, Header, Response
 
@@ -47,18 +49,150 @@ FIREWALLS = [
         6,
         25_000_000,
     ),
-    ("0079SIM00003", "PUN-DC2-FW01", "10.20.1.11", "PA-3440", "11.2.4", True, "active", "0079SIM00004", 38, 3_000_000),
-    ("0079SIM00004", "PUN-DC2-FW02", "10.20.1.12", "PA-3440", "11.2.4", True, "passive", "0079SIM00003", 5, 3_000_000),
-    ("0079SIM00005", "MUM-DMZ-FW01", "10.10.5.11", "PA-3430", "11.1.4", True, "active", "0079SIM00006", 84, 2_500_000),
-    ("0079SIM00006", "MUM-DMZ-FW02", "10.10.5.12", "PA-3430", "11.1.4", True, "passive", "0079SIM00005", 7, 2_500_000),
-    ("0079SIM00007", "BLR-BR01-FW01", "10.31.1.1", "PA-440", "10.2.12", True, None, None, 22, 200_000),
-    ("0079SIM00008", "DEL-BR02-FW01", "10.32.1.1", "PA-440", "10.2.12", False, None, None, 0, 200_000),
-    ("0079SIM00009", "HYD-BR03-FW01", "10.33.1.1", "PA-450", "12.1.2", True, None, None, 31, 300_000),
-    ("0079SIM00010", "CHN-BR04-FW01", "10.34.1.1", "PA-1420", "12.1.2", True, None, None, 97, 1_400_000),
-    ("0079SIM00011", "AZ-HUB-VMFW01", "10.80.0.4", "PA-VM", "11.2.4", True, None, None, 41, 10_000_000),
-    ("0079SIM00012", "AZ-HUB-VMFW02", "10.80.0.5", "PA-VM", "11.2.4", True, None, None, 39, 10_000_000),
-    ("0079SIM00013", "AWS-EDGE-VMFW01", "10.90.0.4", "PA-VM", "10.1.14", True, None, None, 28, 10_000_000),
-    ("0079SIM00014", "LAB-FW01", "10.99.1.1", "PA-410", "12.2.1", True, None, None, 9, 64_000),
+    (
+        "0079SIM00003",
+        "PUN-DC2-FW01",
+        "10.20.1.11",
+        "PA-3440",
+        "11.2.4",
+        True,
+        "active",
+        "0079SIM00004",
+        38,
+        3_000_000,
+    ),
+    (
+        "0079SIM00004",
+        "PUN-DC2-FW02",
+        "10.20.1.12",
+        "PA-3440",
+        "11.2.4",
+        True,
+        "passive",
+        "0079SIM00003",
+        5,
+        3_000_000,
+    ),
+    (
+        "0079SIM00005",
+        "MUM-DMZ-FW01",
+        "10.10.5.11",
+        "PA-3430",
+        "11.1.4",
+        True,
+        "active",
+        "0079SIM00006",
+        84,
+        2_500_000,
+    ),
+    (
+        "0079SIM00006",
+        "MUM-DMZ-FW02",
+        "10.10.5.12",
+        "PA-3430",
+        "11.1.4",
+        True,
+        "passive",
+        "0079SIM00005",
+        7,
+        2_500_000,
+    ),
+    (
+        "0079SIM00007",
+        "BLR-BR01-FW01",
+        "10.31.1.1",
+        "PA-440",
+        "10.2.12",
+        True,
+        None,
+        None,
+        22,
+        200_000,
+    ),
+    (
+        "0079SIM00008",
+        "DEL-BR02-FW01",
+        "10.32.1.1",
+        "PA-440",
+        "10.2.12",
+        False,
+        None,
+        None,
+        0,
+        200_000,
+    ),
+    (
+        "0079SIM00009",
+        "HYD-BR03-FW01",
+        "10.33.1.1",
+        "PA-450",
+        "12.1.2",
+        True,
+        None,
+        None,
+        31,
+        300_000,
+    ),
+    (
+        "0079SIM00010",
+        "CHN-BR04-FW01",
+        "10.34.1.1",
+        "PA-1420",
+        "12.1.2",
+        True,
+        None,
+        None,
+        97,
+        1_400_000,
+    ),
+    (
+        "0079SIM00011",
+        "AZ-HUB-VMFW01",
+        "10.80.0.4",
+        "PA-VM",
+        "11.2.4",
+        True,
+        None,
+        None,
+        41,
+        10_000_000,
+    ),
+    (
+        "0079SIM00012",
+        "AZ-HUB-VMFW02",
+        "10.80.0.5",
+        "PA-VM",
+        "11.2.4",
+        True,
+        None,
+        None,
+        39,
+        10_000_000,
+    ),
+    (
+        "0079SIM00013",
+        "AWS-EDGE-VMFW01",
+        "10.90.0.4",
+        "PA-VM",
+        "10.1.14",
+        True,
+        None,
+        None,
+        28,
+        10_000_000,
+    ),
+    (
+        "0079SIM00014",
+        "LAB-FW01",
+        "10.99.1.1",
+        "PA-410",
+        "12.2.1",
+        True,
+        None,
+        None,
+        9,
+        64_000,
+    ),
 ]
 HIERARCHY = {
     "Enterprise": {
@@ -80,7 +214,25 @@ MEMBERS = {
     "Cloud-Azure": [("0079SIM00011", ["vsys1"], "In Sync"), ("0079SIM00012", ["vsys1"], "Out of Sync")],
     "Cloud-AWS": [("0079SIM00013", ["vsys1"], "In Sync")],
 }  # fmt: skip
-STANDALONE = ("0079SIM00099", "GOA-SITE-FW01", "10.44.1.1", "PA-445", "11.1.6-h3", True, None, None, 33, 300_000)
+STANDALONE = (
+    "0079SIM00099",
+    "GOA-SITE-FW01",
+    "10.44.1.1",
+    "PA-445",
+    "11.1.6-h3",
+    True,
+    None,
+    None,
+    33,
+    300_000,
+)
+
+
+def group_names(tree: dict | None = None) -> list[str]:
+    return [n for name, below in (HIERARCHY if tree is None else tree).items() for n in (name, *group_names(below))]
+
+
+STORE = config_store.Store(group_names())
 
 
 @app.post("/_fault")
@@ -95,11 +247,15 @@ def change_policy(body: Annotated[dict, Body()]) -> dict:
     policy_data.CHANGED.clear()
     policy_data.REMOVED.update(body.get("remove", []))
     policy_data.CHANGED.update(body.get("change", {}))
+    STORE.reset()
     return body
 
 
 def ok(result: str) -> Response:
-    return Response(f'<response status="success"><result>{result}</result></response>', media_type="application/xml")
+    return Response(
+        f'<response status="success"><result>{result}</result></response>',
+        media_type="application/xml",
+    )
 
 
 def error(code: int, message: str, status: int = 200) -> Response:
@@ -118,6 +274,9 @@ def api(
     cmd: Annotated[str, Form()] = "",
     action: Annotated[str, Form()] = "",
     xpath: Annotated[str, Form()] = "",
+    element: Annotated[str, Form()] = "",
+    where: Annotated[str, Form()] = "",
+    dst: Annotated[str, Form()] = "",
     target: Annotated[str | None, Form()] = None,
     x_pan_key: Annotated[str | None, Header()] = None,
 ) -> Response:
@@ -130,6 +289,8 @@ def api(
         if current == "rules":
             return error(13, "Server busy")
         return configuration(role, xpath)
+    if role == "panorama" and (answer := writing(current, type, cmd, action, xpath, element, where, dst)):
+        return answer
     if type != "op" or not cmd.startswith("<show>"):
         return error(17, "The simulator only answers show commands")
     if current == "malformed":
@@ -148,9 +309,90 @@ def api(
                 return error(13, "Command timed out on the firewall")
             vsys, kind = re.findall(r"entry name='([\w-]+)'", cmd)
             chain = ["standalone"] if not panorama else ["shared", *chain_of(unit[0])]
-            return ok(policy_data.hits_xml(unit[0], chain, vsys, kind, time.time()))
+            return ok(policy_data.hits_xml(unit[0], chain, vsys, kind, time.time(), STORE))
         return ok(firewall_answer(unit, cmd))
     return ok(panorama_answer(cmd))
+
+
+def done(message: str = "command succeeded", code: int = 20) -> Response:
+    body = f'<response status="success" code="{code}"><msg><line>{escape(message)}</line></msg></response>'
+    return Response(body, media_type="application/xml")
+
+
+def job(number: int) -> Response:
+    return Response(
+        f'<response status="success" code="19"><result><msg><line>Job enqueued with jobid {number}</line></msg>'
+        f"<job>{number}</job></result></response>",
+        media_type="application/xml",
+    )
+
+
+def members_below(group: str) -> dict[str, bool]:
+    """Serial number -> connected, for a device group and the groups below it."""
+
+    def inside(tree: dict, on: bool) -> list[str]:
+        return [n for name, below in tree.items() for n in ([name] if on or name == group else [])
+            + inside(below, on or name == group)]  # fmt: skip
+
+    connected = {f[0]: f[5] for f in FIREWALLS}
+    return {s: connected[s] for name in inside(HIERARCHY, False) for s, _, _ in MEMBERS.get(name, [])}
+
+
+def writing(
+    fault: str,
+    type: str,
+    cmd: str,
+    action: str,
+    xpath: str,
+    element: str,
+    where: str,
+    dst: str,
+):
+    """The commands that change a Panorama. None for everything else."""
+    if type == "op" and "<change-summary/>" in cmd:
+        others = "<member>another-admin</member>" if fault == "pending" else ""
+        mine = "".join(f"<member>{a}</member>" for a in STORE.dirty)
+        return ok(f"<summary>{others}{mine}</summary>" if others or mine else "")
+    if type == "op" and (lock := re.fullmatch(r"<request><((?:config|commit)-lock)><(add|remove)>.*", cmd, re.DOTALL)):
+        if lock[2] == "remove":
+            held = STORE.locks.pop(lock[1], None)
+            return done() if held else error(17, "Config is not currently locked for scope shared")
+        if fault == "locked" or lock[1] in STORE.locks:
+            return error(17, "Config for scope shared is currently locked by another-admin")
+        STORE.locks[lock[1]] = config_store.ADMIN
+        return done()
+    if type == "op" and cmd.startswith("<revert>"):
+        STORE.revert()
+        return done()
+    if type == "op" and cmd.startswith("<validate>"):
+        good = fault != "invalid"
+        return job(
+            STORE.job(
+                "Validate",
+                good,
+                ["Configuration is valid"] if good else ["profile-setting is invalid"],
+            )
+        )
+    if type == "op" and (number := re.fullmatch(r"<show><jobs><id>(\d+)</id></jobs></show>", cmd)):
+        return ok(STORE.job_xml(int(number[1]))) if int(number[1]) in STORE.jobs else error(7, "job not found")
+    if type == "config" and action == "get":
+        found = STORE.get(xpath)
+        return ok(found) if found else error(7, "No such node")
+    if type == "config" and action in ("set", "edit", "delete", "move"):
+        if fault == "write" and action == "move":
+            return error(12, "Invalid object")
+        problem = STORE.change(action, xpath, element, where, dst)
+        return error(7 if problem == "No such node" else 12, problem) if problem else done()
+    if type == "commit" and action == "partial":
+        if config_store.ADMIN not in STORE.dirty:
+            return done("There are no changes to commit.", 19)
+        return job(STORE.commit(fault))
+    if type == "commit" and action == "all":
+        if fault == "silent":  # the connection breaks, and nobody knows what happened
+            return Response("", status_code=502)
+        group = re.search(r'<device-group><entry name="([^"]+)"/>', cmd)[1]
+        return job(STORE.push(group, members_below(group), fault))
+    return None
 
 
 def chain_of(serial: str, tree: dict | None = None) -> list[str]:
@@ -173,7 +415,11 @@ def configuration(role: str, xpath: str) -> Response:
         found = "".join(f'<entry name="{n}"/>' for n in policy_data.TEMPLATES)
     elif scope := re.fullmatch(re.escape(device) + r"/(device-group|vsys)/entry\[@name='([^']+)'\]", xpath):
         name = scope[2] if scope[1] == "device-group" else "standalone"
-        body = "".join(policy_data.section(name, p) for p in policy_data.PARTS)
+        body = (
+            STORE.section(name)
+            if name in STORE.active
+            else "".join(policy_data.section(name, p) for p in policy_data.PARTS)
+        )
         # Something the Hub must neither store nor show, to prove that it does not.
         body += "<external-list><entry name='EDL'><password>NOT-A-REAL-SECRET</password></entry></external-list>"
         found = f'<entry name="{scope[2]}">{body}</entry>'
@@ -205,10 +451,21 @@ def hierarchy(tree: dict) -> str:
     return "".join(f'<dg name="{n}" dg_id="{sum(map(ord, n)) % 90 + 10}">{hierarchy(c)}</dg>' for n, c in tree.items())
 
 
+def sync_state(serial: str, usual: str) -> str:
+    """A push brings a firewall in sync. A failed one leaves it out of sync."""
+    if serial in STORE.stale:
+        return "Out of Sync"
+    pushed = any(serial == s for j in STORE.jobs.values() for s, good, _ in j["devices"] if good)
+    return "In Sync" if pushed else usual
+
+
 def group(name: str, members: list, known: set[str]) -> str:
     devices = "".join(
         f'<entry name="{s}"><serial>{s}</serial><vsys>'
-        + "".join(f'<entry name="{v}"><shared-policy-status>{status}</shared-policy-status></entry>' for v in systems)
+        + "".join(
+            f'<entry name="{v}"><shared-policy-status>{sync_state(s, status)}</shared-policy-status></entry>'
+            for v in systems
+        )
         + "</vsys></entry>"
         for s, systems, status in members
         if s in known

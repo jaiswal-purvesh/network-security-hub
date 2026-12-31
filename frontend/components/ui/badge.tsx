@@ -38,6 +38,17 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
+const CHANGE: Record<string, [Tone, string]> = {
+  draft: ["idle", "Draft"], in_review: ["info", "In review"], rejected: ["critical", "Rejected"], approved: ["ok", "Approved"], deploying: ["info", "Deploying"],
+  deployed: ["ok", "Deployed and verified"], incomplete: ["high", "Needs attention"], failed: ["critical", "Failed, nothing changed"], rolling_back: ["info", "Rolling back"],
+  rolled_back: ["idle", "Rolled back"], cancelled: ["idle", "Cancelled"],
+};
+
+export function ChangeBadge({ status }: { status: string }) {
+  const [tone, label] = CHANGE[status] ?? ["idle", status];
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
 const SEVERITY: Record<string, Tone> = { critical: "critical", high: "high", medium: "warn", low: "info", info: "idle" };
 
 export const SEVERITY_LABEL = { critical: "Critical", high: "High", medium: "Medium", low: "Low", info: "Informational" } as const;

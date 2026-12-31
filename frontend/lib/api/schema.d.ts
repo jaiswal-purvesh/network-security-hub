@@ -74,6 +74,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Applications and their owners */
+        get: operations["changes-list_applications"];
+        put?: never;
+        /** Add an application */
+        post: operations["changes-add_application"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who can own an application */
+        get: operations["changes-owners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit an application (needs If-Match) */
+        put: operations["changes-edit_application"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assessment/checks": {
         parameters: {
             query?: never;
@@ -306,6 +358,331 @@ export interface paths {
         get: operations["sign-in-step_up"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/change-stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approval stages */
+        get: operations["changes-list_stages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/change-stages/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an approval stage (needs If-Match) */
+        put: operations["changes-edit_stage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List change requests */
+        get: operations["changes-list_changes"];
+        put?: never;
+        /** Create a draft */
+        post: operations["changes-create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many change requests match */
+        get: operations["changes-count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download change requests as Excel or CSV */
+        get: operations["changes-export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a request without saving it */
+        post: operations["changes-validate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One change request */
+        get: operations["changes-get_change"];
+        /** Edit a draft or a rejected request (needs If-Match) */
+        put: operations["changes-edit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a request for good (needs If-Match) */
+        post: operations["changes-cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comment on a request */
+        post: operations["changes-add_comment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/deployments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prepare a deployment (needs If-Match) */
+        post: operations["changes-prepare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/deployments/{deployment_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refuse a prepared deployment (needs If-Match) */
+        post: operations["changes-discard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/deployments/{deployment_id}/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the result again, without writing */
+        post: operations["changes-recheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/deployments/{deployment_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release a prepared deployment as the second person (needs If-Match) */
+        post: operations["changes-release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/deployments/{deployment_id}/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the configuration saved before the change */
+        get: operations["changes-snapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everything that happened to a request */
+        get: operations["changes-history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/stages/{stage_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject (needs If-Match) */
+        post: operations["changes-decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/stages/{stage_id}/escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Escalate a decision */
+        post: operations["changes-escalate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit or resubmit a request (needs If-Match) */
+        post: operations["changes-submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a request back to a draft (needs If-Match) */
+        post: operations["changes-withdraw"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1400,6 +1777,45 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ApplicationIn */
+        ApplicationIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+        };
+        /** ApplicationOut */
+        ApplicationOut: {
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Name */
+            name: string;
+            owner: components["schemas"]["ChangePerson"];
+            /** Owner Active */
+            owner_active: boolean;
+            /** Revision */
+            revision: number;
+        };
         /** AssessmentSummary */
         AssessmentSummary: {
             /** Assessed At */
@@ -1507,6 +1923,335 @@ export interface components {
             /** Valid */
             valid: boolean;
         };
+        /** ChangeComment */
+        ChangeComment: {
+            /** Comment */
+            comment: string;
+        };
+        /** ChangeCount */
+        ChangeCount: {
+            /** Count */
+            count: number;
+        };
+        /** ChangeEventOut */
+        ChangeEventOut: {
+            /** Actor */
+            actor: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Audit Seq */
+            audit_seq: number | null;
+            /** Comment */
+            comment: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+        };
+        /** ChangeIn */
+        ChangeIn: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /**
+             * Applications
+             * @default []
+             */
+            applications: string[];
+            /**
+             * Business Justification
+             * @default
+             */
+            business_justification: string;
+            /**
+             * Change Type
+             * @enum {string}
+             */
+            change_type: "add" | "modify" | "disable" | "remove";
+            /**
+             * Destination Zones
+             * @default []
+             */
+            destination_zones: string[];
+            /**
+             * Destinations
+             * @default []
+             */
+            destinations: string[];
+            /**
+             * Emergency
+             * @default false
+             */
+            emergency: boolean;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "production" | "dr" | "uat" | "test" | "development" | "lab";
+            /** Expires On */
+            expires_on?: string | null;
+            /**
+             * Implementation At
+             * Format: date-time
+             */
+            implementation_at: string;
+            /**
+             * Implementation Plan
+             * @default
+             */
+            implementation_plan: string;
+            /**
+             * Ports
+             * @default
+             */
+            ports: string;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "critical";
+            /** Protocol */
+            protocol?: ("tcp" | "udp" | "icmp") | null;
+            /**
+             * Rollback Plan
+             * @default
+             */
+            rollback_plan: string;
+            /** Rule Id */
+            rule_id?: string | null;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /**
+             * Source Zones
+             * @default []
+             */
+            source_zones: string[];
+            /**
+             * Sources
+             * @default []
+             */
+            sources: string[];
+            /**
+             * Targets
+             * @default []
+             */
+            targets: string[];
+            /**
+             * Ticket
+             * @default
+             */
+            ticket: string;
+        };
+        /** ChangeOut */
+        ChangeOut: {
+            /** Application */
+            application: string;
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            application_owner: components["schemas"]["ChangePerson"];
+            /** Applications */
+            applications: string[];
+            /** Business Justification */
+            business_justification: string;
+            /** Can */
+            can: ("edit" | "submit" | "withdraw" | "cancel" | "comment" | "escalate" | "prepare" | "push" | "rollback" | "recheck")[];
+            /**
+             * Change Type
+             * @enum {string}
+             */
+            change_type: "add" | "modify" | "disable" | "remove";
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Deployments */
+            deployments: components["schemas"]["DeploymentOut"][];
+            /** Destination Zones */
+            destination_zones: string[];
+            /** Destinations */
+            destinations: string[];
+            /** Device Group */
+            device_group: string;
+            /** Emergency */
+            emergency: boolean;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "production" | "dr" | "uat" | "test" | "development" | "lab";
+            /** Expires On */
+            expires_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Implementation At
+             * Format: date-time
+             */
+            implementation_at: string;
+            /** Implementation Plan */
+            implementation_plan: string;
+            /** Made Rule Id */
+            made_rule_id: string | null;
+            /** Ports */
+            ports: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "critical";
+            /** Protocol */
+            protocol: ("tcp" | "udp" | "icmp") | null;
+            /** Requester */
+            requester: string;
+            /**
+             * Requester Id
+             * Format: uuid
+             */
+            requester_id: string;
+            /** Revision */
+            revision: number;
+            /** Rollback Plan */
+            rollback_plan: string;
+            /** Round */
+            round: number;
+            /** Rule Id */
+            rule_id: string | null;
+            /** Rule Name */
+            rule_name: string | null;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Source Zones */
+            source_zones: string[];
+            /** Sources */
+            sources: string[];
+            /** Stages */
+            stages: components["schemas"]["StageOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "in_review" | "rejected" | "approved" | "deploying" | "deployed" | "incomplete" | "failed" | "rolling_back" | "rolled_back" | "cancelled";
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Summary */
+            summary: string;
+            /** Targets */
+            targets: string[];
+            /** Ticket */
+            ticket: string | null;
+            /** Validation */
+            validation: components["schemas"]["CheckResult"][];
+            /** Waiting For */
+            waiting_for: string | null;
+        };
+        /** ChangePerson */
+        ChangePerson: {
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** ChangeRow */
+        ChangeRow: {
+            /** Application */
+            application: string;
+            /**
+             * Change Type
+             * @enum {string}
+             */
+            change_type: "add" | "modify" | "disable" | "remove";
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Device Group */
+            device_group: string;
+            /** Emergency */
+            emergency: boolean;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "production" | "dr" | "uat" | "test" | "development" | "lab";
+            /** Expires On */
+            expires_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Implementation At
+             * Format: date-time
+             */
+            implementation_at: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "critical";
+            /** Requester */
+            requester: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "in_review" | "rejected" | "approved" | "deploying" | "deployed" | "incomplete" | "failed" | "rolling_back" | "rolled_back" | "cancelled";
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Summary */
+            summary: string;
+            /** Ticket */
+            ticket: string | null;
+            /** Waiting For */
+            waiting_for: string | null;
+        };
         /** Check */
         Check: {
             /** Detail */
@@ -1570,6 +2315,28 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CheckResult */
+        CheckResult: {
+            /**
+             * Advice
+             * @default
+             */
+            advice: string;
+            /**
+             * Code
+             * @default
+             */
+            code: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "warning" | "failed" | "info";
+            /** Title */
+            title: string;
+        };
         /** CloseIn */
         CloseIn: {
             /**
@@ -1615,6 +2382,8 @@ export interface components {
         };
         /** CredentialOut */
         CredentialOut: {
+            /** Account Name */
+            account_name: string | null;
             /** Expires At */
             expires_at: string | null;
             /**
@@ -1662,6 +2431,87 @@ export interface components {
              */
             comment: string;
         };
+        /** DeploymentOut */
+        DeploymentOut: {
+            /** Actual */
+            actual: {
+                [key: string]: unknown;
+            } | null;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** Can Release */
+            can_release: boolean;
+            /** Checks */
+            checks: components["schemas"]["CheckResult"][];
+            /** Finished At */
+            finished_at: string | null;
+            /** Firewalls */
+            firewalls: components["schemas"]["FirewallResult"][];
+            /** Follows */
+            follows: string | null;
+            /** Has Snapshot */
+            has_snapshot: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "deploy" | "push" | "rollback";
+            /** Number */
+            number: number;
+            /** Operations */
+            operations: components["schemas"]["OperationOut"][];
+            /** Original */
+            original: string | null;
+            /** Others */
+            others: components["schemas"]["Difference"][];
+            /** Ours */
+            ours: components["schemas"]["Difference"][];
+            /** Plan Hash */
+            plan_hash: string | null;
+            /** Planned */
+            planned: {
+                [key: string]: unknown;
+            } | null;
+            /** Precedes */
+            precedes: string | null;
+            /**
+             * Prepared At
+             * Format: date-time
+             */
+            prepared_at: string;
+            /** Prepared By */
+            prepared_by: string;
+            /** Proposed */
+            proposed: string | null;
+            /** Reason */
+            reason: string;
+            /** Released At */
+            released_at: string | null;
+            /** Released By */
+            released_by: string | null;
+            /** Snapshot Sha256 */
+            snapshot_sha256: string | null;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "preparing" | "blocked" | "ready" | "released" | "running" | "succeeded" | "incomplete" | "failed" | "discarded";
+            /** Steps */
+            steps: components["schemas"]["StepOut"][];
+            /** Summary */
+            summary: string | null;
+            /** Verified At */
+            verified_at: string | null;
+        };
         /** DetailsIn */
         DetailsIn: {
             /** Application Name */
@@ -1699,6 +2549,22 @@ export interface components {
              * @default Unknown
              */
             version: string;
+        };
+        /** Difference */
+        Difference: {
+            /** Device Group */
+            device_group: string;
+            /** Fields */
+            fields: string[];
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "added" | "removed" | "changed" | "moved";
         };
         /** EmergencyAccountOut */
         EmergencyAccountOut: {
@@ -2110,6 +2976,22 @@ export interface components {
              */
             id: string;
         };
+        /** FirewallResult */
+        FirewallResult: {
+            /** Connected */
+            connected: boolean;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Hostname */
+            hostname: string;
+            /** Ok */
+            ok?: boolean | null;
+            /** Serial */
+            serial: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2121,7 +3003,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "firewall" | "rule" | "user" | "integration" | "role";
+            kind: "firewall" | "rule" | "change" | "user" | "integration" | "role";
             /** Link */
             link: string;
             /** Subtitle */
@@ -2186,6 +3068,7 @@ export interface components {
              * @enum {string}
              */
             type: "panorama" | "panos" | "scm" | "fortigate" | "azure_firewall" | "aws" | "azure" | "oci" | "gcp" | "akamai";
+            write_credential?: components["schemas"]["WriteCredentialIn"] | null;
         };
         /** IntegrationOut */
         IntegrationOut: {
@@ -2278,6 +3161,7 @@ export interface components {
              * @enum {integer}
              */
             sync_interval_minutes: 0 | 15 | 30 | 60 | 120 | 240 | 480 | 720 | 1440;
+            write_credential?: components["schemas"]["WriteCredentialIn"] | null;
         };
         /** JobIn */
         JobIn: {
@@ -2491,10 +3375,38 @@ export interface components {
             /** Value Type */
             value_type: string;
         };
+        /** OperationOut */
+        OperationOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "set" | "edit" | "delete" | "move";
+            /** Element */
+            element: string;
+            /** Place */
+            place: string;
+            /** Text */
+            text: string;
+        };
         /** Page[AuditOut] */
         Page_AuditOut_: {
             /** Items */
             items: components["schemas"]["AuditOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[ChangeEventOut] */
+        Page_ChangeEventOut_: {
+            /** Items */
+            items: components["schemas"]["ChangeEventOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[ChangeRow] */
+        Page_ChangeRow_: {
+            /** Items */
+            items: components["schemas"]["ChangeRow"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -2604,6 +3516,19 @@ export interface components {
              */
             id: string;
         };
+        /** PrepareIn */
+        PrepareIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "deploy" | "push" | "rollback";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** Ready */
         Ready: {
             /** Checks */
@@ -2615,6 +3540,16 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded";
+        };
+        /** ReasonIn */
+        ReasonIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** ReleaseIn */
+        ReleaseIn: {
+            /** Plan Hash */
+            plan_hash: string;
         };
         /** ReleaseOut */
         ReleaseOut: {
@@ -3076,6 +4011,105 @@ export interface components {
              */
             taken_at: string;
         };
+        /** StageDecision */
+        StageDecision: {
+            /** Approve */
+            approve: boolean;
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /** Ticket */
+            ticket?: string | null;
+        };
+        /** StageOut */
+        StageOut: {
+            /** Approver */
+            approver: string | null;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Code */
+            code: string;
+            /** Comment */
+            comment: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Due At */
+            due_at: string | null;
+            /** Escalated At */
+            escalated_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Round */
+            round: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "pending" | "approved" | "rejected" | "withdrawn";
+            /**
+             * Timing
+             * @enum {string}
+             */
+            timing: "before" | "after";
+        };
+        /** StageSettingIn */
+        StageSettingIn: {
+            /** Due Hours */
+            due_hours: number;
+            /** Emergency Due Hours */
+            emergency_due_hours: number;
+            /**
+             * Emergency Timing
+             * @enum {string}
+             */
+            emergency_timing: "before" | "after";
+            /** Enabled */
+            enabled: boolean;
+            /** Escalation Group Id */
+            escalation_group_id?: string | null;
+            /** Group Id */
+            group_id?: string | null;
+        };
+        /** StageSettingOut */
+        StageSettingOut: {
+            /** Approvers */
+            approvers?: number | null;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "application_owner" | "security" | "network" | "change_management";
+            /** Due Hours */
+            due_hours: number;
+            /** Emergency Due Hours */
+            emergency_due_hours: number;
+            /**
+             * Emergency Timing
+             * @enum {string}
+             */
+            emergency_timing: "before" | "after";
+            /** Enabled */
+            enabled: boolean;
+            /** Escalation Group Id */
+            escalation_group_id: string | null;
+            /** Group Id */
+            group_id: string | null;
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+            /** Revision */
+            revision: number;
+        };
         /** StatusIn */
         StatusIn: {
             /**
@@ -3092,6 +4126,33 @@ export interface components {
             status: "open" | "under_review" | "remediation_requested";
             /** Ticket */
             ticket?: string | null;
+        };
+        /** StepOut */
+        StepOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Detail */
+            detail: string;
+            /** Number */
+            number: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "warning" | "failed" | "info";
+            /** Title */
+            title: string;
+        };
+        /** SubmitIn */
+        SubmitIn: {
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
         };
         /** SummaryOut */
         SummaryOut: {
@@ -3356,6 +4417,13 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** ValidationOut */
+        ValidationOut: {
+            /** Blocked */
+            blocked: boolean;
+            /** Results */
+            results: components["schemas"]["CheckResult"][];
+        };
         /** WindowOut */
         WindowOut: {
             /** Days */
@@ -3366,6 +4434,20 @@ export interface components {
             unused: number;
             /** Used */
             used: number;
+        };
+        /**
+         * WriteCredentialIn
+         * @description The account the executor uses for approved changes. Panorama only.
+         */
+        WriteCredentialIn: {
+            /** Account Name */
+            account_name: string;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Secret Name */
+            secret_name: string;
+            /** Vault Name */
+            vault_name: string;
         };
     };
     responses: never;
@@ -3546,6 +4628,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Announcement"];
+                };
+            };
+        };
+    };
+    "changes-list_applications": {
+        parameters: {
+            query?: {
+                active?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-add_application": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePerson"][];
+                };
+            };
+        };
+    };
+    "changes-edit_application": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3910,6 +5113,740 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "changes-list_stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageSettingOut"][];
+                };
+            };
+        };
+    };
+    "changes-edit_stage": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageSettingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageSettingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-list_changes": {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                q?: string | null;
+                status?: ("draft" | "in_review" | "rejected" | "approved" | "deploying" | "deployed" | "incomplete" | "failed" | "rolling_back" | "rolled_back" | "cancelled") | "active" | null;
+                view?: ("mine" | "decide" | "deploy") | null;
+                change_type?: ("add" | "modify" | "disable" | "remove") | null;
+                priority?: ("low" | "normal" | "high" | "critical") | null;
+                environment?: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
+                emergency?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ChangeRow_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-count": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                status?: ("draft" | "in_review" | "rejected" | "approved" | "deploying" | "deployed" | "incomplete" | "failed" | "rolling_back" | "rolled_back" | "cancelled") | "active" | null;
+                view?: ("mine" | "decide" | "deploy") | null;
+                change_type?: ("add" | "modify" | "disable" | "remove") | null;
+                priority?: ("low" | "normal" | "high" | "critical") | null;
+                environment?: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
+                emergency?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeCount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-export": {
+        parameters: {
+            query?: {
+                format?: "xlsx" | "csv";
+                q?: string | null;
+                status?: ("draft" | "in_review" | "rejected" | "approved" | "deploying" | "deployed" | "incomplete" | "failed" | "rolling_back" | "rolled_back" | "cancelled") | "active" | null;
+                view?: ("mine" | "decide" | "deploy") | null;
+                change_type?: ("add" | "modify" | "disable" | "remove") | null;
+                priority?: ("low" | "normal" | "high" | "critical") | null;
+                environment?: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
+                emergency?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-validate": {
+        parameters: {
+            query?: {
+                change_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-get_change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-edit": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-cancel": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-add_comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeComment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-prepare": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-discard": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                change_id: string;
+                deployment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                deployment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-release": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                change_id: string;
+                deployment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                deployment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-history": {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ChangeEventOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-decide": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                change_id: string;
+                stage_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                stage_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-submit": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "changes-withdraw": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

@@ -59,7 +59,9 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
 }) {
   const toast = useToast();
   const credential = integration?.credentials.find((c) => c.purpose === "read");
+  const writing = integration?.credentials.find((c) => c.purpose === "write");
   const [form, setForm] = useState({
+    writeVault: writing?.vault_name ?? "", writeSecret: writing?.secret_name ?? "", account: writing?.account_name ?? "",
     name: integration?.name ?? "", type: integration?.type ?? types[0]!.code, base_url: integration?.base_url ?? "",
     description: integration?.description ?? "", ca: integration?.ca_certificate ?? "", vault: credential?.vault_name ?? "", secret: credential?.secret_name ?? "",
     enabled: integration?.status !== "disabled", interval: String(integration?.sync_interval_minutes ?? 60),
@@ -89,6 +91,7 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
     const body = {
       name: form.name, base_url: type.needs_address ? form.base_url : null, description: form.description, sync_interval_minutes: Number(form.interval), ca_certificate: form.ca || null,
       credential: form.vault ? { vault_name: form.vault, secret_name: form.secret, expires_at: credential?.expires_at ?? null } : null,
+      write_credential: type.code === "panorama" && form.writeVault ? { vault_name: form.writeVault, secret_name: form.writeSecret, account_name: form.account, expires_at: writing?.expires_at ?? null } : null,
     };
     void run(integration ? "Integration saved" : "Integration added", () => integration
       ? api(`/integrations/${integration.id}`, { method: "PUT", version, body: { ...body, enabled: form.enabled } })
@@ -132,6 +135,19 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
               <TextField label="Secret name" pattern="[A-Za-z0-9\-]{1,127}" value={form.secret} onChange={set("secret")} />
             </div>
           </fieldset>}
+          {!simulated && type.code === "panorama" && (
+            <details className="rounded-md border border-line p-3" open={!!form.writeVault}>
+              <summary className="cursor-pointer text-sm font-medium">Credential for approved changes (optional)</summary>
+              <div className="mt-3 space-y-3">
+                <p className="text-sm text-muted">A separate Panorama account that only the executor uses. Keep it in a vault that the rest of the Hub cannot read. docs/change-management.md lists the rights it needs.</p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <TextField label="Vault for changes" pattern="[A-Za-z][A-Za-z0-9\-]{1,22}[A-Za-z0-9]" value={form.writeVault} onChange={set("writeVault")} />
+                  <TextField label="Secret for changes" required={!!form.writeVault} pattern="[A-Za-z0-9\-]{1,127}" value={form.writeSecret} onChange={set("writeSecret")} />
+                  <TextField label="Account name" required={!!form.writeVault} pattern="[A-Za-z0-9_.@\-]{1,63}" value={form.account} onChange={set("account")} />
+                </div>
+              </div>
+            </details>
+          )}
           {!simulated && type.needs_address && (
             <TextAreaField label="Certificate authority (optional)" hint="Needed when the system uses a certificate from your own certificate authority. Paste the public certificate in PEM format, never a private key."
               rows={4} value={form.ca} onChange={set("ca")} placeholder="-----BEGIN CERTIFICATE-----" />

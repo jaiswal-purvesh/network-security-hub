@@ -24,6 +24,13 @@ from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
 
 from app.modules.access.infrastructure import AccessRule, AccessRuleScope
 from app.modules.assessment.infrastructure import Finding, FindingEvent, RuleUsageState
+from app.modules.changes.infrastructure import (
+    BusinessApplication,
+    ChangeDeployment,
+    ChangeEvent,
+    ChangeRequest,
+    ChangeStage,
+)
 from app.modules.firewalls.infrastructure import Firewall, FirewallScope, HealthSample, Scope
 from app.modules.integrations.infrastructure import Integration
 from app.modules.jobs.infrastructure import SyncJob
@@ -85,14 +92,14 @@ def own_scopes(db: Session, roles: Iterable[str], groups: Iterable[str]) -> froz
     return frozenset(found)
 
 
-def apply(db: Session, own: frozenset[uuid.UUID] | None) -> None:
+def apply(db: Session, own: frozenset[uuid.UUID] | None, user_id: uuid.UUID) -> None:
     """Attach the limit to this session. Called once for each request, right after the user is known."""
     db.info.pop(_KEY, None)
     if own is not None:
-        db.info[_KEY] = _options(db, own)
+        db.info[_KEY] = _options(db, own, user_id)
 
 
-def _options(db: Session, own: frozenset[uuid.UUID]) -> list[Any]:
+def _options(db: Session, own: frozenset[uuid.UUID], user_id: uuid.UUID) -> list[Any]:
     tree = _all(db, select(Scope.id, Scope.parent_id, Scope.integration_id)).all()
     parents = {row.id: row.parent_id for row in tree}
     members = _all(
@@ -128,11 +135,20 @@ def _options(db: Session, own: frozenset[uuid.UUID]) -> list[Any]:
     # A firewall that is connected on its own gives its integration its name.
     systems = {row.integration_id for row in tree if row.id in seen}
 
+    # Requests of these groups, and the user's own: an application owner has to see what to decide on.
+    owned = select(BusinessApplication.id).where(BusinessApplication.owner_id == user_id).scalar_subquery()
+    mine = or_(
+        ChangeRequest.scope_id.in_(own), ChangeRequest.requester_id == user_id, ChangeRequest.application_id.in_(owned)
+    )
+    change_ids = select(ChangeRequest.id).where(mine).scalar_subquery()
+    requested = select(ChangeRequest.scope_id).where(mine).scalar_subquery()
+
     def limit(entity: Any, condition: Any) -> Any:
         return with_loader_criteria(entity, condition, include_aliases=True)
 
     return [
-        limit(Scope, Scope.id.in_(seen)),
+        # The device group of an own request, by name only: its firewalls and rules stay hidden.
+        limit(Scope, or_(Scope.id.in_(seen), Scope.id.in_(requested))),
         limit(Firewall, Firewall.id.in_(firewalls)),
         limit(FirewallScope, FirewallScope.scope_id.in_(own)),
         limit(HealthSample, HealthSample.firewall_id.in_(firewalls)),
@@ -146,6 +162,10 @@ def _options(db: Session, own: frozenset[uuid.UUID]) -> list[Any]:
         limit(PolicyTemplate, template_condition),
         limit(Integration, Integration.id.in_(systems)),
         limit(SyncJob, or_(SyncJob.integration_id.is_(None), SyncJob.integration_id.in_(systems))),
+        limit(ChangeRequest, mine),
+        limit(ChangeEvent, ChangeEvent.change_id.in_(change_ids)),
+        limit(ChangeStage, ChangeStage.change_id.in_(change_ids)),
+        limit(ChangeDeployment, ChangeDeployment.change_id.in_(change_ids)),
         # A copy holds the whole policy of a system.
         limit(PolicySnapshot, false()),
     ]

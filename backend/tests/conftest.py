@@ -47,6 +47,8 @@ from app.core.config import get_settings  # noqa: E402
 from app.core.db import get_sessionmaker  # noqa: E402
 from app.core.oidc import OidcClient  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.modules.changes.api import get_enqueue_change  # noqa: E402
+from app.modules.changes.application import seed as seed_changes  # noqa: E402
 from app.modules.identity.api import get_oidc  # noqa: E402
 from app.modules.identity.application import seed_roles  # noqa: E402
 from app.modules.jobs.api import get_enqueue  # noqa: E402
@@ -79,6 +81,8 @@ def clean(request, owner_engine) -> None:
                 "integration_credentials_references, notifications, sync_jobs, system_settings, "
                 "firewalls, scopes, firewall_scopes, health_samples, policy_rules, policy_objects, "
                 "policy_templates, policy_snapshots, policy_rule_events, policy_rule_usage, "
+                "business_applications, change_stage_settings, change_requests, change_stages, change_events, "
+                "change_deployments, change_steps, "
                 "rule_usage_states, emergency_accounts, "
                 "access_rules, access_rule_scopes, assessment_checks, assessment_runs, findings, finding_events "
                 "RESTART IDENTITY CASCADE"
@@ -88,6 +92,7 @@ def clean(request, owner_engine) -> None:
     with Session(owner_engine) as s:
         seed_roles(s)
         seed_settings(s)
+        seed_changes(s)
         s.commit()
 
 
@@ -108,11 +113,18 @@ def queued() -> list:
 
 
 @pytest.fixture
-def api(provider, queued):
+def handed_over() -> list:
+    """What was given to the worker and the executor for change requests: (what, deployment id)."""
+    return []
+
+
+@pytest.fixture
+def api(provider, queued, handed_over):
     app = create_app()
     client = OidcClient(get_settings(), http=provider)
     app.dependency_overrides[get_oidc] = lambda: client
     app.dependency_overrides[get_enqueue] = lambda: queued.append
+    app.dependency_overrides[get_enqueue_change] = lambda: lambda what, id_: handed_over.append((what, id_))
     return app
 
 
@@ -177,6 +189,7 @@ def simulator(monkeypatch) -> dict[str, str]:
     monkeypatch.setattr(infrastructure.httpx, "Client", client)
     monkeypatch.setattr("connectors.panos.client.time.sleep", lambda _: None)
     monkeypatch.setitem(panos_sim.STATE, "fault", "none")
+    monkeypatch.setattr("app.modules.changes.deployment._POLL_SECONDS", 0)
     panos_sim.change_policy({})
     return panos_sim.STATE
 

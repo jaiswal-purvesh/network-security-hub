@@ -26,7 +26,7 @@ def current_user(request: Request, db: Db, settings: Config) -> Principal:
     token = request.cookies.get(settings.session_cookie_name)
     principal = identity.authenticate(db, settings, token, client_ip(request))
     own = visibility.own_scopes(db, principal.roles, principal.groups)
-    visibility.apply(db, own)
+    visibility.apply(db, own, principal.user_id)
     return replace(principal, own_scopes=own)
 
 

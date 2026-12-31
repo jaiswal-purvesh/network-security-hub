@@ -74,6 +74,11 @@ def _rules(scope: str, rulebase: Any, node: Element) -> Iterator[NormalizedRule]
             yield _rule(scope, rulebase, kind, position, rule)
 
 
+def rule_of(scope: str, rulebase: Any, entry: Element) -> NormalizedRule:
+    """One rule outside its rulebase, so without a position."""
+    return _rule(scope, rulebase, "security", 0, entry)
+
+
 def _rule(scope: str, rulebase: Any, kind: RuleKind, position: int, r: Element) -> NormalizedRule:
     name = r.get("name")
     if not name:

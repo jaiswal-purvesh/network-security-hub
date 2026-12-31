@@ -27,7 +27,7 @@ from app.core.db import Base, UuidPk
 from app.core.vault import read_secret
 from app.modules.firewalls.domain import ENVIRONMENTS
 from app.modules.integrations.infrastructure import Integration
-from connectors.contracts import ConnectorError, FirewallConnector, Unreachable
+from connectors.contracts import ConnectorError, FirewallConnector, PolicyWriter, Unreachable
 from connectors.panos.client import PanosClient, tls_context
 from connectors.panos.connector import PanoramaConnector, StandaloneConnector
 
@@ -58,6 +58,8 @@ class Scope(UuidPk, InventoryColumns, Base):
     name: Mapped[str] = mapped_column(String(255))
     kind: Mapped[str] = mapped_column(String(20))
     parent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("scopes.id", ondelete="SET NULL"), index=True)
+
+    integration: Mapped[Integration] = relationship(viewonly=True)
 
 
 class Firewall(UuidPk, InventoryColumns, Base):
@@ -158,13 +160,41 @@ def open_connector(settings: Settings, row: Integration) -> FirewallConnector:
             raise ConnectorError("This simulated integration does not point at the simulator.")
         key, http = SIMULATOR_KEY, httpx.Client(timeout=30)
     else:
-        if not row.credentials:
+        reference = row.credential("read")
+        if reference is None:
             raise ConnectorError("Add the location of a read-only credential first.")
         _refuse_internal_address(row.base_url)
-        reference = row.credentials[0]
         key = read_secret(settings, reference.vault_name, reference.secret_name)
         http = httpx.Client(timeout=httpx.Timeout(60, connect=10), verify=tls_context(row.ca_certificate))
     return _CONNECTORS[row.type](PanosClient(row.base_url, key, http), close=http.close)
+
+
+def open_writer(settings: Settings, row: Integration) -> tuple[PolicyWriter, FirewallConnector]:
+    """A connection that can change a Panorama, and one that only reads it. For the executor alone."""
+    if not settings.executor:
+        raise ConnectorError("Only the executor process may change a firewall.")
+    if row.type != "panorama" or not row.base_url:
+        raise ConnectorError("Only a Panorama can be changed from the Hub.")
+    # Imported late, so no other process even loads it.
+    from connectors.panos.client import WritingClient
+    from connectors.panos.writer import PanoramaWriter
+
+    if row.data_origin == "simulated":
+        reader = open_connector(settings, row)
+        return PanoramaWriter(
+            WritingClient(row.base_url, SIMULATOR_KEY, httpx.Client(timeout=30)), "hub-changes"
+        ), reader
+    if not settings.changes_live_writes:
+        raise ConnectorError("Changes to real systems are switched off on the server.")
+    reference = row.credential("write")
+    if reference is None:
+        raise ConnectorError("The integration has no credential for changes.")
+    _refuse_internal_address(row.base_url)
+    key = read_secret(settings, reference.vault_name, reference.secret_name)
+    http = httpx.Client(timeout=httpx.Timeout(120, connect=10), verify=tls_context(row.ca_certificate))
+    client = WritingClient(row.base_url, key, http)
+    # Reading with the same account: the executor has no access to the other credential.
+    return PanoramaWriter(client, reference.account_name or ""), PanoramaConnector(client, close=http.close)
 
 
 def _refuse_internal_address(url: str) -> None:

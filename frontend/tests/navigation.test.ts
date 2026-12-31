@@ -12,7 +12,7 @@ describe("navigation", () => {
   });
   it("marks every module that is not built as coming soon", () => {
     const built = flatten(NAVIGATION).filter((i) => !i.soon);
-    expect(built.filter((i) => i.parent !== "Administration").map((i) => i.href)).toEqual(["/", "/firewalls", "/rule-analysis"]);
+    expect(built.filter((i) => i.parent !== "Administration").map((i) => i.href)).toEqual(["/", "/firewalls", "/rule-analysis", "/changes"]);
   });
   it("hides administration from someone without any administration right", () => {
     expect(visibleNavigation(["firewall:view"]).map((i) => i.title)).not.toContain("Administration");

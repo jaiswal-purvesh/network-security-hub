@@ -40,7 +40,7 @@ function RuleView() {
     <>
       <p className="mb-2 text-sm"><Link href="/firewalls/rules" className={LINK}>All rules</Link></p>
       <PageHeader title={r.name} description={r.description || undefined}
-        action={<div className="flex flex-wrap gap-2">{r.data_origin !== "live" && <StatusBadge status={r.data_origin} />}<RuleAction rule={r} /><StatusBadge status={r.enabled ? "enabled" : "disabled"} /></div>} />
+        action={<div className="flex flex-wrap gap-2">{r.data_origin !== "live" && <StatusBadge status={r.data_origin} />}<RuleAction rule={r} /><StatusBadge status={r.enabled ? "enabled" : "disabled"} />{can("change:create") && r.kind === "security" && r.rulebase !== "local" && !r.removed_at && <Link href={`/changes/new?rule=${r.id}`} className="inline-flex min-h-9 items-center rounded-md border border-field bg-surface px-3 text-sm font-medium hover:border-petrol hover:text-petrol-dark">Request a change</Link>}</div>} />
       <div className="space-y-5">
         {r.data_origin !== "live" && <p className="rounded-md border border-petrol/30 bg-petrol-tint px-4 py-2.5 text-sm text-petrol-dark"><strong className="font-semibold">Simulated data.</strong> This rule does not exist on a real firewall.</p>}
         {r.removed_at && <p className="rounded-md bg-warn-tint px-4 py-2.5 text-sm">{r.integration_name} no longer holds this rule. The Hub noticed on {dateTime(r.removed_at)}.</p>}
