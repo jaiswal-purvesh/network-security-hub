@@ -13,6 +13,7 @@ class Integration(UuidPk, Timestamps, Base):
         CheckConstraint("status IN ('not_connected', 'connected', 'error', 'disabled')", name="status"),
         CheckConstraint("verification IN ('unverified', 'verified')", name="verification"),
         CheckConstraint("data_origin IN ('live', 'simulated', 'demo')", name="data_origin"),
+        CheckConstraint("sign_in IS NULL OR sign_in IN ('oauth', 'basic')", name="sign_in"),
         CheckConstraint(
             "sync_interval_minutes = 0 OR sync_interval_minutes BETWEEN 15 AND 1440", name="sync_interval_minutes"
         ),
@@ -35,6 +36,8 @@ class Integration(UuidPk, Timestamps, Base):
     next_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Public certificate of a private certificate authority. Not a secret.
     ca_certificate: Mapped[str | None] = mapped_column(Text)
+    # How to sign in where a system offers more than one way. The account name is with the credential.
+    sign_in: Mapped[str | None] = mapped_column(String(10))
     version: Mapped[int] = mapped_column(default=1, server_default="1")
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
@@ -61,7 +64,8 @@ class CredentialReference(UuidPk, Timestamps, Base):
     integration_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("integrations.id", ondelete="CASCADE"))
     purpose: Mapped[str] = mapped_column(String(10))
     vault_provider: Mapped[str] = mapped_column(String(30), default="azure_key_vault")
-    # The account on the system that a write credential belongs to. Its own work is told apart by this name.
+    # The account the secret belongs to. For Panorama only with a write credential: the Hub tells its own work by it.
+    # For ServiceNow the user name or the client id.
     account_name: Mapped[str | None] = mapped_column(String(63))
     vault_name: Mapped[str] = mapped_column(String(100))
     secret_name: Mapped[str] = mapped_column(String(127))

@@ -33,7 +33,7 @@ function Integrations() {
   const selected = data?.find((i) => i.id === open);
   return (
     <>
-      <PageHeader title="Integrations" description="Systems the Hub reads from. Panorama and standalone Palo Alto firewalls can connect now. Other types can be registered and connect when their connector is delivered."
+      <PageHeader title="Integrations" description="Systems the Hub reads from. Panorama, standalone Palo Alto firewalls and ServiceNow can connect now. Other types can be registered and connect when their connector is delivered."
         action={manage && <Button variant="primary" onClick={() => show("new")}>Add integration</Button>} />
       <Panel flush>
         <DataTable caption="Integrations" rows={data} rowKey={(i) => i.id} error={error} onRetry={() => mutate()} onOpen={(i) => show(i.id)}
@@ -63,7 +63,7 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
   const [form, setForm] = useState({
     writeVault: writing?.vault_name ?? "", writeSecret: writing?.secret_name ?? "", account: writing?.account_name ?? "",
     name: integration?.name ?? "", type: integration?.type ?? types[0]!.code, base_url: integration?.base_url ?? "",
-    description: integration?.description ?? "", ca: integration?.ca_certificate ?? "", vault: credential?.vault_name ?? "", secret: credential?.secret_name ?? "",
+    description: integration?.description ?? "", ca: integration?.ca_certificate ?? "", vault: credential?.vault_name ?? "", reader: credential?.account_name ?? "", signIn: integration?.sign_in ?? "oauth", secret: credential?.secret_name ?? "",
     enabled: integration?.status !== "disabled", interval: String(integration?.sync_interval_minutes ?? 60),
   });
   const simulated = integration !== undefined && integration.data_origin !== "live";
@@ -74,6 +74,7 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
   const [confirming, setConfirming] = useState(false);
   const [problem, setProblem] = useState("");
   const type = types.find((t) => t.code === form.type)!;
+  const snow = type.code === "servicenow";
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
 
   const run = async (done: string, call: () => Promise<unknown>) => {
@@ -90,8 +91,9 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
     if (Boolean(form.vault) !== Boolean(form.secret)) { setProblem("Give both the vault and the secret name, or leave both empty."); return; }
     const body = {
       name: form.name, base_url: type.needs_address ? form.base_url : null, description: form.description, sync_interval_minutes: Number(form.interval), ca_certificate: form.ca || null,
-      credential: form.vault ? { vault_name: form.vault, secret_name: form.secret, expires_at: credential?.expires_at ?? null } : null,
-      write_credential: type.code === "panorama" && form.writeVault ? { vault_name: form.writeVault, secret_name: form.writeSecret, account_name: form.account, expires_at: writing?.expires_at ?? null } : null,
+      credential: form.vault ? { vault_name: form.vault, secret_name: form.secret, account_name: snow ? form.reader : null, expires_at: credential?.expires_at ?? null } : null,
+      sign_in: snow ? form.signIn : null,
+      write_credential: (type.code === "panorama" || snow) && form.writeVault ? { vault_name: form.writeVault, secret_name: form.writeSecret, account_name: form.account, expires_at: writing?.expires_at ?? null } : null,
     };
     void run(integration ? "Integration saved" : "Integration added", () => integration
       ? api(`/integrations/${integration.id}`, { method: "PUT", version, body: { ...body, enabled: form.enabled } })
@@ -120,7 +122,7 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
             {types.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
           </SelectField>
           <TextField label="Name" required minLength={2} maxLength={100} value={form.name} onChange={set("name")} />
-          {type.needs_address && <TextField label="Address" required type="url" pattern="https://.+" placeholder="https://panorama.example.com" value={form.base_url} onChange={set("base_url")} disabled={simulated} />}
+          {type.needs_address && <TextField label="Address" required type="url" pattern="https://.+" placeholder={snow ? "https://company.service-now.com" : "https://panorama.example.com"} value={form.base_url} onChange={set("base_url")} disabled={simulated} />}
           <TextField label="Description" maxLength={500} value={form.description} onChange={set("description")} />
           {type.connector_available && (
             <SelectField label="Synchronise" value={form.interval} onChange={set("interval")} hint="A failed synchronisation is tried again after 1, 5 and 15 minutes.">
@@ -129,21 +131,23 @@ function IntegrationDialog({ integration, types, readOnly, onClose, onSaved }: {
           )}
           {!simulated && <fieldset className="space-y-3 rounded-md border border-line p-3">
             <legend className="px-1 text-sm font-medium">Read-only credential in Azure Key Vault</legend>
-            <p className="text-sm text-muted">Only the location is stored. Never enter the API key or password itself. Use an account with the role Superuser (read-only).</p>
+            <p className="text-sm text-muted">Only the location is stored. Never enter the API key or password itself. {snow ? "Use an account that may only read requested items (sc_req_item) and their answers. docs/servicenow.md lists the rights." : "Use an account with the role Superuser (read-only)."}</p>
+            {snow && <SelectField label="Sign in with" value={form.signIn} onChange={set("signIn")}><option value="oauth">OAuth client credentials (recommended)</option><option value="basic">User name and password</option></SelectField>}
             <div className="grid gap-3 sm:grid-cols-2">
               <TextField label="Vault name" pattern="[A-Za-z][A-Za-z0-9\-]{1,22}[A-Za-z0-9]" value={form.vault} onChange={set("vault")} />
               <TextField label="Secret name" pattern="[A-Za-z0-9\-]{1,127}" value={form.secret} onChange={set("secret")} />
+              {snow && <TextField label={form.signIn === "oauth" ? "Client ID" : "User name"} required={!!form.vault} pattern="[A-Za-z0-9_.@\-]{1,63}" value={form.reader} onChange={set("reader")} />}
             </div>
           </fieldset>}
-          {!simulated && type.code === "panorama" && (
+          {!simulated && (type.code === "panorama" || snow) && (
             <details className="rounded-md border border-line p-3" open={!!form.writeVault}>
-              <summary className="cursor-pointer text-sm font-medium">Credential for approved changes (optional)</summary>
+              <summary className="cursor-pointer text-sm font-medium">{snow ? "Credential for work notes (optional)" : "Credential for approved changes (optional)"}</summary>
               <div className="mt-3 space-y-3">
-                <p className="text-sm text-muted">A separate Panorama account that only the executor uses. Keep it in a vault that the rest of the Hub cannot read. docs/change-management.md lists the rights it needs.</p>
+                <p className="text-sm text-muted">{snow ? "Without it the Hub only reads. With it, people can add internal work notes to a ticket. The Hub never changes, closes or fulfils a ticket. It may be the same account." : "A separate Panorama account that only the executor uses. Keep it in a vault that the rest of the Hub cannot read. docs/change-management.md lists the rights it needs."}</p>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <TextField label="Vault for changes" pattern="[A-Za-z][A-Za-z0-9\-]{1,22}[A-Za-z0-9]" value={form.writeVault} onChange={set("writeVault")} />
-                  <TextField label="Secret for changes" required={!!form.writeVault} pattern="[A-Za-z0-9\-]{1,127}" value={form.writeSecret} onChange={set("writeSecret")} />
-                  <TextField label="Account name" required={!!form.writeVault} pattern="[A-Za-z0-9_.@\-]{1,63}" value={form.account} onChange={set("account")} />
+                  <TextField label={snow ? "Vault for work notes" : "Vault for changes"} pattern="[A-Za-z][A-Za-z0-9\-]{1,22}[A-Za-z0-9]" value={form.writeVault} onChange={set("writeVault")} />
+                  <TextField label={snow ? "Secret for work notes" : "Secret for changes"} required={!!form.writeVault} pattern="[A-Za-z0-9\-]{1,127}" value={form.writeSecret} onChange={set("writeSecret")} />
+                  <TextField label={snow ? (form.signIn === "oauth" ? "Client ID for work notes" : "User name for work notes") : "Account name"} required={!!form.writeVault} pattern="[A-Za-z0-9_.@\-]{1,63}" value={form.account} onChange={set("account")} />
                 </div>
               </div>
             </details>

@@ -16,7 +16,7 @@ export function SyncButton({ label, only, onStarted }: { label: string; only?: "
   const { data } = useSWR<Integration[]>(allowed ? "/integrations" : null);
   const [busy, setBusy] = useState(false);
   if (!allowed) return null;
-  const systems = (data ?? []).filter((i) => i.connector_available && i.status !== "disabled" && (i.data_origin === "simulated" || i.credentials.length > 0) && (!only || i.type === only));
+  const systems = (data ?? []).filter((i) => i.type !== "servicenow" && i.connector_available && i.status !== "disabled" && (i.data_origin === "simulated" || i.credentials.length > 0) && (!only || i.type === only));
   const start = async () => {
     setBusy(true);
     let started = 0, problem = "";

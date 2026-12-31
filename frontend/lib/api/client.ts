@@ -54,6 +54,14 @@ export type ChangeCheck = Schemas["CheckResult"];
 export type ChangeValidation = Schemas["ValidationOut"];
 export type ChangeStageSetting = Schemas["StageSettingOut"];
 export type BusinessApplication = Schemas["ApplicationOut"];
+export type Ticket = Schemas["TicketOut"];
+export type TicketRow = Schemas["TicketRow"];
+export type TicketEvent = Schemas["TicketEventOut"];
+export type TicketSummary = Schemas["TicketSummary"];
+export type TicketImport = Schemas["ImportedOut"];
+export type TicketFile = Schemas["FileOut"];
+export type TicketFields = Schemas["FieldMapOut"];
+export type ServiceNowConnection = Schemas["ConnectionOut"];
 export type Page<T> = { items: T[]; next_cursor: string | null };
 
 export class ApiError extends Error {

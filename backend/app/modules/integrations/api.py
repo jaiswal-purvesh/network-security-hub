@@ -17,7 +17,11 @@ from app.modules.jobs.api import JobOut, get_enqueue
 router = APIRouter(prefix="/integrations", tags=["Integrations"])
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
-TypeCode = Literal["panorama", "panos", "scm", "fortigate", "azure_firewall", "aws", "azure", "oci", "gcp", "akamai"]
+TypeCode = Literal[
+    "panorama", "panos", "servicenow", "scm", "fortigate", "azure_firewall", "aws", "azure", "oci", "gcp", "akamai",
+]  # fmt: skip
+SignIn = Literal["oauth", "basic"]
+Account = Annotated[str, Field(pattern=r"^[A-Za-z0-9_.@-]{1,63}$")]
 
 
 class CredentialIn(BaseModel):
@@ -27,12 +31,14 @@ class CredentialIn(BaseModel):
     vault_name: Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]$")]
     secret_name: Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,127}$")]
     expires_at: AwareDatetime | None = None
+    # ServiceNow: the user name or the client id.
+    account_name: Account | None = None
 
 
 class WriteCredentialIn(CredentialIn):
-    """The account the executor uses for approved changes. Panorama only."""
+    """Panorama: the account the executor uses for approved changes. ServiceNow: the account for work notes."""
 
-    account_name: Annotated[str, Field(pattern=r"^[A-Za-z0-9_.@-]{1,63}$")]
+    account_name: Account  # type: ignore[assignment]
 
 
 class CredentialOut(BaseModel):
@@ -54,10 +60,11 @@ class IntegrationIn(BaseModel):
     ca_certificate: Annotated[str, Field(max_length=20_000)] | None = None
     # 0 means only by hand.
     sync_interval_minutes: Literal[0, 15, 30, 60, 120, 240, 480, 720, 1440] = 60
+    sign_in: SignIn | None = None  # ServiceNow only
 
     def credential_input(self) -> integrations.CredentialInput | None:
         c = self.credential
-        return integrations.CredentialInput(c.vault_name, c.secret_name, c.expires_at) if c else None
+        return integrations.CredentialInput(c.vault_name, c.secret_name, c.expires_at, c.account_name) if c else None
 
     def write_input(self) -> integrations.CredentialInput | None:
         c = self.write_credential
@@ -88,6 +95,7 @@ class IntegrationOut(BaseModel):
     last_checked_at: datetime | None
     last_synced_at: datetime | None
     sync_interval_minutes: int
+    sign_in: SignIn | None
     next_sync_at: datetime | None
     ca_certificate: str | None
     credentials: list[CredentialOut]
@@ -138,7 +146,7 @@ def create(body: IntegrationCreate, db: Db, principal: CanManage, response: Resp
         db, principal, name=body.name, type_=body.type, base_url=body.base_url,
         description=body.description, credential=body.credential_input(),
         write_credential=body.write_input(), ca_certificate=body.ca_certificate,
-        sync_interval_minutes=body.sync_interval_minutes,
+        sync_interval_minutes=body.sync_interval_minutes, sign_in=body.sign_in,
     )  # fmt: skip
     response.headers["ETag"] = f'"{row.version}"'
     return IntegrationOut.of(row)
@@ -165,7 +173,7 @@ def edit(
         description=body.description, enabled=body.enabled, credential=body.credential_input(),
         write_credential=body.write_input(),
         ca_certificate=body.ca_certificate,
-        sync_interval_minutes=body.sync_interval_minutes,
+        sync_interval_minutes=body.sync_interval_minutes, sign_in=body.sign_in,
     )  # fmt: skip
     response.headers["ETag"] = f'"{row.version}"'
     return IntegrationOut.of(row)

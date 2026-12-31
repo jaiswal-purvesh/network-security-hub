@@ -8,7 +8,8 @@ What a limited user sees:
   - the firewalls in their device groups, and in every group below them
   - every rule that reaches one of these firewalls, so also rules of the groups above
   - findings, history and usage of these rules, and the objects of these groups and the groups above
-  - connected systems, and their jobs, that hold one of these groups
+  - connected systems, and their jobs, that hold one of these groups, and ServiceNow
+  - tickets they brought in or asked for themselves: until its path is known, a ticket belongs to no device group
 
 The audit log is not limited: it is one chain, and `audit:view` is for people who oversee the whole platform.
 """
@@ -32,6 +33,7 @@ from app.modules.changes.infrastructure import (
     ChangeStage,
 )
 from app.modules.firewalls.infrastructure import Firewall, FirewallScope, HealthSample, Scope
+from app.modules.identity.infrastructure import User
 from app.modules.integrations.infrastructure import Integration
 from app.modules.jobs.infrastructure import SyncJob
 from app.modules.policies.infrastructure import (
@@ -44,6 +46,7 @@ from app.modules.policies.infrastructure import (
 )
 from app.modules.settings.domain import DEFINITIONS
 from app.modules.settings.infrastructure import SystemSetting
+from app.modules.tickets.infrastructure import Ticket, TicketComment, TicketEvent
 
 SWITCH = "access.limit_by_device_group"
 _KEY = "nsh_visibility"
@@ -143,6 +146,11 @@ def _options(db: Session, own: frozenset[uuid.UUID], user_id: uuid.UUID) -> list
     change_ids = select(ChangeRequest.id).where(mine).scalar_subquery()
     requested = select(ChangeRequest.scope_id).where(mine).scalar_subquery()
 
+    email = select(func.lower(User.email)).where(User.id == user_id).scalar_subquery()
+    own_tickets = or_(Ticket.added_by_id == user_id, func.lower(Ticket.requested_by_email) == email)
+    ticket_ids = select(Ticket.id).where(own_tickets).scalar_subquery()
+    connected = or_(Integration.id.in_(systems), Integration.type == "servicenow")
+
     def limit(entity: Any, condition: Any) -> Any:
         return with_loader_criteria(entity, condition, include_aliases=True)
 
@@ -160,12 +168,18 @@ def _options(db: Session, own: frozenset[uuid.UUID], user_id: uuid.UUID) -> list
         limit(FindingEvent, FindingEvent.finding_id.in_(select(Finding.id).where(Finding.rule_id.in_(rule_ids)))),
         limit(PolicyObject, PolicyObject.scope_id.in_(seen)),
         limit(PolicyTemplate, template_condition),
-        limit(Integration, Integration.id.in_(systems)),
-        limit(SyncJob, or_(SyncJob.integration_id.is_(None), SyncJob.integration_id.in_(systems))),
+        limit(Integration, connected),
+        limit(
+            SyncJob,
+            or_(SyncJob.integration_id.is_(None), SyncJob.integration_id.in_(select(Integration.id).where(connected))),
+        ),
         limit(ChangeRequest, mine),
         limit(ChangeEvent, ChangeEvent.change_id.in_(change_ids)),
         limit(ChangeStage, ChangeStage.change_id.in_(change_ids)),
         limit(ChangeDeployment, ChangeDeployment.change_id.in_(change_ids)),
+        limit(Ticket, own_tickets),
+        limit(TicketEvent, TicketEvent.ticket_id.in_(ticket_ids)),
+        limit(TicketComment, TicketComment.ticket_id.in_(ticket_ids)),
         # A copy holds the whole policy of a system.
         limit(PolicySnapshot, false()),
     ]

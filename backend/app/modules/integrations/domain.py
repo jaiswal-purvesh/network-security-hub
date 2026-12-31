@@ -21,6 +21,7 @@ TYPES: dict[str, IntegrationType] = {
     for t in (
         IntegrationType("panorama", "Palo Alto Panorama", 3, True, connector_available=True),
         IntegrationType("panos", "Palo Alto firewall (standalone)", 3, True, connector_available=True),
+        IntegrationType("servicenow", "ServiceNow", 5, True, connector_available=True),
         IntegrationType("scm", "Strata Cloud Manager", 4, False),
         IntegrationType("fortigate", "FortiGate firewall", 4, True),
         IntegrationType("azure_firewall", "Azure Firewall", 4, False),

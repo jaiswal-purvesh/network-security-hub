@@ -6,7 +6,7 @@ import useSWR from "swr";
 import type { Page } from "@/lib/api/client";
 
 /** Cursor pages with a way back. Changing a filter returns to the first page. */
-export function usePages<T>(path: string, filters: Record<string, string | undefined>, options?: { refreshInterval?: number }) {
+export function usePages<T>(path: string, filters: Record<string, string | undefined>, options?: { refreshInterval?: number | ((latest?: Page<T>) => number) }) {
   const query = new URLSearchParams();
   for (const [k, v] of Object.entries(filters)) if (v) query.set(k, v);
   const base = `${path}?${query}`;

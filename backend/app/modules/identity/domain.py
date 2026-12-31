@@ -24,6 +24,10 @@ PERMISSIONS: dict[str, str] = {
     "change:implement": "Prepare the deployment or the rollback of an approved change",
     "change:release": "Release a prepared deployment to the firewalls",
     "change:configure": "Set up application owners and approval stages",
+    "ticket:view": "View ServiceNow tickets",
+    "ticket:manage": "Bring in, refresh and pause ServiceNow tickets",
+    "ticket:comment": "Write a work note to a ServiceNow ticket",
+    "ticket:configure": "Set where each ticket field is found in ServiceNow",
     "integration:view": "View integrations and their status",
     "integration:manage": "Add, edit and remove integrations",
     "integration:sync": "Start a synchronisation",
@@ -49,11 +53,12 @@ FRESH_MFA = frozenset(
         "change:implement",
         "change:release",
         "change:configure",
+        "ticket:configure",
     }
 )
 EMERGENCY_TENANT = "emergency"
 
-_READ = {"firewall:view", "policy:view", "analysis:view", "backup:view", "change:view"}
+_READ = {"firewall:view", "policy:view", "analysis:view", "backup:view", "change:view", "ticket:view"}
 
 
 @dataclass(frozen=True)
@@ -86,6 +91,7 @@ ROLES: tuple[RoleDefinition, ...] = (
                 "settings:view",
                 "settings:manage",
                 "change:configure",
+                "ticket:configure",
             }
         ),
     ),
@@ -106,6 +112,8 @@ ROLES: tuple[RoleDefinition, ...] = (
                 "change:implement",
                 "change:release",
                 "change:decide",
+                "ticket:manage",
+                "ticket:comment",
                 "integration:view",
                 "integration:sync",
                 "job:view",
@@ -116,7 +124,17 @@ ROLES: tuple[RoleDefinition, ...] = (
         "change_approver",
         "Change Approver",
         "Approves changes and risk exceptions. Cannot create them.",
-        frozenset(_READ | {"data:export", "exception:approve", "change:approve", "change:decide", "change:release"}),
+        frozenset(
+            _READ
+            | {
+                "data:export",
+                "exception:approve",
+                "change:approve",
+                "change:decide",
+                "change:release",
+                "ticket:comment",
+            }
+        ),
     ),
     RoleDefinition(
         "security_analyst",
@@ -131,6 +149,7 @@ ROLES: tuple[RoleDefinition, ...] = (
                 "finding:manage",
                 "assessment:manage",
                 "change:decide",
+                "ticket:comment",
             }
         ),
     ),

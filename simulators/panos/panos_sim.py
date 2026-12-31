@@ -17,9 +17,11 @@ from xml.sax.saxutils import escape
 
 import config_store
 import policy_data
+import snow_sim
 from fastapi import Body, FastAPI, Form, Header, Response
 
 app = FastAPI(title="PAN-OS simulator", docs_url=None, redoc_url=None)
+app.include_router(snow_sim.router)
 KEY = "simulator-key"
 STATE = {"fault": "none"}
 

@@ -1,5 +1,5 @@
 import {
-  Activity, BadgeCheck, Boxes, ChartNoAxesColumn, CloudCog, FileChartColumn, Flame, GitPullRequestArrow, Globe,
+  Activity, BadgeCheck, Boxes, ChartNoAxesColumn, CloudCog, FileChartColumn, Flame, GitPullRequestArrow, Globe, Inbox,
   LayoutDashboard, ListFilter, Network, Server, Settings, Waypoints, type LucideIcon,
 } from "lucide-react";
 
@@ -23,6 +23,7 @@ export const NAVIGATION: NavItem[] = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard },
   { title: "Firewall Management", href: "/firewalls", icon: Flame },
   { title: "Rule Analysis", href: "/rule-analysis", icon: ListFilter, anyOf: ["analysis:view"] },
+  { title: "ServiceNow RITMs", href: "/tickets", icon: Inbox, anyOf: ["ticket:view"] },
   { title: "Change Management", href: "/changes", icon: GitPullRequestArrow, anyOf: ["change:view"] },
   { title: "Cloud Security", href: "/cloud-security", icon: CloudCog, children: [
     cloud("AWS", "aws", "accounts, VPCs, security groups and network ACLs"),
@@ -51,6 +52,7 @@ export const NAVIGATION: NavItem[] = [
     { title: "Access by device group", href: "/administration/access", anyOf: ["user:view"] },
     { title: "Roles", href: "/administration/roles", anyOf: ["user:view"] },
     { title: "Change approvals", href: "/administration/change-approvals", anyOf: ["change:configure"] },
+    { title: "ServiceNow fields", href: "/administration/ticket-fields", anyOf: ["ticket:configure"] },
     { title: "Background jobs", href: "/administration/jobs", anyOf: ["job:view"] },
     { title: "Audit log", href: "/administration/audit", anyOf: ["audit:view"] },
     { title: "Settings", href: "/administration/settings", anyOf: ["settings:view"] },

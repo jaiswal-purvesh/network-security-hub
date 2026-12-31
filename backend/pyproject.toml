@@ -19,10 +19,11 @@ dependencies = [
   "celery[redis]>=5.7,<5.8",
   "defusedxml>=0.7.1,<0.8",
   "xlsxwriter>=3.3,<4",
+  "openpyxl>=3.1,<4",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9.2", "pytest-cov>=7", "ruff>=0.17", "import-linter>=2.18", "mypy>=1.18", "types-defusedxml", "pip-audit>=2.9", "python-multipart>=0.0.20", "openpyxl>=3.1"]
+dev = ["pytest>=9.2", "pytest-cov>=7", "ruff>=0.17", "import-linter>=2.18", "mypy>=1.18", "types-defusedxml", "pip-audit>=2.9", "python-multipart>=0.0.20"]
 
 [build-system]
 requires = ["setuptools>=80"]
@@ -44,7 +45,7 @@ select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
 ignore = ["B008", "RUF012"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S"]
+"tests/**" = ["S", "E501"]
 "migrations/**" = ["E501", "S608"]
 
 [tool.mypy]
@@ -64,7 +65,7 @@ containers = [
   "app.modules.identity", "app.modules.audit", "app.modules.integrations",
   "app.modules.notifications", "app.modules.jobs", "app.modules.settings", "app.modules.firewalls",
   "app.modules.policies", "app.modules.assessment", "app.modules.access",
-  "app.modules.changes",
+  "app.modules.changes", "app.modules.tickets",
 ]
 
 [[tool.importlinter.contracts]]

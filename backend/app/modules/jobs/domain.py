@@ -3,7 +3,9 @@ JOB_TYPES = {
     "platform.cleanup": "Clean up old records",
     "assessment.run": "Assess the firewall rules",
     "integration.test": "Test a connection",
-    "integration.sync": "Synchronise firewalls and rules",
+    "integration.sync": "Synchronise",
+    "tickets.fetch": "Read tickets from ServiceNow",
+    "tickets.notes": "Write work notes to ServiceNow",
 }
 FINISHED = ("succeeded", "failed")
 

@@ -69,16 +69,26 @@ def _set_credential(row: Integration, given: CredentialInput | None, purpose: st
             row.credentials.remove(existing)
         return
     if purpose == "write":
-        if row.type != "panorama":
-            raise Unprocessable("Only a Panorama can be changed from the Hub, so only it takes a write credential.")
+        if row.type not in ("panorama", "servicenow"):
+            raise Unprocessable("The Hub only reads from this type of system, so it takes no credential for writing.")
         reading = row.credential("read")
-        if reading and (reading.vault_name, reading.secret_name) == (given.vault_name, given.secret_name):
+        if (
+            row.type == "panorama"
+            and reading
+            and (reading.vault_name, reading.secret_name) == (given.vault_name, given.secret_name)
+        ):
             raise Unprocessable("Use a separate account for changes, not the one that reads.")
+    if row.type == "servicenow" and not given.account_name:
+        raise Unprocessable("ServiceNow needs the user name or client id that belongs to the secret.")
     if existing is None:
         existing = CredentialReference(purpose=purpose, vault_provider="azure_key_vault")
         row.credentials.append(existing)
     existing.vault_name, existing.secret_name = given.vault_name, given.secret_name
     existing.expires_at, existing.account_name = given.expires_at, given.account_name
+
+
+def _sign_in(type_: str, given: str | None) -> str | None:
+    return (given or "oauth") if type_ == "servicenow" else None
 
 
 def _commit(db: Session) -> None:
@@ -101,11 +111,12 @@ def create(
     write_credential: CredentialInput | None = None,
     ca_certificate: str | None = None,
     sync_interval_minutes: int = 60,
+    sign_in: str | None = None,
 ) -> Integration:
     row = Integration(
         id=uuid.uuid4(), name=name, type=type_, base_url=_address(type_, base_url), description=description,
         status="not_connected", created_by=principal.user_id, ca_certificate=_certificate(ca_certificate),
-        sync_interval_minutes=sync_interval_minutes,
+        sync_interval_minutes=sync_interval_minutes, sign_in=_sign_in(type_, sign_in),
     )  # fmt: skip
     _set_credential(row, credential)
     _set_credential(row, write_credential, "write")
@@ -145,6 +156,7 @@ def edit(
     write_credential: CredentialInput | None = None,
     ca_certificate: str | None = None,
     sync_interval_minutes: int = 60,
+    sign_in: str | None = None,
 ) -> Integration:
     row = db.scalar(select(Integration).where(Integration.id == integration_id).with_for_update(of=Integration))
     if row is None:
@@ -170,6 +182,7 @@ def edit(
         _set_credential(row, credential)
         _set_credential(row, write_credential, "write")
         row.ca_certificate = _certificate(ca_certificate)
+        row.sign_in = _sign_in(row.type, sign_in)
     row.updated_at = func.now()  # makes the version move even when only the credential changed
     if sync_interval_minutes != row.sync_interval_minutes:
         row.sync_interval_minutes = sync_interval_minutes
@@ -200,7 +213,7 @@ def remove(db: Session, principal: Principal, integration_id: uuid.UUID) -> None
     except IntegrityError as exc:
         db.rollback()
         raise Conflict(
-            "This system has change requests, and their history has to stay. Disable the integration instead.",
+            "Its change requests or tickets need their history. Disable the integration instead.",
             code="has_changes",
         ) from exc
     identity.record(
@@ -233,6 +246,7 @@ def seed_simulated(db: Session, simulator_url: str) -> None:
     for name, type_, path in (
         ("Simulated Panorama", "panorama", "/panorama"),
         ("Simulated branch firewall", "panos", "/standalone"),
+        ("Simulated ServiceNow", "servicenow", "/servicenow"),
     ):
         address = simulator_url.rstrip("/") + path
         if db.scalar(select(Integration.id).where(Integration.base_url == address)) is None:

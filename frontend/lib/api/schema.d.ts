@@ -1614,6 +1614,229 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ticket-fields/{integration_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where each ticket field is found in ServiceNow */
+        get: operations["tickets-fields"];
+        /** Change where the fields are found (needs If-Match) */
+        put: operations["tickets-save_fields"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List ServiceNow tickets */
+        get: operations["tickets-list_tickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The connected ServiceNow systems */
+        get: operations["tickets-connections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the filtered tickets */
+        get: operations["tickets-export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring in tickets by number */
+        post: operations["tickets-import_tickets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/read-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find ticket numbers in an Excel or CSV file. Nothing is imported */
+        post: operations["tickets-read_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many tickets are in each status */
+        get: operations["tickets-summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{ticket_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One ticket with its history */
+        get: operations["tickets-get"];
+        put?: never;
+        post?: never;
+        /** Remove a number that ServiceNow does not know */
+        delete: operations["tickets-remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{ticket_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write an internal work note */
+        post: operations["tickets-comment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{ticket_id}/comments/{comment_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a work note again that failed */
+        post: operations["tickets-retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{ticket_id}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put on hold (needs If-Match) */
+        post: operations["tickets-hold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{ticket_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the ticket again */
+        post: operations["tickets-refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{ticket_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Continue after a hold (needs If-Match) */
+        post: operations["tickets-resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -2345,11 +2568,6 @@ export interface components {
              */
             comment: string;
         };
-        /** CommentIn */
-        CommentIn: {
-            /** Comment */
-            comment: string;
-        };
         /** ConfirmIn */
         ConfirmIn: {
             /**
@@ -2363,6 +2581,32 @@ export interface components {
              */
             password: string;
         };
+        /** ConnectionOut */
+        ConnectionOut: {
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Synced At */
+            last_synced_at: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_connected" | "connected" | "error" | "disabled";
+            /** Status Detail */
+            status_detail: string | null;
+            /** Sync Interval Minutes */
+            sync_interval_minutes: number;
+        };
         /** CountOut */
         CountOut: {
             /** Count */
@@ -2373,6 +2617,8 @@ export interface components {
          * @description Where the secret is kept. There is deliberately no field for the secret itself.
          */
         CredentialIn: {
+            /** Account Name */
+            account_name?: string | null;
             /** Expires At */
             expires_at?: string | null;
             /** Secret Name */
@@ -2667,6 +2913,70 @@ export interface components {
              * Format: date
              */
             until: string;
+        };
+        /** FieldChange */
+        FieldChange: {
+            /** After */
+            after: string;
+            /** Before */
+            before: string;
+            /** Field */
+            field: string;
+        };
+        /** FieldMapIn */
+        FieldMapIn: {
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+        };
+        /** FieldMapOut */
+        FieldMapOut: {
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Fields */
+            fields: components["schemas"]["FieldOut"][];
+            /**
+             * Integration Id
+             * Format: uuid
+             */
+            integration_id: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+        };
+        /** FieldOut */
+        FieldOut: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Needed */
+            needed: boolean;
+            /** Source */
+            source: string;
+        };
+        /** FileIn */
+        FileIn: {
+            /** Content */
+            content: string;
+            /** Name */
+            name: string;
+        };
+        /** FileOut */
+        FileOut: {
+            /** Invalid */
+            invalid: string[];
+            /** Numbers */
+            numbers: string[];
+            /** Repeated */
+            repeated: string[];
+            /** Where */
+            where: string;
         };
         /** FindingCount */
         FindingCount: {
@@ -3003,7 +3313,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "firewall" | "rule" | "change" | "user" | "integration" | "role";
+            kind: "firewall" | "rule" | "change" | "ticket" | "user" | "integration" | "role";
             /** Link */
             link: string;
             /** Subtitle */
@@ -3022,6 +3332,11 @@ export interface components {
             last_hit_at: string | null;
             /** Read At */
             read_at: string | null;
+        };
+        /** HoldIn */
+        HoldIn: {
+            /** Reason */
+            reason: string;
         };
         /** ImportIn */
         ImportIn: {
@@ -3043,6 +3358,17 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["LineOut"][];
         };
+        /** ImportedOut */
+        ImportedOut: {
+            /** Added */
+            added: string[];
+            /** Invalid */
+            invalid: string[];
+            /** Known */
+            known: string[];
+            /** Repeated */
+            repeated: string[];
+        };
         /** IntegrationCreate */
         IntegrationCreate: {
             /** Base Url */
@@ -3057,6 +3383,8 @@ export interface components {
             description: string;
             /** Name */
             name: string;
+            /** Sign In */
+            sign_in?: ("oauth" | "basic") | null;
             /**
              * Sync Interval Minutes
              * @default 60
@@ -3067,7 +3395,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "panorama" | "panos" | "scm" | "fortigate" | "azure_firewall" | "aws" | "azure" | "oci" | "gcp" | "akamai";
+            type: "panorama" | "panos" | "servicenow" | "scm" | "fortigate" | "azure_firewall" | "aws" | "azure" | "oci" | "gcp" | "akamai";
             write_credential?: components["schemas"]["WriteCredentialIn"] | null;
         };
         /** IntegrationOut */
@@ -3107,6 +3435,8 @@ export interface components {
             name: string;
             /** Next Sync At */
             next_sync_at: string | null;
+            /** Sign In */
+            sign_in: ("oauth" | "basic") | null;
             /**
              * Status
              * @enum {string}
@@ -3120,7 +3450,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "panorama" | "panos" | "scm" | "fortigate" | "azure_firewall" | "aws" | "azure" | "oci" | "gcp" | "akamai";
+            type: "panorama" | "panos" | "servicenow" | "scm" | "fortigate" | "azure_firewall" | "aws" | "azure" | "oci" | "gcp" | "akamai";
             /** Type Name */
             type_name: string;
             /**
@@ -3155,6 +3485,8 @@ export interface components {
             enabled: boolean;
             /** Name */
             name: string;
+            /** Sign In */
+            sign_in?: ("oauth" | "basic") | null;
             /**
              * Sync Interval Minutes
              * @default 60
@@ -3225,6 +3557,34 @@ export interface components {
             detail: string;
             /** Line */
             line: number;
+            /** Name */
+            name: string;
+        };
+        /** LinkedChange */
+        LinkedChange: {
+            /** Code */
+            code: string;
+            /** Device Group */
+            device_group: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+        };
+        /** LinkedRule */
+        LinkedRule: {
+            /** Device Group */
+            device_group: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Name */
             name: string;
         };
@@ -3331,6 +3691,18 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** NumbersIn */
+        NumbersIn: {
+            /**
+             * File Name
+             * @default
+             */
+            file_name: string;
+            /** Integration Id */
+            integration_id?: string | null;
+            /** Numbers */
+            numbers: string[];
+        };
         /** ObjectOut */
         ObjectOut: {
             /**
@@ -3388,6 +3760,17 @@ export interface components {
             place: string;
             /** Text */
             text: string;
+        };
+        /** OriginalField */
+        OriginalField: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Source */
+            source: string;
+            /** Value */
+            value: string;
         };
         /** Page[AuditOut] */
         Page_AuditOut_: {
@@ -3470,6 +3853,13 @@ export interface components {
         Page_SnapshotOut_: {
             /** Items */
             items: components["schemas"]["SnapshotOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[TicketRow] */
+        Page_TicketRow_: {
+            /** Items */
+            items: components["schemas"]["TicketRow"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -4222,6 +4612,248 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** TicketCommentOut */
+        TicketCommentOut: {
+            /** Author */
+            author: string;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Sent At */
+            sent_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "sent" | "failed" | "uncertain";
+        };
+        /** TicketEventOut */
+        TicketEventOut: {
+            /** Actor */
+            actor: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Changes */
+            changes: components["schemas"]["FieldChange"][];
+            /** Detail */
+            detail: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out" | "hub";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "ok" | "failed";
+        };
+        /** TicketOut */
+        TicketOut: {
+            /** Added By */
+            added_by: string;
+            /** Additional Requirements */
+            additional_requirements: string;
+            /** Application */
+            application: string;
+            /** Assignment Group */
+            assignment_group: string;
+            /** Business Justification */
+            business_justification: string;
+            /** Can Hold */
+            can_hold: boolean;
+            /** Can Remove */
+            can_remove: boolean;
+            /** Changes */
+            changes: components["schemas"]["LinkedChange"][];
+            /** Comments */
+            comments: components["schemas"]["TicketCommentOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Criticality */
+            criticality: string;
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Destination Network */
+            destination_network: string;
+            /** Destinations */
+            destinations: string[];
+            /** End On */
+            end_on: string | null;
+            /** Environment */
+            environment: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
+            /** Events */
+            events: components["schemas"]["TicketEventOut"][];
+            /** Fetch Error */
+            fetch_error: string | null;
+            /**
+             * Fetch State
+             * @enum {string}
+             */
+            fetch_state: "waiting" | "ok" | "not_found" | "failed";
+            /** First Read At */
+            first_read_at: string | null;
+            /** Hold Reason */
+            hold_reason: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Read At */
+            last_read_at: string | null;
+            /** Missing */
+            missing: string[];
+            /** Notes Blocked */
+            notes_blocked: string | null;
+            /** Number */
+            number: string;
+            /** Original */
+            original: components["schemas"]["OriginalField"][];
+            /** Ports */
+            ports: string;
+            /** Problems */
+            problems: string[];
+            /** Protocol */
+            protocol: string;
+            /** Request Number */
+            request_number: string;
+            /** Requested By */
+            requested_by: string;
+            /** Requested By Email */
+            requested_by_email: string;
+            /** Revision */
+            revision: number;
+            /** Rules */
+            rules: components["schemas"]["LinkedRule"][];
+            /** Servicenow */
+            servicenow: string;
+            /** Servicenow State */
+            servicenow_state: string;
+            /** Short Description */
+            short_description: string;
+            /** Source Network */
+            source_network: string;
+            /** Source Updated At */
+            source_updated_at: string | null;
+            /** Sources */
+            sources: string[];
+            /** Start On */
+            start_on: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "imported" | "details_retrieved" | "pending_validation" | "validation_passed" | "validation_failed" | "pending_network_approval" | "network_approved" | "poa_generated" | "pending_poa_approval" | "poa_approved" | "scheduled" | "deployment_in_progress" | "deployment_successful" | "deployment_failed" | "rollback_in_progress" | "rolled_back" | "rejected" | "on_hold";
+        };
+        /** TicketRow */
+        TicketRow: {
+            /** Added By */
+            added_by: string;
+            /** Application */
+            application: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Data Origin
+             * @enum {string}
+             */
+            data_origin: "live" | "simulated" | "demo";
+            /** Destinations */
+            destinations: string[];
+            /** End On */
+            end_on: string | null;
+            /** Environment */
+            environment: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
+            /** Fetch Error */
+            fetch_error: string | null;
+            /**
+             * Fetch State
+             * @enum {string}
+             */
+            fetch_state: "waiting" | "ok" | "not_found" | "failed";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Read At */
+            last_read_at: string | null;
+            /** Missing */
+            missing: string[];
+            /** Number */
+            number: string;
+            /** Ports */
+            ports: string;
+            /** Problems */
+            problems: string[];
+            /** Protocol */
+            protocol: string;
+            /** Request Number */
+            request_number: string;
+            /** Requested By */
+            requested_by: string;
+            /** Servicenow */
+            servicenow: string;
+            /** Servicenow State */
+            servicenow_state: string;
+            /** Short Description */
+            short_description: string;
+            /** Sources */
+            sources: string[];
+            /** Start On */
+            start_on: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "imported" | "details_retrieved" | "pending_validation" | "validation_passed" | "validation_failed" | "pending_network_approval" | "network_approved" | "poa_generated" | "pending_poa_approval" | "poa_approved" | "scheduled" | "deployment_in_progress" | "deployment_successful" | "deployment_failed" | "rollback_in_progress" | "rolled_back" | "rejected" | "on_hold";
+        };
+        /** TicketSummary */
+        TicketSummary: {
+            /** Attention */
+            attention: number;
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+            /** Waiting */
+            waiting: number;
+        };
         /** TrendPoint */
         TrendPoint: {
             /**
@@ -4244,7 +4876,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "panorama" | "panos" | "scm" | "fortigate" | "azure_firewall" | "aws" | "azure" | "oci" | "gcp" | "akamai";
+            code: "panorama" | "panos" | "servicenow" | "scm" | "fortigate" | "azure_firewall" | "aws" | "azure" | "oci" | "gcp" | "akamai";
             /** Connector Available */
             connector_available: boolean;
             /** Name */
@@ -4437,7 +5069,7 @@ export interface components {
         };
         /**
          * WriteCredentialIn
-         * @description The account the executor uses for approved changes. Panorama only.
+         * @description Panorama: the account the executor uses for approved changes. ServiceNow: the account for work notes.
          */
         WriteCredentialIn: {
             /** Account Name */
@@ -4448,6 +5080,16 @@ export interface components {
             secret_name: string;
             /** Vault Name */
             vault_name: string;
+        };
+        /** CommentIn */
+        app__modules__assessment__api__CommentIn: {
+            /** Comment */
+            comment: string;
+        };
+        /** CommentIn */
+        app__modules__tickets__api__CommentIn: {
+            /** Body */
+            body: string;
         };
     };
     responses: never;
@@ -6144,7 +6786,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CommentIn"];
+                "application/json": components["schemas"]["app__modules__assessment__api__CommentIn"];
             };
         };
         responses: {
@@ -7744,6 +8386,481 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemStatus"];
+                };
+            };
+        };
+    };
+    "tickets-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                integration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldMapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-save_fields": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                integration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldMapIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldMapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-list_tickets": {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                q?: string;
+                status?: ("imported" | "details_retrieved" | "pending_validation" | "validation_passed" | "validation_failed" | "pending_network_approval" | "network_approved" | "poa_generated" | "pending_poa_approval" | "poa_approved" | "scheduled" | "deployment_in_progress" | "deployment_successful" | "deployment_failed" | "rollback_in_progress" | "rolled_back" | "rejected" | "on_hold") | null;
+                environment?: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
+                integration?: string | null;
+                view?: ("attention" | "mine") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TicketRow_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"][];
+                };
+            };
+        };
+    };
+    "tickets-export": {
+        parameters: {
+            query?: {
+                format?: "xlsx" | "csv";
+                q?: string;
+                status?: ("imported" | "details_retrieved" | "pending_validation" | "validation_passed" | "validation_failed" | "pending_network_approval" | "network_approved" | "poa_generated" | "pending_poa_approval" | "poa_approved" | "scheduled" | "deployment_in_progress" | "deployment_successful" | "deployment_failed" | "rollback_in_progress" | "rolled_back" | "rejected" | "on_hold") | null;
+                environment?: ("production" | "dr" | "uat" | "test" | "development" | "lab") | null;
+                integration?: string | null;
+                view?: ("attention" | "mine") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-import_tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NumbersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-read_file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketSummary"];
+                };
+            };
+        };
+    };
+    "tickets-get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__tickets__api__CommentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-hold": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-resume": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

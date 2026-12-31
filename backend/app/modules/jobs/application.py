@@ -1,5 +1,6 @@
 """Background jobs. The row in sync_jobs is the truth; the queue only carries its id."""
 
+import contextlib
 import uuid
 from collections.abc import Callable
 from datetime import timedelta
@@ -26,6 +27,7 @@ from app.modules.jobs.infrastructure import SyncJob
 from app.modules.notifications import application as notifications
 from app.modules.policies import application as policies
 from app.modules.settings import application as settings
+from app.modules.tickets import application as tickets
 from connectors.contracts import ConnectorError
 
 log = structlog.get_logger(__name__)
@@ -79,6 +81,14 @@ def start(
         db.commit()
         raise ServiceUnavailable("The job queue cannot be reached. Try again later.") from exc
     return job
+
+
+def start_or_join(
+    db: Session, job_type: str, enqueue: Enqueue, integration_id: uuid.UUID, principal: Principal | None = None
+) -> None:
+    """For work that waits in a table. A job that is already there takes it along, or the schedule starts the next."""
+    with contextlib.suppress(Conflict):
+        start(db, job_type, enqueue, principal=principal, integration_id=integration_id)
 
 
 def _last_sync(db: Session, integration_id: uuid.UUID, *, before: uuid.UUID | None = None) -> SyncJob | None:
@@ -157,7 +167,9 @@ def _after_failed_sync(
         body=f"{error} The Hub shows the data from the last successful synchronisation."
         + (" It tries again on its own." if again else ""),
         severity="critical",
-        link=f"/firewalls/sync?integration={integration_id}",
+        link=f"/administration/integrations?open={integration_id}"
+        if row.type == tickets.SERVICENOW
+        else f"/firewalls/sync?integration={integration_id}",
     )
 
 
@@ -210,7 +222,25 @@ def _on_integration(work: Callable[[Session, uuid.UUID], dict[str, Any]]) -> "Ha
     return handler
 
 
+def _test(db: Session, integration_id: uuid.UUID) -> dict[str, Any]:
+    servicenow = integrations.get(db, integration_id).type == tickets.SERVICENOW
+    return (tickets if servicenow else firewalls).test_connection(db, integration_id)
+
+
+def _notes(db: Session, integration_id: uuid.UUID | None) -> dict[str, Any]:
+    """A note that was refused says nothing about the connection for reading, so that keeps its status."""
+    if integration_id is None:
+        return {"_failed": True, "reason": "The integration is missing."}
+    try:
+        return tickets.send_comments(db, integration_id)
+    except (ConnectorError, VaultError) as exc:
+        db.rollback()
+        return {"_failed": True, "reason": str(exc)}
+
+
 def _synchronise(db: Session, integration_id: uuid.UUID) -> dict[str, Any]:
+    if integrations.get(db, integration_id).type == tickets.SERVICENOW:
+        return tickets.sync(db, integration_id)
     found = firewalls.sync(db, integration_id)
     try:
         found |= policies.sync(db, integration_id)
@@ -231,8 +261,10 @@ _HANDLERS: dict[str, Handler] = {
     "platform.audit_verify": _verify_audit,
     "platform.cleanup": _cleanup,
     "assessment.run": lambda db, _: assessment.run(db),
-    "integration.test": _on_integration(firewalls.test_connection),
+    "integration.test": _on_integration(_test),
     "integration.sync": _on_integration(_synchronise),
+    "tickets.fetch": _on_integration(tickets.fetch),
+    "tickets.notes": _notes,
 }
 
 

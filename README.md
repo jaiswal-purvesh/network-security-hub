@@ -1,7 +1,8 @@
 # Enterprise Network Security Hub
 
 **Built so far:** firewall inventory, rules and objects for Palo Alto, rule analysis with findings, and change management:
-requests, approvals, deployment through Panorama, verification and rollback. Modules that are not built say "Coming soon".
+requests, approvals, deployment through Panorama, verification and rollback. ServiceNow tickets (RITMs) can be brought in and
+read; their validation and approval follow. Modules that are not built say "Coming soon".
 
 **The firewalls you see are dummy data.** They come from the simulator in `simulators/panos` and are labelled
 "Simulated" on every screen and in every export. The connector for a real Panorama or firewall is built, but has never been
@@ -44,6 +45,8 @@ docker compose down -v              # stop and delete the data
 
 **Request, approve and deploy a change:** [docs/change-management.md](docs/change-management.md).
 
+**Bring in ServiceNow tickets:** [docs/servicenow.md](docs/servicenow.md).
+
 **Prepare for the day Entra ID is down:** [docs/emergency-sign-in.md](docs/emergency-sign-in.md).
 
 ## Connect a real Panorama or firewall
@@ -57,7 +60,7 @@ docker compose down -v              # stop and delete the data
 5. Choose **Test connection**, then **Synchronise now**.
 
 It stays "Unverified" until its results have been compared with the vendor console. To switch the dummy
-data off, set `NSH_SIMULATOR_URL=` (empty) in `.env` and remove the two simulated integrations.
+data off, set `NSH_SIMULATOR_URL=` (empty) in `.env` and remove the three simulated integrations.
 
 ## What is inside
 
@@ -72,7 +75,7 @@ idp :19000 is the development identity provider with the test users
 | Folder | Contents |
 | --- | --- |
 | `backend/app/core` | Settings, database, errors, logging, OpenID Connect, pagination |
-| `backend/app/modules` | One folder per module: identity, audit, integrations, firewalls, policies, assessment, jobs, notifications, settings, search, dashboard, system |
+| `backend/app/modules` | One folder per module: identity, audit, integrations, firewalls, policies, assessment, changes, tickets, jobs, notifications, settings, search, dashboard, system |
 | `backend/connectors` | Connectors. They know nothing about the database or the web |
 | `backend/migrations` | Alembic migrations, including the audit trigger and database rights |
 | `frontend/app`, `components`, `lib` | Pages, reusable components, API client and navigation |

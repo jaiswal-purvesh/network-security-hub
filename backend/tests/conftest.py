@@ -4,6 +4,7 @@ import os
 import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -37,6 +38,7 @@ os.environ.update(
 
 import idp  # noqa: E402
 import panos_sim  # noqa: E402
+import snow_sim  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -83,6 +85,7 @@ def clean(request, owner_engine) -> None:
                 "policy_templates, policy_snapshots, policy_rule_events, policy_rule_usage, "
                 "business_applications, change_stage_settings, change_requests, change_stages, change_events, "
                 "change_deployments, change_steps, "
+                "tickets, ticket_events, ticket_comments, ticket_field_maps, "
                 "rule_usage_states, emergency_accounts, "
                 "access_rules, access_rule_scopes, assessment_checks, assessment_runs, findings, finding_events "
                 "RESTART IDENTITY CASCADE"
@@ -190,7 +193,10 @@ def simulator(monkeypatch) -> dict[str, str]:
     monkeypatch.setattr("connectors.panos.client.time.sleep", lambda _: None)
     monkeypatch.setitem(panos_sim.STATE, "fault", "none")
     monkeypatch.setattr("app.modules.changes.deployment._POLL_SECONDS", 0)
+    # The simulated load moves with the clock, and tests must not depend on the time of day.
+    monkeypatch.setattr(panos_sim, "math", SimpleNamespace(sin=lambda _: 0.0))
     panos_sim.change_policy({})
+    snow_sim.reset()
     return panos_sim.STATE
 
 

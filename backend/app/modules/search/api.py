@@ -13,12 +13,14 @@ from app.modules.identity.dependencies import Db, SignedIn
 from app.modules.integrations import application as integrations
 from app.modules.integrations.domain import TYPES
 from app.modules.policies import application as policies
+from app.modules.tickets import application as tickets
+from app.modules.tickets.domain import STATUSES
 
 router = APIRouter(prefix="/search", tags=["Search"])
 
 
 class Hit(BaseModel):
-    kind: Literal["firewall", "rule", "change", "user", "integration", "role"]
+    kind: Literal["firewall", "rule", "change", "ticket", "user", "integration", "role"]
     title: str
     subtitle: str
     link: str
@@ -61,6 +63,17 @@ def search(
         hits += [
             Hit(kind="change", title=c.code, subtitle=f"{c.application.name}, {c.scope.name}", link=f"/changes/{c.id}")
             for c in rows
+        ]
+    if principal.can("ticket:view"):
+        found, _ = tickets.list_tickets(db, principal, PageParams(limit=5), tickets.TicketFilter(q=q))
+        hits += [
+            Hit(
+                kind="ticket",
+                title=t.number,
+                subtitle=f"{t.application or 'No application'}, {STATUSES[t.status]}",
+                link=f"/tickets/{t.id}",
+            )
+            for t in found
         ]
     if principal.can("integration:view"):
         hits += [

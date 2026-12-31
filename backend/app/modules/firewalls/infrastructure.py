@@ -1,9 +1,6 @@
-import socket
 import uuid
 from datetime import datetime
-from ipaddress import ip_address
 from typing import Any
-from urllib.parse import urlsplit
 
 import httpx
 from sqlalchemy import (
@@ -24,6 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.config import Settings
 from app.core.db import Base, UuidPk
+from app.core.network import AddressRefused, AddressUnknown, refuse_internal_address
 from app.core.vault import read_secret
 from app.modules.firewalls.domain import ENVIRONMENTS
 from app.modules.integrations.infrastructure import Integration
@@ -198,13 +196,9 @@ def open_writer(settings: Settings, row: Integration) -> tuple[PolicyWriter, Fir
 
 
 def _refuse_internal_address(url: str) -> None:
-    """The name was checked when it was entered. DNS may answer differently today."""
-    parts = urlsplit(url)
     try:
-        found = {a[4][0] for a in socket.getaddrinfo(parts.hostname, parts.port or 443, type=socket.SOCK_STREAM)}
-    except OSError as exc:
-        raise Unreachable("The host name cannot be found.") from exc
-    for address in found:
-        ip = ip_address(str(address).split("%")[0])
-        if ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified:
-            raise ConnectorError("The host name leads to an address that is not allowed.")
+        refuse_internal_address(url)
+    except AddressUnknown as exc:
+        raise Unreachable(str(exc)) from exc
+    except AddressRefused as exc:
+        raise ConnectorError(str(exc)) from exc

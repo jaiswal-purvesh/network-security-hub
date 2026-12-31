@@ -1576,22 +1576,6 @@
         "title": "CloseIn",
         "type": "object"
       },
-      "CommentIn": {
-        "additionalProperties": false,
-        "properties": {
-          "comment": {
-            "maxLength": 4000,
-            "minLength": 1,
-            "title": "Comment",
-            "type": "string"
-          }
-        },
-        "required": [
-          "comment"
-        ],
-        "title": "CommentIn",
-        "type": "object"
-      },
       "ConfirmIn": {
         "additionalProperties": false,
         "properties": {
@@ -1619,6 +1603,76 @@
         "title": "ConfirmIn",
         "type": "object"
       },
+      "ConnectionOut": {
+        "properties": {
+          "data_origin": {
+            "enum": [
+              "live",
+              "simulated",
+              "demo"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "not_connected",
+              "connected",
+              "error",
+              "disabled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Detail"
+          },
+          "sync_interval_minutes": {
+            "title": "Sync Interval Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "data_origin",
+          "status",
+          "status_detail",
+          "last_synced_at",
+          "sync_interval_minutes"
+        ],
+        "title": "ConnectionOut",
+        "type": "object"
+      },
       "CountOut": {
         "properties": {
           "count": {
@@ -1636,6 +1690,18 @@
         "additionalProperties": false,
         "description": "Where the secret is kept. There is deliberately no field for the secret itself.",
         "properties": {
+          "account_name": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.@-]{1,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Name"
+          },
           "expires_at": {
             "anyOf": [
               {
@@ -2567,6 +2633,177 @@
           "approved_by"
         ],
         "title": "ExceptionOut",
+        "type": "object"
+      },
+      "FieldChange": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "FieldChange",
+        "type": "object"
+      },
+      "FieldMapIn": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "additionalProperties": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxProperties": 50,
+            "title": "Fields",
+            "type": "object"
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "title": "FieldMapIn",
+        "type": "object"
+      },
+      "FieldMapOut": {
+        "properties": {
+          "data_origin": {
+            "enum": [
+              "live",
+              "simulated",
+              "demo"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "integration_id": {
+            "format": "uuid",
+            "title": "Integration Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "integration_id",
+          "name",
+          "data_origin",
+          "version",
+          "fields"
+        ],
+        "title": "FieldMapOut",
+        "type": "object"
+      },
+      "FieldOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "boolean"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "needed",
+          "source"
+        ],
+        "title": "FieldOut",
+        "type": "object"
+      },
+      "FileIn": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 2800000,
+            "title": "Content",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "title": "FileIn",
+        "type": "object"
+      },
+      "FileOut": {
+        "properties": {
+          "invalid": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Invalid",
+            "type": "array"
+          },
+          "numbers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Numbers",
+            "type": "array"
+          },
+          "repeated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Repeated",
+            "type": "array"
+          },
+          "where": {
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "where",
+          "numbers",
+          "repeated",
+          "invalid"
+        ],
+        "title": "FileOut",
         "type": "object"
       },
       "FindingCount": {
@@ -3606,6 +3843,7 @@
               "firewall",
               "rule",
               "change",
+              "ticket",
               "user",
               "integration",
               "role"
@@ -3697,6 +3935,22 @@
         "title": "HitsOut",
         "type": "object"
       },
+      "HoldIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "HoldIn",
+        "type": "object"
+      },
       "ImportIn": {
         "additionalProperties": false,
         "properties": {
@@ -3748,6 +4002,46 @@
         "title": "ImportOut",
         "type": "object"
       },
+      "ImportedOut": {
+        "properties": {
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "invalid": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Invalid",
+            "type": "array"
+          },
+          "known": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Known",
+            "type": "array"
+          },
+          "repeated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Repeated",
+            "type": "array"
+          }
+        },
+        "required": [
+          "added",
+          "known",
+          "repeated",
+          "invalid"
+        ],
+        "title": "ImportedOut",
+        "type": "object"
+      },
       "IntegrationCreate": {
         "additionalProperties": false,
         "properties": {
@@ -3797,6 +4091,21 @@
             "title": "Name",
             "type": "string"
           },
+          "sign_in": {
+            "anyOf": [
+              {
+                "enum": [
+                  "oauth",
+                  "basic"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign In"
+          },
           "sync_interval_minutes": {
             "default": 60,
             "enum": [
@@ -3817,6 +4126,7 @@
             "enum": [
               "panorama",
               "panos",
+              "servicenow",
               "scm",
               "fortigate",
               "azure_firewall",
@@ -3949,6 +4259,21 @@
             ],
             "title": "Next Sync At"
           },
+          "sign_in": {
+            "anyOf": [
+              {
+                "enum": [
+                  "oauth",
+                  "basic"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign In"
+          },
           "status": {
             "enum": [
               "not_connected",
@@ -3978,6 +4303,7 @@
             "enum": [
               "panorama",
               "panos",
+              "servicenow",
               "scm",
               "fortigate",
               "azure_firewall",
@@ -4028,6 +4354,7 @@
           "last_checked_at",
           "last_synced_at",
           "sync_interval_minutes",
+          "sign_in",
           "next_sync_at",
           "ca_certificate",
           "credentials",
@@ -4091,6 +4418,21 @@
             "minLength": 2,
             "title": "Name",
             "type": "string"
+          },
+          "sign_in": {
+            "anyOf": [
+              {
+                "enum": [
+                  "oauth",
+                  "basic"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign In"
           },
           "sync_interval_minutes": {
             "default": 60,
@@ -4299,6 +4641,64 @@
           "detail"
         ],
         "title": "LineOut",
+        "type": "object"
+      },
+      "LinkedChange": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "device_group": {
+            "title": "Device Group",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status",
+          "device_group"
+        ],
+        "title": "LinkedChange",
+        "type": "object"
+      },
+      "LinkedRule": {
+        "properties": {
+          "device_group": {
+            "title": "Device Group",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "device_group",
+          "enabled"
+        ],
+        "title": "LinkedRule",
         "type": "object"
       },
       "Live": {
@@ -4558,6 +4958,44 @@
         "title": "NotificationOut",
         "type": "object"
       },
+      "NumbersIn": {
+        "additionalProperties": false,
+        "properties": {
+          "file_name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "File Name",
+            "type": "string"
+          },
+          "integration_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integration Id"
+          },
+          "numbers": {
+            "items": {
+              "maxLength": 100,
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Numbers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "numbers"
+        ],
+        "title": "NumbersIn",
+        "type": "object"
+      },
       "ObjectOut": {
         "properties": {
           "data_origin": {
@@ -4683,6 +5121,34 @@
           "element"
         ],
         "title": "OperationOut",
+        "type": "object"
+      },
+      "OriginalField": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "source",
+          "value"
+        ],
+        "title": "OriginalField",
         "type": "object"
       },
       "Page_AuditOut_": {
@@ -5019,6 +5485,34 @@
           "next_cursor"
         ],
         "title": "Page[SnapshotOut]",
+        "type": "object"
+      },
+      "Page_TicketRow_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TicketRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[TicketRow]",
         "type": "object"
       },
       "Page_UsageRow_": {
@@ -7162,6 +7656,769 @@
         "title": "TemplateOut",
         "type": "object"
       },
+      "TicketCommentOut": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "sent",
+              "failed",
+              "uncertain"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "body",
+          "state",
+          "error",
+          "reference",
+          "created_at",
+          "sent_at"
+        ],
+        "title": "TicketCommentOut",
+        "type": "object"
+      },
+      "TicketEventOut": {
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "in",
+              "out",
+              "hub"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "ok",
+              "failed"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "direction",
+          "outcome",
+          "actor",
+          "detail",
+          "changes"
+        ],
+        "title": "TicketEventOut",
+        "type": "object"
+      },
+      "TicketOut": {
+        "properties": {
+          "added_by": {
+            "title": "Added By",
+            "type": "string"
+          },
+          "additional_requirements": {
+            "title": "Additional Requirements",
+            "type": "string"
+          },
+          "application": {
+            "title": "Application",
+            "type": "string"
+          },
+          "assignment_group": {
+            "title": "Assignment Group",
+            "type": "string"
+          },
+          "business_justification": {
+            "title": "Business Justification",
+            "type": "string"
+          },
+          "can_hold": {
+            "title": "Can Hold",
+            "type": "boolean"
+          },
+          "can_remove": {
+            "title": "Can Remove",
+            "type": "boolean"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/TicketCommentOut"
+            },
+            "title": "Comments",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "criticality": {
+            "title": "Criticality",
+            "type": "string"
+          },
+          "data_origin": {
+            "enum": [
+              "live",
+              "simulated",
+              "demo"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "destination_network": {
+            "title": "Destination Network",
+            "type": "string"
+          },
+          "destinations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Destinations",
+            "type": "array"
+          },
+          "end_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End On"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "production",
+                  "dr",
+                  "uat",
+                  "test",
+                  "development",
+                  "lab"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TicketEventOut"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "fetch_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetch Error"
+          },
+          "fetch_state": {
+            "enum": [
+              "waiting",
+              "ok",
+              "not_found",
+              "failed"
+            ],
+            "title": "Fetch State",
+            "type": "string"
+          },
+          "first_read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Read At"
+          },
+          "hold_reason": {
+            "title": "Hold Reason",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Read At"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "notes_blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Blocked"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "original": {
+            "items": {
+              "$ref": "#/components/schemas/OriginalField"
+            },
+            "title": "Original",
+            "type": "array"
+          },
+          "ports": {
+            "title": "Ports",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "protocol": {
+            "title": "Protocol",
+            "type": "string"
+          },
+          "request_number": {
+            "title": "Request Number",
+            "type": "string"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "requested_by_email": {
+            "title": "Requested By Email",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedRule"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "servicenow": {
+            "title": "Servicenow",
+            "type": "string"
+          },
+          "servicenow_state": {
+            "title": "Servicenow State",
+            "type": "string"
+          },
+          "short_description": {
+            "title": "Short Description",
+            "type": "string"
+          },
+          "source_network": {
+            "title": "Source Network",
+            "type": "string"
+          },
+          "source_updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Updated At"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "start_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start On"
+          },
+          "status": {
+            "enum": [
+              "imported",
+              "details_retrieved",
+              "pending_validation",
+              "validation_passed",
+              "validation_failed",
+              "pending_network_approval",
+              "network_approved",
+              "poa_generated",
+              "pending_poa_approval",
+              "poa_approved",
+              "scheduled",
+              "deployment_in_progress",
+              "deployment_successful",
+              "deployment_failed",
+              "rollback_in_progress",
+              "rolled_back",
+              "rejected",
+              "on_hold"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "servicenow_state",
+          "data_origin",
+          "servicenow",
+          "request_number",
+          "short_description",
+          "requested_by",
+          "application",
+          "sources",
+          "destinations",
+          "protocol",
+          "ports",
+          "environment",
+          "start_on",
+          "end_on",
+          "missing",
+          "problems",
+          "fetch_state",
+          "fetch_error",
+          "last_read_at",
+          "added_by",
+          "created_at",
+          "requested_by_email",
+          "assignment_group",
+          "business_justification",
+          "source_network",
+          "destination_network",
+          "criticality",
+          "additional_requirements",
+          "hold_reason",
+          "source_updated_at",
+          "first_read_at",
+          "original",
+          "revision",
+          "events",
+          "comments",
+          "changes",
+          "rules",
+          "can_hold",
+          "can_remove",
+          "notes_blocked"
+        ],
+        "title": "TicketOut",
+        "type": "object"
+      },
+      "TicketRow": {
+        "properties": {
+          "added_by": {
+            "title": "Added By",
+            "type": "string"
+          },
+          "application": {
+            "title": "Application",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data_origin": {
+            "enum": [
+              "live",
+              "simulated",
+              "demo"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "destinations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Destinations",
+            "type": "array"
+          },
+          "end_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End On"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "production",
+                  "dr",
+                  "uat",
+                  "test",
+                  "development",
+                  "lab"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "fetch_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetch Error"
+          },
+          "fetch_state": {
+            "enum": [
+              "waiting",
+              "ok",
+              "not_found",
+              "failed"
+            ],
+            "title": "Fetch State",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Read At"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "ports": {
+            "title": "Ports",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "protocol": {
+            "title": "Protocol",
+            "type": "string"
+          },
+          "request_number": {
+            "title": "Request Number",
+            "type": "string"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "servicenow": {
+            "title": "Servicenow",
+            "type": "string"
+          },
+          "servicenow_state": {
+            "title": "Servicenow State",
+            "type": "string"
+          },
+          "short_description": {
+            "title": "Short Description",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "start_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start On"
+          },
+          "status": {
+            "enum": [
+              "imported",
+              "details_retrieved",
+              "pending_validation",
+              "validation_passed",
+              "validation_failed",
+              "pending_network_approval",
+              "network_approved",
+              "poa_generated",
+              "pending_poa_approval",
+              "poa_approved",
+              "scheduled",
+              "deployment_in_progress",
+              "deployment_successful",
+              "deployment_failed",
+              "rollback_in_progress",
+              "rolled_back",
+              "rejected",
+              "on_hold"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "servicenow_state",
+          "data_origin",
+          "servicenow",
+          "request_number",
+          "short_description",
+          "requested_by",
+          "application",
+          "sources",
+          "destinations",
+          "protocol",
+          "ports",
+          "environment",
+          "start_on",
+          "end_on",
+          "missing",
+          "problems",
+          "fetch_state",
+          "fetch_error",
+          "last_read_at",
+          "added_by",
+          "created_at"
+        ],
+        "title": "TicketRow",
+        "type": "object"
+      },
+      "TicketSummary": {
+        "properties": {
+          "attention": {
+            "title": "Attention",
+            "type": "integer"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "imported",
+                "details_retrieved",
+                "pending_validation",
+                "validation_passed",
+                "validation_failed",
+                "pending_network_approval",
+                "network_approved",
+                "poa_generated",
+                "pending_poa_approval",
+                "poa_approved",
+                "scheduled",
+                "deployment_in_progress",
+                "deployment_successful",
+                "deployment_failed",
+                "rollback_in_progress",
+                "rolled_back",
+                "rejected",
+                "on_hold"
+              ]
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "waiting",
+          "attention",
+          "by_status"
+        ],
+        "title": "TicketSummary",
+        "type": "object"
+      },
       "TrendPoint": {
         "properties": {
           "day": {
@@ -7209,6 +8466,7 @@
             "enum": [
               "panorama",
               "panos",
+              "servicenow",
               "scm",
               "fortigate",
               "azure_firewall",
@@ -7746,7 +9004,7 @@
       },
       "WriteCredentialIn": {
         "additionalProperties": false,
-        "description": "The account the executor uses for approved changes. Panorama only.",
+        "description": "Panorama: the account the executor uses for approved changes. ServiceNow: the account for work notes.",
         "properties": {
           "account_name": {
             "pattern": "^[A-Za-z0-9_.@-]{1,63}$",
@@ -7782,6 +9040,38 @@
           "account_name"
         ],
         "title": "WriteCredentialIn",
+        "type": "object"
+      },
+      "app__modules__assessment__api__CommentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "comment": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Comment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "comment"
+        ],
+        "title": "CommentIn",
+        "type": "object"
+      },
+      "app__modules__tickets__api__CommentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "maxLength": 4000,
+            "minLength": 3,
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "CommentIn",
         "type": "object"
       }
     }
@@ -11386,7 +12676,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CommentIn"
+                "$ref": "#/components/schemas/app__modules__assessment__api__CommentIn"
               }
             }
           },
@@ -15001,6 +16291,921 @@
         "summary": "Detailed platform status",
         "tags": [
           "System"
+        ]
+      }
+    },
+    "/api/v1/ticket-fields/{integration_id}": {
+      "get": {
+        "operationId": "tickets-fields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "integration_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Integration Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldMapOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Where each ticket field is found in ServiceNow",
+        "tags": [
+          "Tickets"
+        ]
+      },
+      "put": {
+        "operationId": "tickets-save_fields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "integration_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Integration Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldMapIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldMapOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change where the fields are found (needs If-Match)",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets": {
+      "get": {
+        "operationId": "tickets-list_tickets",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "imported",
+                    "details_retrieved",
+                    "pending_validation",
+                    "validation_passed",
+                    "validation_failed",
+                    "pending_network_approval",
+                    "network_approved",
+                    "poa_generated",
+                    "pending_poa_approval",
+                    "poa_approved",
+                    "scheduled",
+                    "deployment_in_progress",
+                    "deployment_successful",
+                    "deployment_failed",
+                    "rollback_in_progress",
+                    "rolled_back",
+                    "rejected",
+                    "on_hold"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "production",
+                    "dr",
+                    "uat",
+                    "test",
+                    "development",
+                    "lab"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "integration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Integration"
+            }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "attention",
+                    "mine"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "View"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_TicketRow_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List ServiceNow tickets",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/connections": {
+      "get": {
+        "operationId": "tickets-connections",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectionOut"
+                  },
+                  "title": "Response Tickets-Connections",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The connected ServiceNow systems",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/export": {
+      "get": {
+        "operationId": "tickets-export",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "xlsx",
+                "csv"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "imported",
+                    "details_retrieved",
+                    "pending_validation",
+                    "validation_passed",
+                    "validation_failed",
+                    "pending_network_approval",
+                    "network_approved",
+                    "poa_generated",
+                    "pending_poa_approval",
+                    "poa_approved",
+                    "scheduled",
+                    "deployment_in_progress",
+                    "deployment_successful",
+                    "deployment_failed",
+                    "rollback_in_progress",
+                    "rolled_back",
+                    "rejected",
+                    "on_hold"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "production",
+                    "dr",
+                    "uat",
+                    "test",
+                    "development",
+                    "lab"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "integration",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Integration"
+            }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "attention",
+                    "mine"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "View"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the filtered tickets",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/import": {
+      "post": {
+        "operationId": "tickets-import_tickets",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NumbersIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bring in tickets by number",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/read-file": {
+      "post": {
+        "operationId": "tickets-read_file",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Find ticket numbers in an Excel or CSV file. Nothing is imported",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/summary": {
+      "get": {
+        "operationId": "tickets-summary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "How many tickets are in each status",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/{ticket_id}": {
+      "delete": {
+        "operationId": "tickets-remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove a number that ServiceNow does not know",
+        "tags": [
+          "Tickets"
+        ]
+      },
+      "get": {
+        "operationId": "tickets-get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One ticket with its history",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/{ticket_id}/comments": {
+      "post": {
+        "operationId": "tickets-comment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__tickets__api__CommentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write an internal work note",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/{ticket_id}/comments/{comment_id}/retry": {
+      "post": {
+        "operationId": "tickets-retry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "comment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Comment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send a work note again that failed",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/{ticket_id}/hold": {
+      "post": {
+        "operationId": "tickets-hold",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put on hold (needs If-Match)",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/{ticket_id}/refresh": {
+      "post": {
+        "operationId": "tickets-refresh",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read the ticket again",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/{ticket_id}/resume": {
+      "post": {
+        "operationId": "tickets-resume",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Continue after a hold (needs If-Match)",
+        "tags": [
+          "Tickets"
         ]
       }
     },

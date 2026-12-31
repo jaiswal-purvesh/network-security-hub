@@ -48,7 +48,7 @@ function Sync() {
   const { data: systems, error, mutate } = useSWR<Integration[]>(can("integration:view") ? "/integrations" : null, { refreshInterval: 5000 });
   const jobs = usePages<Job>("/jobs", { job_type: "integration.sync", integration }, { refreshInterval: 5000 });
   const copies = usePages<PolicySnapshot>("/policy-snapshots", { integration }, { refreshInterval: 60_000 });
-  const connected = systems?.filter((s) => s.connector_available);
+  const connected = systems?.filter((s) => s.connector_available && s.type !== "servicenow");
   return (
     <>
       <PageHeader title="Firewall Management" description="How fresh the data is, and what each synchronisation found. A failed one changes nothing: the last good data stays."

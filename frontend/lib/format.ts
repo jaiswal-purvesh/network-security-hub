@@ -44,6 +44,8 @@ const ACTIONS: Record<string, string> = {
   "change.push_succeeded": "Pushed a change again", "change.push_incomplete": "Second push needs attention", "change.push_failed": "Second push failed",
   "change.rollback_succeeded": "Rolled back a change", "change.rollback_incomplete": "Rollback needs attention", "change.rollback_failed": "Rollback failed",
   "application.create": "Added an application", "application.update": "Edited an application", "change_stage.update": "Changed an approval stage",
+  "ticket.import": "Added ServiceNow tickets", "ticket.refresh": "Read a ticket again", "ticket.hold": "Put a ticket on hold", "ticket.resume": "Continued a ticket", "ticket.remove": "Removed a ticket number",
+  "ticket.comment": "Wrote a work note", "ticket.comment_retry": "Sent a work note again", "ticket.fields": "Changed the ServiceNow fields",
   "integration.create": "Added an integration", "integration.update": "Edited an integration",
   "integration.delete": "Removed an integration", "user.enable": "Enabled a user", "user.disable": "Disabled a user",
   "user.roles_change": "Changed a user's roles", "user.sessions_revoke": "Signed a user out everywhere",

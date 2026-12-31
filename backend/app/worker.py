@@ -19,6 +19,7 @@ from app.modules.changes import deployment
 from app.modules.firewalls import application as firewalls
 from app.modules.integrations import application as integrations
 from app.modules.jobs import application as jobs
+from app.modules.tickets import application as tickets
 
 _settings = get_settings()
 
@@ -37,6 +38,7 @@ celery.conf.update(
     beat_schedule={
         "heartbeat": {"task": "nsh.heartbeat", "schedule": 30.0, "options": {"expires": 30}},
         "health": {"task": "nsh.health", "schedule": 300.0, "options": {"expires": 240}},
+        "tickets": {"task": "nsh.tickets_due", "schedule": 60.0, "options": {"expires": 55}},
         # Starts what is due. Each integration has its own interval.
         "sync": {"task": "nsh.sync_due", "schedule": 60.0, "options": {"expires": 55}},
         "assess": {"task": "nsh.assess_due", "schedule": 60.0, "options": {"expires": 55}},
@@ -88,6 +90,13 @@ def sync_due() -> None:
         for integration_id in [i.id for i in integrations.ready_to_sync(db, due=True)]:
             with contextlib.suppress(Conflict):
                 jobs.start(db, "integration.sync", enqueue, integration_id=integration_id)
+
+
+@celery.task(name="nsh.tickets_due")
+def tickets_due() -> None:
+    with get_sessionmaker()() as db:
+        for job_type, integration_id in tickets.work_waiting(db):
+            jobs.start_or_join(db, job_type, enqueue, integration_id)
 
 
 @celery.task(name="nsh.assess_due")

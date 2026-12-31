@@ -40,6 +40,7 @@ from app.modules.policies.infrastructure import (
     RuleUsageDay,
 )
 from app.modules.settings.infrastructure import SystemSetting
+from app.modules.tickets.infrastructure import Ticket, TicketComment, TicketEvent, TicketFieldMap
 
 __all__ = [
     "AccessRule",
@@ -76,6 +77,10 @@ __all__ = [
     "StageSetting",
     "SyncJob",
     "SystemSetting",
+    "Ticket",
+    "TicketComment",
+    "TicketEvent",
+    "TicketFieldMap",
     "User",
     "UserRole",
     "UserSession",

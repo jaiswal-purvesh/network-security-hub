@@ -62,7 +62,7 @@ function Changes() {
           <SelectField label="Environment" {...pick("environment")}><option value="">Any environment</option>{Object.entries(ENVIRONMENTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</SelectField>
         </div>
         <DataTable caption="Change requests" rows={list.rows} rowKey={(c) => c.id} error={list.error} onRetry={() => list.mutate()} pagination={list}
-          empty={<EmptyState title={filters.view === "decide" ? "Nothing waits for your decision" : query.size ? "No request matches these filters" : "No change requests yet"}>{!query.size && can("change:create") && "Create the first one with the button above."}</EmptyState>} columns={[
+          empty={<EmptyState title={filters.view === "decide" ? "Nothing waits for your decision" : query.size ? "No request matches these filters" : "No change requests yet"}>{!query.size && (can("change:create") ? "Create the first one with the button above." : "Firewall engineers and security analysts create requests. Your role cannot, so that nobody both runs the platform and asks for changes.")}</EmptyState>} columns={[
             { key: "code", header: "Request", className: "whitespace-nowrap", cell: (c) => <><Link href={`/changes/${c.id}`} className="font-medium text-petrol underline-offset-4 hover:underline">{c.code}</Link>{c.emergency && <span className="mt-1 block"><Badge tone="critical">Emergency</Badge></span>}</> },
             { key: "status", header: "Status", cell: (c) => <ChangeBadge status={c.status} /> },
             { key: "what", header: "Change", className: "min-w-64", cell: (c) => <><span className="font-medium">{TYPE_SHORT[c.change_type]}</span><span className="block text-muted">{c.summary}</span></> },

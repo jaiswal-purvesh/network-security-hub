@@ -316,7 +316,7 @@ def _make_due(db):
 
 
 def test_schedule_follows_the_interval(engineer, sim, db, queued):
-    assert _due(db) == [sim["panos"]]  # the Panorama was synchronised a moment ago
+    assert set(_due(db)) == {sim["panos"], sim["servicenow"]}  # the Panorama was synchronised a moment ago
     _tick(db, queued)
     assert _due(db) == []
     row = db.get(Integration, sim["panorama"])
