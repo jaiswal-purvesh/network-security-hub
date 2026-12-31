@@ -4,6 +4,59 @@
  */
 
 export interface paths {
+    "/api/v1/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which Entra group sees which device groups */
+        get: operations["access-overview"];
+        /** Switch the limit by device group on or off */
+        put: operations["access-switch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an access rule */
+        post: operations["access-create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an access rule (needs If-Match) */
+        put: operations["access-update"];
+        post?: never;
+        /** Remove an access rule */
+        delete: operations["access-delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/announcement": {
         parameters: {
             query?: never;
@@ -174,6 +227,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/emergency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in without Entra ID */
+        post: operations["sign-in-emergency_sign_in"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/emergency/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm the identity in an emergency session */
+        post: operations["sign-in-emergency_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -208,6 +295,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/step-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Confirm the identity again */
+        get: operations["sign-in-step_up"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/summary": {
         parameters: {
             query?: never;
@@ -217,6 +321,23 @@ export interface paths {
         };
         /** What the dashboard shows */
         get: operations["dashboard-summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emergency-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Emergency accounts. They are managed on the server only */
+        get: operations["users-and-roles-emergency_accounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1223,6 +1344,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessOut */
+        AccessOut: {
+            /** Limited */
+            limited: boolean;
+            /** Rules */
+            rules: components["schemas"]["AccessRuleOut"][];
+            /** Without Access */
+            without_access: string[];
+        };
+        /** AccessRuleIn */
+        AccessRuleIn: {
+            /**
+             * All Firewalls
+             * @default false
+             */
+            all_firewalls: boolean;
+            /** Group Id */
+            group_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Scope Ids
+             * @default []
+             */
+            scope_ids: string[];
+        };
+        /** AccessRuleOut */
+        AccessRuleOut: {
+            /** All Firewalls */
+            all_firewalls: boolean;
+            /** Group Id */
+            group_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /** Scopes */
+            scopes: components["schemas"]["ScopeRef"][];
+            /** Users */
+            users: number;
+        };
         /** ActiveIn */
         ActiveIn: {
             /** Is Active */
@@ -1315,6 +1482,8 @@ export interface components {
         AuthConfig: {
             /** Configured */
             configured: boolean;
+            /** Emergency */
+            emergency: boolean;
             /** Environment */
             environment: string;
             /**
@@ -1413,6 +1582,19 @@ export interface components {
         CommentIn: {
             /** Comment */
             comment: string;
+        };
+        /** ConfirmIn */
+        ConfirmIn: {
+            /**
+             * Code
+             * Format: password
+             */
+            code: string;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
         };
         /** CountOut */
         CountOut: {
@@ -1517,6 +1699,44 @@ export interface components {
              * @default Unknown
              */
             version: string;
+        };
+        /** EmergencyAccountOut */
+        EmergencyAccountOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Locked */
+            locked: boolean;
+            /** Name */
+            name: string;
+            /** Username */
+            username: string;
+        };
+        /** EmergencyIn */
+        EmergencyIn: {
+            /**
+             * Code
+             * Format: password
+             */
+            code: string;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+            /** Username */
+            username: string;
+        };
+        /** EmergencyOut */
+        EmergencyOut: {
+            /** Accounts */
+            accounts: components["schemas"]["EmergencyAccountOut"][];
+            /** Enabled */
+            enabled: boolean;
         };
         /** EnvironmentPlace */
         EnvironmentPlace: {
@@ -2141,6 +2361,8 @@ export interface components {
             email: string;
             /** Environment */
             environment: string;
+            /** Fresh Mfa Minutes */
+            fresh_mfa_minutes: number;
             /**
              * Id
              * Format: uuid
@@ -2148,10 +2370,22 @@ export interface components {
             id: string;
             /** Idle Minutes */
             idle_minutes: number;
+            /** Limited To */
+            limited_to: string[] | null;
             /** Permissions */
             permissions: string[];
             /** Roles */
             roles: components["schemas"]["RoleRef"][];
+            /**
+             * Session Ends At
+             * Format: date-time
+             */
+            session_ends_at: string;
+            /**
+             * Sign In Method
+             * @enum {string}
+             */
+            sign_in_method: "entra" | "emergency";
         };
         /** MembershipOut */
         MembershipOut: {
@@ -2764,6 +2998,16 @@ export interface components {
             /** Parent Id */
             parent_id: string | null;
         };
+        /** ScopeRef */
+        ScopeRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** SearchOut */
         SearchOut: {
             /** Hits */
@@ -2867,6 +3111,11 @@ export interface components {
             total: number;
             /** Warning */
             warning: number;
+        };
+        /** SwitchIn */
+        SwitchIn: {
+            /** Limited */
+            limited: boolean;
         };
         /** SystemStatus */
         SystemStatus: {
@@ -3053,6 +3302,8 @@ export interface components {
             id: string;
             /** Is Active */
             is_active: boolean;
+            /** Is Emergency */
+            is_emergency: boolean;
             /** Last Login At */
             last_login_at: string | null;
             /** Roles */
@@ -3076,6 +3327,8 @@ export interface components {
             id: string;
             /** Is Active */
             is_active: boolean;
+            /** Is Emergency */
+            is_emergency: boolean;
             /** Last Login At */
             last_login_at: string | null;
             /** Roles */
@@ -3123,6 +3376,160 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "access-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
+                };
+            };
+        };
+    };
+    "access-switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "access-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "access-update": {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "access-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     "settings-announcement": {
         parameters: {
             query?: never;
@@ -3377,6 +3784,68 @@ export interface operations {
             };
         };
     };
+    "sign-in-emergency_sign_in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "sign-in-emergency_confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     "sign-in-login": {
         parameters: {
             query?: {
@@ -3426,6 +3895,24 @@ export interface operations {
             };
         };
     };
+    "sign-in-step_up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     "dashboard-summary": {
         parameters: {
             query?: never;
@@ -3442,6 +3929,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+        };
+    };
+    "users-and-roles-emergency_accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyOut"];
                 };
             };
         };

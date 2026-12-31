@@ -562,6 +562,7 @@ def edit_details(
 ) -> PolicyRule:  # fmt: skip
     """Who a rule belongs to. Kept in the Hub only: nothing is written to the firewall."""
     rule = get_rule(db, rule_id, lock=True)
+    identity.needs_scope(principal, rule.scope_id)
     check_version(rule.revision, expected)
     after = {"owner": owner, "application_name": application_name, "expires_on": expires_on,
         "business_justification": business_justification,

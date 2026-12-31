@@ -24,6 +24,7 @@ os.environ.update(
         ),
         "NSH_REDIS_URL": os.environ.get("NSH_TEST_REDIS_URL", "redis://localhost:6379/9"),
         "NSH_SIMULATOR_URL": "http://panos-sim:8080",
+        "NSH_EMERGENCY_KEY": "test-emergency-key-test-emergency-key-00",
         "NSH_OIDC_PROVIDER": "dev",
         "NSH_OIDC_CLIENT_ID": "nsh-dev",
         "NSH_OIDC_CLIENT_SECRET": "nsh-dev-secret",
@@ -78,7 +79,8 @@ def clean(request, owner_engine) -> None:
                 "integration_credentials_references, notifications, sync_jobs, system_settings, "
                 "firewalls, scopes, firewall_scopes, health_samples, policy_rules, policy_objects, "
                 "policy_templates, policy_snapshots, policy_rule_events, policy_rule_usage, "
-                "rule_usage_states, assessment_checks, assessment_runs, findings, finding_events "
+                "rule_usage_states, emergency_accounts, "
+                "access_rules, access_rule_scopes, assessment_checks, assessment_runs, findings, finding_events "
                 "RESTART IDENTITY CASCADE"
             )
         )
@@ -135,12 +137,27 @@ def sign_in(client: TestClient, provider: TestClient, user: str, return_to: str 
     return client.get(chosen.headers["location"])
 
 
+def confirm(client: TestClient, provider: TestClient, user: str, **changes: str):
+    """The fresh multi-factor check, the way the browser does it. `changes` are what an attacker would alter."""
+    from urllib.parse import parse_qs, urlsplit
+
+    start = client.get("/api/v1/auth/step-up")
+    q = {k: v[0] for k, v in parse_qs(urlsplit(start.headers["location"]).query).items()}
+    assert q["prompt"] == "login" and q["max_age"] == "0"
+    form = {"user": user, "acrs": "c1"} | {k: q[k] for k in ("state", "nonce", "code_challenge")} | changes
+    return client.get(provider.post("/authorize", data=form).headers["location"])
+
+
 @pytest.fixture
-def as_user(browser, provider) -> Callable[[str], TestClient]:
-    def _go(user: str) -> TestClient:
+def as_user(browser, provider) -> Callable[..., TestClient]:
+    """Signed in and freshly confirmed, unless `fresh` is false."""
+
+    def _go(user: str, *, fresh: bool = True) -> TestClient:
         client = browser()
         done = sign_in(client, provider, user)
         assert done.headers["location"] == "/", done.headers["location"]
+        if fresh:
+            assert confirm(client, provider, user).headers["location"] == "/confirmed"
         return client
 
     return _go

@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.core.db import utcnow
 from app.core.errors import NotFound
 from app.core.pagination import PageParams, paginate
+from app.modules.access import application as access
 from app.modules.firewalls.domain import judge, session_use, support
 from app.modules.firewalls.infrastructure import (
     PALO_ALTO,
@@ -25,6 +26,7 @@ from app.modules.firewalls.infrastructure import (
     open_connector,
 )
 from app.modules.identity import application as identity
+from app.modules.identity.infrastructure import User
 from app.modules.integrations import application as integrations
 from app.modules.integrations.infrastructure import Integration
 from app.modules.notifications import application as notifications
@@ -274,8 +276,10 @@ def _store_health(db: Session, integration_id: uuid.UUID, readings: dict[str, He
 
 def _tell(db: Session, firewalls: list[Firewall], what: str) -> None:
     """Once per change, never again while the state lasts."""
-    engineers = identity.ids_with_role(db, "firewall_engineer") if firewalls else []
+    ids = identity.ids_with_role(db, "firewall_engineer") if firewalls else []
+    users = list(db.scalars(select(User).where(User.id.in_(ids))))
     for f in firewalls:
+        engineers = [u.id for u in users if access.sees_firewall(db, u, f.id)]
         label = " (simulated)" if f.data_origin != "live" else ""
         notifications.notify(
             db, engineers, title=f"{f.hostname}{label} {what}", body=", ".join(f.health_reasons),

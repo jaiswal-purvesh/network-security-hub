@@ -20,6 +20,7 @@ from app.core.concurrency import check_version
 from app.core.db import utcnow
 from app.core.errors import NotFound, Unprocessable
 from app.core.pagination import PageParams, paginate
+from app.modules.access import application as access
 from app.modules.assessment.checks import CHECKS
 from app.modules.assessment.domain import SEVERITIES, Check, Context, Detection, RuleFacts, Usage, usage
 from app.modules.assessment.domain import Counter as HitCounter
@@ -283,7 +284,7 @@ def _store(
         (f.rule_id, f.check_code): f
         for f in db.scalars(select(Finding).with_for_update(of=Finding).execution_options(populate_existing=True))
     }
-    serious = 0
+    serious: list[uuid.UUID] = []  # their rules
     numbers = iter(_next_numbers(db, len(found.keys() - known.keys())))
     for key, (detection, digest) in found.items():
         severity = by_code[key[1]].severity
@@ -299,7 +300,8 @@ def _store(
             db.add(f)
             add_event(db, f, "detected", at=now, severity=severity, reason=detection.reason)
             count["new"] += 1
-            serious += severity == "critical"
+            if severity == "critical":
+                serious.append(key[0])
             continue
         _refresh(db, f, detection, digest, severity, now, count)
     for key, f in known.items():
@@ -318,10 +320,14 @@ def _store(
         f.revision += 1
         add_event(db, f, "fixed", at=now, reason=why)
         count["fixed"] += 1
-    if serious:
-        people = {u.id for u in identity.users_with_permission(db, "finding:manage")}
+    places = list(db.scalars(select(PolicyRule.scope_id).where(PolicyRule.id.in_(serious)))) if serious else []
+    for user in identity.users_with_permission(db, "finding:manage") if serious else []:
+        own = access.own_scopes(db, user)
+        mine = sum(own is None or p in own for p in places)
+        if not mine:
+            continue
         notifications.notify(
-            db, people, title=f"{serious} new critical {'finding' if serious == 1 else 'findings'}",
+            db, [user.id], title=f"{mine} new critical {'finding' if mine == 1 else 'findings'}",
             body="The latest assessment of the firewall rules found them.", severity="critical",
             link="/rule-analysis/findings?severity=critical",
         )  # fmt: skip
@@ -547,6 +553,10 @@ def _window(days: int) -> dict[str, Any]:
     return {"used": used, "unused": unused, "unknown": and_(~func.coalesce(used, False), ~func.coalesce(unused, False))}
 
 
+def rule_count(db: Session) -> int:
+    return db.scalar(select(func.count()).select_from(PolicyRule).where(PolicyRule.removed_at.is_(None))) or 0
+
+
 def usage_summary(db: Session) -> dict[str, Any]:
     u = RuleUsageState
     r = PolicyRule
@@ -584,7 +594,7 @@ def list_usage(
 
 
 def usage_of(db: Session, rule_id: uuid.UUID) -> RuleUsageState | None:
-    return db.get(RuleUsageState, rule_id)
+    return db.scalar(select(RuleUsageState).where(RuleUsageState.rule_id == rule_id))
 
 
 def utilisation(db: Session, days: int) -> list[tuple[date, int, int]]:

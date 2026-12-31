@@ -73,7 +73,7 @@ function UserDialog({ id, matrix, onClose, onChanged }: { id: string; matrix: Ro
 function UserForm({ user, matrix, onChanged }: { user: UserDetail; matrix: RoleMatrix; onChanged: () => Promise<void> }) {
   const me = useSession();
   const toast = useToast();
-  const editable = useCan()("user:manage") && me.id !== user.id;
+  const editable = useCan()("user:manage") && me.id !== user.id && !user.is_emergency;
   const fromEntra = new Set(user.roles.filter((r) => r.source === "entra").map((r) => r.role));
   const saved = user.roles.filter((r) => r.source === "manual").map((r) => r.role);
   const [chosen, setChosen] = useState(new Set(saved));
@@ -108,7 +108,7 @@ function UserForm({ user, matrix, onChanged }: { user: UserDetail; matrix: RoleM
         ))}
       </fieldset>
       <p className="text-sm text-muted">
-        {me.id === user.id ? "You cannot change your own access. Another administrator has to do it."
+        {user.is_emergency ? "This is an emergency account. It is managed on the server only." : me.id === user.id ? "You cannot change your own access. Another administrator has to do it."
           : "Tick a role to assign it here. A role from Entra stays until the person leaves the Entra group."}
       </p>
       <InlineError>{problem}</InlineError>

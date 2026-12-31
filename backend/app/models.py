@@ -1,5 +1,6 @@
 """Imports every table, so Alembic and the worker see the full schema."""
 
+from app.modules.access.infrastructure import AccessRule, AccessRuleScope
 from app.modules.assessment.infrastructure import (
     AssessmentRun,
     CheckSetting,
@@ -9,7 +10,15 @@ from app.modules.assessment.infrastructure import (
 )
 from app.modules.audit.infrastructure import AuditLog
 from app.modules.firewalls.infrastructure import Firewall, FirewallScope, HealthSample, Scope
-from app.modules.identity.infrastructure import Permission, Role, RolePermission, User, UserRole, UserSession
+from app.modules.identity.infrastructure import (
+    EmergencyAccount,
+    Permission,
+    Role,
+    RolePermission,
+    User,
+    UserRole,
+    UserSession,
+)
 from app.modules.integrations.infrastructure import CredentialReference, Integration
 from app.modules.jobs.infrastructure import SyncJob
 from app.modules.notifications.infrastructure import Notification
@@ -24,10 +33,13 @@ from app.modules.policies.infrastructure import (
 from app.modules.settings.infrastructure import SystemSetting
 
 __all__ = [
+    "AccessRule",
+    "AccessRuleScope",
     "AssessmentRun",
     "AuditLog",
     "CheckSetting",
     "CredentialReference",
+    "EmergencyAccount",
     "Finding",
     "FindingEvent",
     "Firewall",

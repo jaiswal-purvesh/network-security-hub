@@ -1,3 +1,5 @@
+import { confirmIdentity } from "@/lib/confirm";
+
 import type { components } from "./schema";
 
 type Schemas = components["schemas"];
@@ -39,6 +41,9 @@ export type UsageRow = Schemas["UsageRow"];
 export type RuleUsage = Schemas["RuleUsage"];
 export type UsageDay = Schemas["UsageOut"];
 export type Person = Schemas["PersonOut"];
+export type Access = Schemas["AccessOut"];
+export type AccessRule = Schemas["AccessRuleOut"];
+export type EmergencyAccounts = Schemas["EmergencyOut"];
 export type Page<T> = { items: T[]; next_cursor: string | null };
 
 export class ApiError extends Error {
@@ -55,7 +60,17 @@ export class ApiError extends Error {
 
 type Options = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown; version?: number };
 
-export async function api<T>(path: string, { method = "GET", body, version }: Options = {}): Promise<T> {
+/** One call to the API. A sensitive action first asks who is there, and then runs again by itself. */
+export async function api<T>(path: string, options: Options = {}): Promise<T> {
+  try {
+    return await call<T>(path, options);
+  } catch (e) {
+    if (e instanceof ApiError && e.code === "mfa_required" && (await confirmIdentity())) return call<T>(path, options);
+    throw e;
+  }
+}
+
+async function call<T>(path: string, { method = "GET", body, version }: Options): Promise<T> {
   const headers: Record<string, string> = { "X-Requested-With": "nsh" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (version !== undefined) headers["If-Match"] = `"${version}"`;

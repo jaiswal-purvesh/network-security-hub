@@ -1,7 +1,18 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, Timestamps, UuidPk
@@ -21,6 +32,8 @@ class User(UuidPk, Timestamps, Base):
     email: Mapped[str] = mapped_column(String(320), index=True)
     display_name: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
+    # Entra group ids from the latest sign-in. They decide which device groups the user sees.
+    groups: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     assignments: Mapped[list["UserRole"]] = relationship(
@@ -85,5 +98,28 @@ class UserSession(UuidPk, Base):
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # "entra" or "emergency".
+    method: Mapped[str] = mapped_column(String(20), default="entra", server_default="entra")
+    # The latest multi-factor check in this session that was made for a sensitive action.
+    mfa_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ip_address: Mapped[str | None] = mapped_column(String(45))
     user_agent: Mapped[str | None] = mapped_column(String(300))
+
+
+class EmergencyAccount(Base):
+    """Sign-in for the day Entra ID is down. Rows are created on the server; the API can only count attempts."""
+
+    __tablename__ = "emergency_accounts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    username: Mapped[str] = mapped_column(String(50), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(300))
+    totp_secret: Mapped[str] = mapped_column(String(300))  # encrypted with NSH_EMERGENCY_KEY
+    # The last accepted time step. A code works once.
+    last_step: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    failed_attempts: Mapped[int] = mapped_column(default=0, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    user: Mapped[User] = relationship(lazy="joined")

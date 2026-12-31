@@ -22,6 +22,11 @@ x-backend: &backend
     NSH_SESSION_SECRET: ${NSH_SESSION_SECRET:-development-only-session-secret-change-me}
     # Dummy firewalls, always labelled as simulated. Set to empty to stop using them.
     NSH_SIMULATOR_URL: ${NSH_SIMULATOR_URL-http://panos-sim:8080}
+    # Sign-in for the day Entra ID is down. See docs/emergency-sign-in.md.
+    NSH_EMERGENCY_SIGN_IN: ${NSH_EMERGENCY_SIGN_IN:-false}
+    NSH_EMERGENCY_KEY: ${NSH_EMERGENCY_KEY:-}
+    NSH_EMERGENCY_SESSION_MINUTES: ${NSH_EMERGENCY_SESSION_MINUTES:-60}
+    NSH_MFA_AUTH_CONTEXT: ${NSH_MFA_AUTH_CONTEXT:-c1}
     NSH_OIDC_PROVIDER: ${NSH_OIDC_PROVIDER:-dev}
     NSH_ENTRA_TENANT_ID: ${NSH_ENTRA_TENANT_ID:-}
     NSH_OIDC_CLIENT_ID: ${NSH_OIDC_CLIENT_ID:-nsh-dev}

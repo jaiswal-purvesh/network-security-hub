@@ -2,6 +2,7 @@
 
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime
 
 PERMISSIONS: dict[str, str] = {
     "firewall:view": "View firewalls, device groups and health",
@@ -31,6 +32,12 @@ PERMISSIONS: dict[str, str] = {
     "settings:view": "View platform settings and system status",
     "settings:manage": "Change platform settings",
 }
+
+# Any change with one of these needs a multi-factor check from the last few minutes.
+FRESH_MFA = frozenset(
+    {"user:manage", "integration:manage", "exception:approve", "assessment:manage", "settings:manage"}
+)
+EMERGENCY_TENANT = "emergency"
 
 _READ = {"firewall:view", "policy:view", "analysis:view", "backup:view", "change:view"}
 
@@ -130,6 +137,19 @@ class Principal:
     roles: tuple[str, ...]
     permissions: frozenset[str] = field(repr=False)
     ip_address: str | None = None
+    method: str = "entra"
+    session_ends_at: datetime | None = None
+    mfa_at: datetime | None = None
+    groups: frozenset[str] = frozenset()
+    # Device groups this user works in, with everything below them. None means all firewalls.
+    own_scopes: frozenset[uuid.UUID] | None = None
+
+    @property
+    def limited(self) -> bool:
+        return self.own_scopes is not None
+
+    def works_in(self, scope_id: uuid.UUID) -> bool:
+        return self.own_scopes is None or scope_id in self.own_scopes
 
     def can(self, permission: str) -> bool:
         return permission in self.permissions

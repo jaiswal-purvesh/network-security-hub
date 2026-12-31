@@ -40,6 +40,10 @@ docker compose down -v              # stop and delete the data
 
 **Use real Entra ID accounts:** [docs/entra-setup.md](docs/entra-setup.md).
 
+**Limit who sees which firewalls:** [docs/access-by-device-group.md](docs/access-by-device-group.md).
+
+**Prepare for the day Entra ID is down:** [docs/emergency-sign-in.md](docs/emergency-sign-in.md).
+
 ## Connect a real Panorama or firewall
 
 1. On Panorama, create an admin with a custom role that allows only **XML API > Operational Requests**, and generate
@@ -126,7 +130,9 @@ them can also be a file in `/run/secrets` with the same name in lower case, such
 | `NSH_VAULT_TENANT_ID`, `_CLIENT_ID`, `_CLIENT_SECRET` | none | Identity that reads Key Vault. Worker only |
 | `NSH_SIMULATOR_URL` | none | Address of the simulator. Refused in production |
 | `NSH_OIDC_*`, `NSH_ENTRA_TENANT_ID` | | See docs/entra-setup.md |
+| `NSH_MFA_AUTH_CONTEXT` | `c1` | Entra authentication context for sensitive actions. See docs/entra-setup.md, step 7 |
+| `NSH_EMERGENCY_SIGN_IN`, `NSH_EMERGENCY_KEY` | off | See docs/emergency-sign-in.md |
 
 ## Not built yet
 
-Break-glass sign-in, roles limited to a device group, `Idempotency-Key`, sending the audit log to a SIEM, FortiGate, Azure Firewall and Strata Cloud Manager, and the production deployment for RHEL.
+`Idempotency-Key`, sending the audit log to a SIEM, FortiGate, Azure Firewall and Strata Cloud Manager, and the production deployment for RHEL.

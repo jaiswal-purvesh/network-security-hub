@@ -8,8 +8,20 @@ For the Entra administrator:
 3. **Token configuration > Add groups claim.** Choose **Groups assigned to the application**, as group ID, in the
    ID token. With "all groups", Entra leaves the list out for people in many groups, and the Hub refuses them.
 4. **Enterprise applications > this app > Properties.** Set Assignment required to Yes.
-5. **Users and groups.** Assign one group per Hub role.
-6. **Conditional Access.** Require MFA for this application. The Hub does not check MFA itself.
+5. **Users and groups.** Assign one group per Hub role, and each group used for access by device group.
+6. **Conditional Access.** Require MFA for this application.
+7. **A fresh MFA check for sensitive actions.** Needs Entra ID P1. Until all four parts are done, the Hub refuses
+   these actions: users and roles, access rules, integrations, risk exceptions, security checks and settings.
+   1. **Conditional Access > Authentication contexts.** Create one, for example "Network Security Hub: sensitive
+      action", with ID `c1`, and publish it to apps. For another ID, set `NSH_MFA_AUTH_CONTEXT`.
+   2. **New policy.** Target the authentication context, for the groups that administer the Hub or approve
+      exceptions. Grant: require multifactor authentication. Session: sign-in frequency, every time.
+   3. **Token configuration > Add optional claim > ID.** Add `auth_time` and `acrs`.
+   4. Test it: sign in, change a setting, and check that Entra asks for the second factor.
+
+   Part 2 matters most. Entra can report the context as met when no policy uses it, and the Hub cannot see the
+   difference. It checks that the context was met, that the sign-in is less than five minutes old, and that it is
+   the same person.
 
 Hand over: tenant ID, client ID, client secret, and each group's object ID with its role.
 

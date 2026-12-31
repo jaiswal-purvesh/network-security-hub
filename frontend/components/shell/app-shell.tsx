@@ -6,8 +6,10 @@ import useSWR from "swr";
 
 import { Badge } from "@/components/ui/badge";
 import { ToastProvider } from "@/components/ui/toast";
+import { dateTime } from "@/lib/format";
 import { SessionProvider, useSession } from "@/lib/session";
 
+import { ConfirmIdentity } from "./confirm-identity";
 import { GlobalSearch } from "./global-search";
 import { NotificationBell } from "./notifications";
 import { Sidebar } from "./sidebar";
@@ -19,7 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function Frame({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
-  const { environment } = useSession();
+  const { environment, sign_in_method, session_ends_at, limited_to } = useSession();
   const { data } = useSWR<{ text: string }>("/announcement", { refreshInterval: 300_000 });
   return (
     <div className="min-h-dvh lg:pl-64">
@@ -35,7 +37,10 @@ function Frame({ children }: { children: ReactNode }) {
           <UserMenu />
         </div>
       </header>
+      {sign_in_method === "emergency" && <p role="status" className="bg-critical px-5 py-2 text-sm font-medium text-white">Emergency session. Everything you do is recorded, and all administrators know you are here. It ends at {dateTime(session_ends_at)}.</p>}
+      {limited_to?.length === 0 && <p role="status" className="border-b border-line bg-warn-tint px-5 py-2 text-sm text-ink">You have no device groups yet, so firewalls, rules and findings are empty. Ask a platform administrator for access.</p>}
       {data?.text && <p role="status" className="border-b border-line bg-warn-tint px-5 py-2 text-sm text-ink">{data.text}</p>}
+      <ConfirmIdentity />
       <main id="content" tabIndex={-1} className="mx-auto max-w-[90rem] px-4 py-6 outline-none sm:px-6">{children}</main>
     </div>
   );

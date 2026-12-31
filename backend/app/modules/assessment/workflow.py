@@ -4,11 +4,13 @@ import uuid
 from datetime import date, timedelta
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.concurrency import check_version
 from app.core.db import utcnow
 from app.core.errors import Conflict, PermissionDenied, Unprocessable
+from app.modules.access import application as access
 from app.modules.assessment.application import add_event, get_finding
 from app.modules.assessment.infrastructure import Finding
 from app.modules.identity import application as identity
@@ -20,8 +22,14 @@ LONGEST_EXCEPTION = timedelta(days=365)
 _WORKING = ("open", "under_review", "remediation_requested")
 
 
-def _start(db: Session, finding_id: uuid.UUID, expected: int) -> Finding:
+def _mine(db: Session, principal: Principal, finding_id: uuid.UUID) -> Finding:
     f = get_finding(db, finding_id, lock=True)
+    identity.needs_scope(principal, f.rule.scope_id)
+    return f
+
+
+def _start(db: Session, principal: Principal, finding_id: uuid.UUID, expected: int) -> Finding:
+    f = _mine(db, principal, finding_id)
     check_version(f.revision, expected)
     return f
 
@@ -40,7 +48,9 @@ def _finish(db: Session, principal: Principal, f: Finding, kind: str, comment: s
 
 
 def _tell(db: Session, principal: Principal, people: set[uuid.UUID | None], f: Finding, title: str, body: str) -> None:
-    others = [p for p in people if p and p != principal.user_id]
+    # Nobody hears about a rule of a device group that is not theirs.
+    users = db.scalars(select(User).where(User.id.in_({p for p in people if p and p != principal.user_id})))
+    others = [u.id for u in users if access.works_in(db, u, f.rule.scope_id)]
     notifications.notify(db, others, title=title, body=body[:300], link=f"/rule-analysis/findings/{f.id}")
 
 
@@ -51,10 +61,12 @@ def assignees(db: Session) -> list[User]:
 def assign(
     db: Session, principal: Principal, finding_id: uuid.UUID, expected: int, user_id: uuid.UUID | None
 ) -> Finding:
-    f = _start(db, finding_id, expected)
+    f = _start(db, principal, finding_id, expected)
     person = next((u for u in assignees(db) if u.id == user_id), None)
     if user_id and person is None:
         raise Unprocessable("This user cannot work on findings.")
+    if person and not access.works_in(db, person, f.rule.scope_id):
+        raise Unprocessable("This user has no access to the device group of this rule.")
     before = f.assignee.display_name if f.assignee else None
     f.assignee_id = user_id
     _tell(db, principal, {user_id}, f, f"{f.code} was assigned to you", f"{f.rule.name}: {f.reason}")
@@ -63,7 +75,7 @@ def assign(
 
 def comment(db: Session, principal: Principal, finding_id: uuid.UUID, text: str) -> Finding:
     # Without a version: two people may comment at the same time.
-    f = get_finding(db, finding_id, lock=True)
+    f = _mine(db, principal, finding_id)
     _tell(db, principal, {f.assignee_id}, f, f"{principal.display_name} commented on {f.code}", text)
     return _finish(db, principal, f, "comment", text)
 
@@ -73,7 +85,7 @@ def set_status(
     *, text: str, ticket: str | None = None, due_on: date | None = None,
 ) -> Finding:  # fmt: skip
     """Between open, under review and remediation requested. Also takes back an exception."""
-    f = _start(db, finding_id, expected)
+    f = _start(db, principal, finding_id, expected)
     if f.status not in (*_WORKING, "accepted", "exception_requested"):
         raise Conflict("This finding is no longer detected. Validate and close it.", code="not_detected")
     if f.status == status:
@@ -98,7 +110,7 @@ def set_status(
 def request_exception(
     db: Session, principal: Principal, finding_id: uuid.UUID, expected: int, *, reason: str, until: date
 ) -> Finding:
-    f = _start(db, finding_id, expected)
+    f = _start(db, principal, finding_id, expected)
     if f.status not in _WORKING:
         raise Conflict("An exception is only possible for an open finding.", code="not_open")
     today = utcnow().date()
@@ -115,7 +127,7 @@ def request_exception(
 def decide_exception(
     db: Session, principal: Principal, finding_id: uuid.UUID, expected: int, *, approve: bool, text: str
 ) -> Finding:
-    f = _start(db, finding_id, expected)
+    f = _start(db, principal, finding_id, expected)
     if f.status != "exception_requested" or f.exception_until is None:
         raise Conflict("There is no exception to decide.", code="nothing_to_decide")
     if f.exception_requested_by == principal.user_id:
@@ -135,7 +147,7 @@ def decide_exception(
 
 def close(db: Session, principal: Principal, finding_id: uuid.UUID, expected: int, text: str) -> Finding:
     """The last step: a person confirms what the assessment saw."""
-    f = _start(db, finding_id, expected)
+    f = _start(db, principal, finding_id, expected)
     if f.detected or f.status != "fixed":
         raise Conflict(
             "The latest assessment still finds this problem. Fix the rule, or ask for an exception.",

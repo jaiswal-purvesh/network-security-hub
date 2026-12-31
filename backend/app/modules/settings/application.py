@@ -20,12 +20,19 @@ def seed(db: Session) -> None:
 
 def list_all(db: Session) -> list[tuple[SettingDefinition, SystemSetting]]:
     rows = {s.key: s for s in db.scalars(select(SystemSetting))}
-    return [(d, rows[d.key]) for d in DEFINITIONS.values() if d.key in rows]
+    return [(d, rows[d.key]) for d in DEFINITIONS.values() if d.key in rows and d.kind != "switch"]
 
 
 def get_value(db: Session, key: str) -> Any:
     row = db.get(SystemSetting, key)
     return row.value if row else DEFINITIONS[key].default
+
+
+def get_row(db: Session, key: str) -> SystemSetting:
+    row = db.get(SystemSetting, key)
+    if row is None:
+        raise NotFound("This setting does not exist.")
+    return row
 
 
 def change(

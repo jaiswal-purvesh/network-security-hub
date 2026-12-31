@@ -133,6 +133,7 @@ def _commit(db: Session) -> None:
 
 
 def add(db: Session, principal: Principal, device: Device, metadata: Metadata) -> Firewall:
+    identity.needs_all_firewalls(principal)  # it would belong to no device group, so its author could not see it
     _refuse_duplicate(db, device)
     row = _insert(db, device, metadata)
     identity.record(
@@ -252,6 +253,7 @@ def _read(text: str) -> tuple[list[str], list[tuple[int, list[str]]]]:
 
 def import_csv(db: Session, principal: Principal, text: str, *, apply: bool) -> ImportResult:
     """All or nothing. An empty cell leaves the value as it is."""
+    identity.needs_all_firewalls(principal)
     columns, rows = _read(text)
     result = ImportResult(ignored_columns=[c for c in columns if c not in _DEVICE and c not in _METADATA])
     seen: set[uuid.UUID | str] = set()

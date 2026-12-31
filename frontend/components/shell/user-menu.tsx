@@ -7,7 +7,7 @@ import { signOut, useSession } from "@/lib/session";
 
 import { Popover } from "./popover";
 
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+const initials = (name: string) => name.split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 const ROW = "flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm hover:bg-page";
 
 export function UserMenu() {

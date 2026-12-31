@@ -11,15 +11,18 @@ import structlog
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from app.core.config import Settings, get_settings
+from app.core.db import utcnow
 from app.core.errors import AppError
-from app.core.oidc import OidcClient
+from app.core.oidc import Identity, LoginRequest, OidcClient
 from app.core.pagination import Page, PageParams, page_params
+from app.modules.access import application as access
 from app.modules.identity import application as identity
+from app.modules.identity import emergency
 from app.modules.identity.dependencies import Config, Db, SignedIn, client_ip, require
-from app.modules.identity.domain import PERMISSIONS, Principal, safe_return_path
+from app.modules.identity.domain import EMERGENCY_TENANT, PERMISSIONS, Principal, safe_return_path
 from app.modules.identity.infrastructure import User
 
 log = structlog.get_logger(__name__)
@@ -55,12 +58,16 @@ class AuthConfig(BaseModel):
     provider: Literal["entra", "dev"]
     configured: bool
     environment: str
+    emergency: bool
 
 
 @auth_router.get("/config", summary="How to sign in")
 def auth_config(settings: Config) -> AuthConfig:
     return AuthConfig(
-        provider=settings.oidc_provider, configured=settings.oidc_configured, environment=settings.environment
+        provider=settings.oidc_provider,
+        configured=settings.oidc_configured,
+        environment=settings.environment,
+        emergency=settings.emergency_sign_in,
     )
 
 
@@ -76,9 +83,13 @@ def login(settings: Config, oidc: Oidc, return_to: str | None = None) -> Redirec
         attempt = oidc.begin()
     except AppError as exc:
         return _login_error(exc.code)
+    return _go(settings, attempt, safe_return_path(return_to))
+
+
+def _go(settings: Settings, attempt: LoginRequest, return_to: str, session_id: str = "") -> RedirectResponse:
     # State, nonce and verifier live in an encrypted cookie, which ties the answer to this browser.
     sealed = _fernet(settings).encrypt(
-        json.dumps([attempt.state, attempt.nonce, attempt.verifier, safe_return_path(return_to)]).encode()
+        json.dumps([attempt.state, attempt.nonce, attempt.verifier, return_to, session_id]).encode()
     )
     response = RedirectResponse(attempt.url, status_code=303)
     response.set_cookie(
@@ -86,6 +97,20 @@ def login(settings: Config, oidc: Oidc, return_to: str | None = None) -> Redirec
         httponly=True, secure=settings.cookie_secure, samesite="lax",
     )  # fmt: skip
     return response
+
+
+_CONFIRMED = "/confirmed"
+
+
+@auth_router.get("/step-up", summary="Confirm the identity again", response_class=RedirectResponse, status_code=303)
+def step_up(principal: SignedIn, settings: Config, oidc: Oidc) -> RedirectResponse:
+    if principal.method != "entra":
+        return RedirectResponse(f"{_CONFIRMED}?error=mfa_emergency", status_code=303)
+    try:
+        attempt = oidc.begin(step_up_for=principal.email)
+    except AppError as exc:
+        return RedirectResponse(f"{_CONFIRMED}?error={quote(exc.code)}", status_code=303)
+    return _go(settings, attempt, _CONFIRMED, str(principal.session_id))
 
 
 @auth_router.get("/callback", summary="Finish sign-in", response_class=RedirectResponse, status_code=303)
@@ -100,21 +125,24 @@ def callback(
 ) -> RedirectResponse:
     try:
         sealed = request.cookies.get(_STATE_COOKIE, "")
-        expected, nonce, verifier, return_to = json.loads(
+        expected, nonce, verifier, return_to, confirming = json.loads(
             _fernet(settings).decrypt(sealed.encode(), ttl=_STATE_SECONDS)
         )
     except (InvalidToken, ValueError):
         return _login_error("sign_in_expired")
+    fail = _confirmed if confirming else _login_error
     if not state or not secrets.compare_digest(state.encode(), expected.encode()):
-        return _login_error("sign_in_expired")
+        return fail("sign_in_expired")
     if error or not code:
         log.warning("oidc_provider_returned_error", error=error)
-        return _login_error("sign_in_rejected")
+        return fail("sign_in_rejected")
     try:
         who = oidc.finish(code, nonce, verifier)
+        if confirming:
+            return _finish_step_up(request, db, settings, who, confirming)
         token = identity.sign_in(db, settings, who, ip=client_ip(request), user_agent=request.headers.get("user-agent"))
     except AppError as exc:
-        return _login_error(exc.code)
+        return _login_error(exc.code) if not confirming else _confirmed(exc.code)
     response = RedirectResponse(return_to, status_code=303)
     response.delete_cookie(_STATE_COOKIE, path=_STATE_PATH)
     response.set_cookie(
@@ -122,6 +150,53 @@ def callback(
         httponly=True, secure=settings.cookie_secure, samesite="lax",
     )  # fmt: skip
     return response
+
+
+def _confirmed(error: str | None = None) -> RedirectResponse:
+    response = RedirectResponse(_CONFIRMED + (f"?error={quote(error)}" if error else ""), status_code=303)
+    response.delete_cookie(_STATE_COOKIE, path=_STATE_PATH)
+    return response
+
+
+def _finish_step_up(request: Request, db: Db, settings: Settings, who: Identity, session_id: str) -> RedirectResponse:
+    """Confirms the session that asked, and only that one. It never opens a new session."""
+    principal = identity.authenticate(
+        db, settings, request.cookies.get(settings.session_cookie_name), client_ip(request)
+    )
+    if str(principal.session_id) != session_id:
+        return _confirmed("sign_in_expired")
+    identity.confirm_with_entra(db, settings, principal, who)
+    return _confirmed()
+
+
+class EmergencyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: Annotated[str, Field(min_length=1, max_length=50)]
+    password: Annotated[SecretStr, Field(min_length=1, max_length=200)]
+    code: Annotated[SecretStr, Field(min_length=6, max_length=6)]
+
+
+class ConfirmIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    password: Annotated[SecretStr, Field(min_length=1, max_length=200)]
+    code: Annotated[SecretStr, Field(min_length=6, max_length=6)]
+
+
+@auth_router.post("/emergency", summary="Sign in without Entra ID", status_code=204)
+def emergency_sign_in(body: EmergencyIn, request: Request, response: Response, db: Db, settings: Config) -> None:
+    token = emergency.sign_in(
+        db, settings, body.username, body.password.get_secret_value(), body.code.get_secret_value(),
+        ip=client_ip(request), user_agent=request.headers.get("user-agent"),
+    )  # fmt: skip
+    response.set_cookie(
+        settings.session_cookie_name, token, max_age=settings.emergency_session_minutes * 60, path="/",
+        httponly=True, secure=settings.cookie_secure, samesite="lax",
+    )  # fmt: skip
+
+
+@auth_router.post("/emergency/confirm", summary="Confirm the identity in an emergency session", status_code=204)
+def emergency_confirm(body: ConfirmIn, principal: SignedIn, db: Db, settings: Config) -> None:
+    emergency.confirm(db, settings, principal, body.password.get_secret_value(), body.code.get_secret_value())
 
 
 class SignedOut(BaseModel):
@@ -134,7 +209,9 @@ def logout(response: Response, principal: SignedIn, db: Db, settings: Config, oi
     response.delete_cookie(
         settings.session_cookie_name, path="/", secure=settings.cookie_secure, httponly=True, samesite="lax"
     )
-    return SignedOut(redirect_to=oidc.logout_url() or "/login?" + urlencode({"signed_out": 1}))
+    # An emergency session has nothing to sign out of at the provider, which may be down.
+    provider = oidc.logout_url() if principal.method == "entra" else None
+    return SignedOut(redirect_to=provider or "/login?" + urlencode({"signed_out": 1}))
 
 
 # -- the signed-in user
@@ -154,6 +231,11 @@ class Me(BaseModel):
     permissions: list[str]
     environment: str
     idle_minutes: int
+    sign_in_method: Literal["entra", "emergency"]
+    session_ends_at: datetime
+    fresh_mfa_minutes: int
+    # The device groups this user is limited to, or null for all firewalls.
+    limited_to: list[str] | None
 
 
 @router.get("/me", summary="The signed-in user")
@@ -167,6 +249,10 @@ def me(principal: SignedIn, db: Db, settings: Config) -> Me:
         permissions=sorted(principal.permissions),
         environment=settings.environment,
         idle_minutes=settings.session_idle_minutes,
+        sign_in_method=principal.method,  # type: ignore[arg-type]
+        fresh_mfa_minutes=settings.fresh_mfa_minutes,
+        session_ends_at=principal.session_ends_at or utcnow(),
+        limited_to=access.scope_names(db, principal.own_scopes) if principal.own_scopes is not None else None,
     )
 
 
@@ -186,6 +272,7 @@ class UserOut(BaseModel):
     is_active: bool
     last_login_at: datetime | None
     created_at: datetime
+    is_emergency: bool
     roles: list[Assignment]
 
     @classmethod
@@ -197,6 +284,7 @@ class UserOut(BaseModel):
             is_active=user.is_active,
             last_login_at=user.last_login_at,
             created_at=user.created_at,
+            is_emergency=user.tenant_id == EMERGENCY_TENANT,
             roles=[
                 Assignment(role=a.role.code, role_name=a.role.name, source=a.source)  # type: ignore[arg-type]
                 for a in sorted(user.assignments, key=lambda a: (a.role.name, a.source))
@@ -268,6 +356,36 @@ def revoke_sessions(
     user_id: uuid.UUID, db: Db, principal: Annotated[Principal, Depends(require("user:manage"))]
 ) -> Revoked:
     return Revoked(sessions_ended=identity.revoke_sessions(db, principal, user_id))
+
+
+class EmergencyAccountOut(BaseModel):
+    username: str
+    name: str
+    created_at: datetime
+    last_used_at: datetime | None
+    locked: bool
+
+
+class EmergencyOut(BaseModel):
+    enabled: bool
+    accounts: list[EmergencyAccountOut]
+
+
+@router.get("/emergency-accounts", summary="Emergency accounts. They are managed on the server only")
+def emergency_accounts(
+    db: Db, settings: Config, _: Annotated[Principal, Depends(require("user:view"))]
+) -> EmergencyOut:
+    now = utcnow()
+    return EmergencyOut(
+        enabled=settings.emergency_sign_in,
+        accounts=[
+            EmergencyAccountOut(
+                username=a.username, name=a.user.display_name, created_at=a.created_at, last_used_at=a.last_used_at,
+                locked=a.locked_until is not None and a.locked_until > now,
+            )
+            for a in emergency.accounts(db)
+        ],
+    )  # fmt: skip
 
 
 class RoleOut(BaseModel):

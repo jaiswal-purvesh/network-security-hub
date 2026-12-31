@@ -49,6 +49,15 @@ class Settings(BaseSettings):
     # Entra group object id -> role code, for example {"0f3c...": "platform_admin"}
     oidc_role_map: dict[str, str] = Field(default_factory=dict)
 
+    # Conditional Access authentication context that a sensitive action needs, and how long a check stays fresh.
+    mfa_auth_context: str = Field(default="c1", pattern=r"^c([1-9]|[1-9]\d)$")
+    fresh_mfa_minutes: int = Field(default=15, ge=1, le=60)
+
+    # Sign-in without Entra ID, for the day it is down. Accounts are created on the server only.
+    emergency_sign_in: bool = False
+    emergency_key: SecretStr = SecretStr("")  # encrypts the authenticator secrets
+    emergency_session_minutes: int = Field(default=60, ge=15, le=240)
+
     # Identity that may read connector credentials. Give it to the worker only, never to the API.
     vault_tenant_id: str = ""
     vault_client_id: str = ""
@@ -103,6 +112,8 @@ class Settings(BaseSettings):
             raise ValueError("NSH_PUBLIC_BASE_URL must be scheme and host only, such as https://hub.example.com")
         if len(self.session_secret.get_secret_value()) < 32:
             raise ValueError("NSH_SESSION_SECRET must be at least 32 characters")
+        if self.emergency_sign_in and len(self.emergency_key.get_secret_value()) < 32:
+            raise ValueError("NSH_EMERGENCY_KEY must be at least 32 characters when emergency sign-in is on")
         if self.is_production:
             self._validate_production()
         return self
@@ -120,6 +131,8 @@ class Settings(BaseSettings):
             problems.append("NSH_OIDC_ROLE_MAP is empty, so nobody could sign in")
         if "development" in self.session_secret.get_secret_value().lower():
             problems.append("NSH_SESSION_SECRET is the development value")
+        if "development" in self.emergency_key.get_secret_value().lower():
+            problems.append("NSH_EMERGENCY_KEY is the development value")
         if self.simulator_url:
             problems.append("NSH_SIMULATOR_URL must be empty: simulated data has no place in production")
         if self.log_level == "DEBUG":

@@ -15,7 +15,7 @@ import { FigureStrip, PageHeader, Panel } from "@/components/ui/panel";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import type { AssessmentSummary, RuleSummary, SecurityCheck, TrendPoint } from "@/lib/api/client";
 import { dateTime, ENVIRONMENTS } from "@/lib/format";
-import { useCan } from "@/lib/session";
+import { useCan, useSession } from "@/lib/session";
 
 const LINK = "font-medium text-petrol underline-offset-4 hover:underline";
 
@@ -25,6 +25,7 @@ export default function RuleAnalysisPage() {
 
 function Overview() {
   const can = useCan();
+  const { limited_to } = useSession();
   const { data: s, error, mutate } = useSWR<AssessmentSummary>("/assessment/summary", { refreshInterval: 15_000 });
   const { data: trend } = useSWR<TrendPoint[]>("/assessment/trend?days=90", { refreshInterval: 60_000 });
   const { data: checks } = useSWR<SecurityCheck[]>("/assessment/checks");
@@ -64,7 +65,8 @@ function Overview() {
               </Panel>
             </div>
           </div>
-          <Trend points={trend ?? []} />
+          {/* The stored numbers cover all firewalls, so they are not for someone with a limit. */}
+          {!limited_to && <Trend points={trend ?? []} />}
         </div>
       )}
     </>

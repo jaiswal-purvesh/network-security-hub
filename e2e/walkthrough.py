@@ -8,8 +8,14 @@ Start from an empty database (`docker compose down -v`), because it counts what 
 Screenshots go to e2e/shots.
 """
 
+import base64
+import hashlib
+import hmac
 import os
 import re
+import struct
+import subprocess
+import time
 from datetime import date, timedelta
 
 from playwright.sync_api import expect, sync_playwright
@@ -34,6 +40,90 @@ def login(p, user, path="/"):
     p.wait_for_url(B + path)
 
 
+def confirm(p, user):
+    """The fresh identity check in its own window. The action then goes on by itself."""
+    with p.expect_popup() as window:
+        p.get_by_role("button", name="Confirm with multi-factor sign-in").click()
+    window.value.locator(f"button[value={user}]").click()
+    expect(p.get_by_role("heading", name="Confirm who you are")).to_have_count(0)
+
+
+def access_by_device_group(b, p):
+    p.goto(B + "/administration/access")
+    expect(p.get_by_text("No access rules yet")).to_be_visible()
+    p.get_by_role("button", name="Add access rule").click()
+    d = p.get_by_role("dialog")
+    d.get_by_label("Name", exact=True).fill("Branch team")
+    d.get_by_label("Entra group object ID").fill("dev-group-branch-team")
+    d.get_by_label("Branches").check()
+    p.screenshot(path=f"{out}/access-rule.png")
+    d.get_by_role("button", name="Save access rule").click()
+    expect(p.get_by_role("cell", name="Branches")).to_be_visible()
+    p.get_by_role("button", name="Switch the limit on").click()
+    p.screenshot(path=f"{out}/access-ask.png")
+    p.get_by_role("dialog").get_by_role("button", name="Switch the limit on").click()
+    expect(p.get_by_text("Limit switched on")).to_be_visible()
+    p.wait_for_timeout(400)
+    p.screenshot(path=f"{out}/access.png", full_page=True)
+    u = b.new_context(viewport={"width": 1440, "height": 900}).new_page()
+    watch(u)
+    login(u, "branch-engineer", "/firewalls")
+    expect(u.get_by_role("row")).to_have_count(5)
+    u.goto(B + "/firewalls/rules?q=PAY")
+    expect(u.get_by_text("No rule matches")).to_be_visible()
+    for path in ("/", "/rule-analysis", "/rule-analysis/usage", "/firewalls/device-groups", "/firewalls/templates"):
+        u.goto(B + path)
+        u.wait_for_timeout(900)
+        assert "MUM-" not in u.inner_text("body"), path
+    u.goto(B + "/rule-analysis")
+    u.wait_for_timeout(700)
+    u.screenshot(path=f"{out}/access-analysis.png", full_page=True)
+    u.goto(B + "/profile")
+    expect(u.get_by_text("Only in Branches")).to_be_visible()
+    e = b.new_context().new_page()
+    watch(e)
+    login(e, "security-analyst")
+    expect(e.get_by_text("You have no device groups yet")).to_be_visible()
+    e.screenshot(path=f"{out}/access-none.png")
+    p.get_by_role("button", name="Switch the limit off").click()
+    p.get_by_role("dialog").get_by_role("button", name="Switch the limit off").click()
+    expect(p.get_by_text("Limit switched off")).to_be_visible()
+
+
+def emergency_sign_in(b):
+    """Only when the stack runs with NSH_EMERGENCY_SIGN_IN=true."""
+    x = b.new_context(viewport={"width": 1440, "height": 900}).new_page()
+    watch(x)
+    x.goto(B + "/login")
+    x.get_by_text("test user").first.wait_for()
+    if x.get_by_text("emergency sign-in").count() == 0:
+        print("Emergency sign-in is off. Not checked.")
+        return
+    made = subprocess.run(
+        "docker compose run --rm -T migrate python -m app.cli emergency-create breakglass-1 Asha".split(),
+        capture_output=True, text=True, check=True,
+    ).stdout  # fmt: skip
+    password = re.search(r"Password\s+(\S+)", made)[1]
+    secret = base64.b32decode(re.search(r"Authenticator secret\s+(\S+)", made)[1])
+    digest = hmac.new(secret, struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest()
+    at = digest[-1] & 15
+    code = f"{(int.from_bytes(digest[at : at + 4]) & 0x7FFFFFFF) % 1000000:06}"
+    x.get_by_text("emergency sign-in").click()
+    x.get_by_label("Emergency user name").fill("breakglass-1")
+    x.get_by_label("Password").fill("wrong")
+    x.get_by_label("Code from").fill("000000")
+    x.get_by_role("button", name="Sign in for an emergency").click()
+    expect(x.get_by_role("alert").filter(has_text="did not work")).to_be_visible()
+    x.screenshot(path=f"{out}/emergency-login.png")
+    x.get_by_label("Password").fill(password)
+    x.get_by_label("Code from").fill(code)
+    x.get_by_role("button", name="Sign in for an emergency").click()
+    expect(x.get_by_text("Emergency session.")).to_be_visible()
+    x.goto(B + "/administration/access")
+    expect(x.get_by_text("breakglass-1").first).to_be_visible()
+    x.screenshot(path=f"{out}/emergency.png")
+
+
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     c = b.new_context(viewport={"width": 1440, "height": 900})
@@ -51,6 +141,9 @@ with sync_playwright() as pw:
     d.get_by_label("Vault name").fill("kv-nsh")
     d.get_by_label("Secret name").fill("panorama-read")
     d.get_by_role("button", name="Add integration").click()
+    expect(p.get_by_role("heading", name="Confirm who you are")).to_be_visible()
+    p.screenshot(path=f"{out}/confirm.png")
+    confirm(p, "platform-admin")
     expect(d.get_by_role("alert")).to_contain_text("not allowed")
     p.screenshot(path=f"{out}/int-form.png")
     d.get_by_label("Address").fill("https://panorama.example.com")
@@ -269,6 +362,7 @@ with sync_playwright() as pw:
     ca.goto(fe.url)
     ca.get_by_role("button", name="Approve exception").click()
     ca.get_by_role("dialog").get_by_role("button", name="Approve exception").click()
+    confirm(ca, "change-approver")
     expect(ca.get_by_text("Risk accepted")).to_be_visible()
     ca.wait_for_timeout(500)
     ca.screenshot(path=f"{out}/finding.png", full_page=True)
@@ -286,6 +380,8 @@ with sync_playwright() as pw:
     p.screenshot(path=f"{out}/check.png")
     p.get_by_role("button", name="Save check").click()
     expect(p.get_by_text("Check saved")).to_be_visible()
+    access_by_device_group(b, p)
+    emergency_sign_in(b)
     # An auditor (the role this user got above) reads and exports, but gets no way to change anything
     v.goto(B + "/firewalls/rules")
     expect(v.get_by_role("link", name="GLB-ALLOW-DNS")).to_be_visible()
@@ -334,6 +430,6 @@ with sync_playwright() as pw:
     x.locator("button[value=no-role]").click()
     expect(x.get_by_text("has no role")).to_be_visible()
     b.close()
-left = [z for z in bad if not (z[0] == "console" and ("401" in z[2] or "422" in z[2]))]
+left = [z for z in bad if not (z[0] == "console" and any(code in z[2] for code in ("401", "403", "422")))]
 assert not left, left
 print("Walk-through passed")

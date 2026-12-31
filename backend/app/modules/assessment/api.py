@@ -224,6 +224,13 @@ class RuleUsage(BaseModel):
     logs_traffic: bool
     assessed_at: datetime
 
+    @classmethod
+    def of(cls, u: RuleUsageState, where: Where) -> "RuleUsage":
+        # Only the names of firewalls that this user may see.
+        known = {f.hostname for f, _, _ in where.members}
+        found = {n: getattr(u, n) for n in RuleUsage.model_fields}
+        return RuleUsage.model_validate(found | {"missing": [m for m in u.missing if m in known]})
+
 
 class UsageRow(RuleUsage):
     rule_id: UUID
@@ -241,7 +248,7 @@ class UsageRow(RuleUsage):
     def join(cls, r: PolicyRule, u: RuleUsageState, where: Where) -> "UsageRow":
         firewalls = where.firewalls(r)
         return cls.model_validate(
-            {n: getattr(u, n) for n in RuleUsage.model_fields}
+            RuleUsage.of(u, where).model_dump()
             | {n: getattr(r, n) for n in ("action", "hit_count", "owner", "application_name", "data_origin")}
             | {"rule_id": r.id, "rule_name": r.name, "device_group": r.scope.name, "firewall_count": len(firewalls)}
             | {"firewalls": [FirewallRef.of(f) for f in firewalls[:3]]}
@@ -254,19 +261,20 @@ class UsageRow(RuleUsage):
 @router.get("/assessment/summary", summary="Numbers for the rule analysis dashboard")
 def summary(db: Db, _: CanView) -> AssessmentSummary:
     run, now = assessment.last_run(db), assessment.overview(db)
-    metrics = run.metrics if run else {}
     return AssessmentSummary.model_validate(
         {
             "assessed_at": run.started_at if run else None,
-            "rules": metrics.get("rules", 0),
-            "unused_90_days": metrics.get("unused", {}).get("90", 0),
+            "rules": assessment.rule_count(db),
+            "unused_90_days": next(w["unused"] for w in assessment.usage_summary(db)["windows"] if w["days"] == 90),
         }
         | vars(now)
     )
 
 
 @router.get("/assessment/trend", summary="Open findings per day, from the last assessment of each day")
-def trend(db: Db, _: CanView, days: Annotated[int, Query(ge=7, le=730)] = 90) -> list[TrendPoint]:
+def trend(db: Db, principal: CanView, days: Annotated[int, Query(ge=7, le=730)] = 90) -> list[TrendPoint]:
+    if principal.limited:
+        return []  # the stored numbers cover all firewalls
     return [
         TrendPoint(day=day, severity=m["severity"], rules=m["rules"], unused_90_days=m["unused"]["90"])
         for day, m in assessment.trend(db, days)
@@ -329,7 +337,7 @@ def list_usage(
 @router.get("/rule-usage/{rule_id}", summary="What the counters prove about one rule")
 def rule_usage(rule_id: UUID, db: Db, _: CanView) -> RuleUsage | None:
     found = assessment.usage_of(db, rule_id)
-    return RuleUsage.model_validate(found) if found else None
+    return RuleUsage.of(found, Where.load(db)) if found else None
 
 
 # -- findings

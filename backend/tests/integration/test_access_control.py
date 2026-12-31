@@ -10,10 +10,12 @@ from app.modules.identity.domain import ROLES
 
 PUBLIC = {
     ("GET", "/api/v1/auth/config"), ("GET", "/api/v1/auth/login"), ("GET", "/api/v1/auth/callback"),
+    ("POST", "/api/v1/auth/emergency"),
     ("GET", "/health/live"), ("GET", "/health/ready"),
 }  # fmt: skip
 SIGNED_IN_ONLY = {
-    ("GET", "/api/v1/me"), ("POST", "/api/v1/auth/logout"), ("GET", "/api/v1/dashboard/summary"),
+    ("GET", "/api/v1/me"), ("GET", "/api/v1/auth/step-up"), ("POST", "/api/v1/auth/emergency/confirm"),
+    ("POST", "/api/v1/auth/logout"), ("GET", "/api/v1/dashboard/summary"),
     ("GET", "/api/v1/search"), ("GET", "/api/v1/announcement"), ("GET", "/api/v1/notifications"),
     ("GET", "/api/v1/notifications/unread-count"), ("POST", "/api/v1/notifications/read-all"),
     ("POST", "/api/v1/notifications/{notification_id}/read"),

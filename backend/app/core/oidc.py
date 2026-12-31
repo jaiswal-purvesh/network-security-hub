@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import json
 import secrets
 import threading
 import time
@@ -32,6 +33,9 @@ class Identity:
     email: str
     display_name: str
     groups: list[str]
+    # Proof of a fresh multi-factor check: which authentication contexts were met, and when.
+    auth_contexts: tuple[str, ...] = ()
+    authenticated_at: int | None = None
 
 
 @dataclass(frozen=True)
@@ -52,10 +56,15 @@ class OidcClient:
         self._metadata: tuple[float, dict[str, Any]] | None = None
         self._keys: tuple[float, KeySet] | None = None
 
-    def begin(self) -> LoginRequest:
+    def begin(self, *, step_up_for: str | None = None) -> LoginRequest:
+        """With `step_up_for`, that person has to prove who they are again, with the second factor."""
         meta = self._discover()
         state, nonce, verifier = (secrets.token_urlsafe(n) for n in (32, 32, 64))
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+        extra = {}
+        if step_up_for:
+            wanted = {"id_token": {"acrs": {"essential": True, "value": self._s.mfa_auth_context}}}
+            extra = {"claims": json.dumps(wanted), "prompt": "login", "max_age": "0", "login_hint": step_up_for}
         query = urlencode(
             {
                 "client_id": self._s.oidc_client_id,
@@ -68,6 +77,7 @@ class OidcClient:
                 "code_challenge": challenge,
                 "code_challenge_method": "S256",
             }
+            | extra
         )
         return LoginRequest(f"{meta['authorization_endpoint']}?{query}", state, nonce, verifier)
 
@@ -184,7 +194,13 @@ class OidcClient:
             email=str(email).strip().lower(),
             display_name=str(claims.get("name") or email),
             groups=[str(g) for g in claims.get("groups") or []],
+            auth_contexts=_contexts(claims.get("acrs")),
+            authenticated_at=claims["auth_time"] if isinstance(claims.get("auth_time"), int) else None,
         )
+
+
+def _contexts(value: Any) -> tuple[str, ...]:
+    return tuple(str(v) for v in value) if isinstance(value, list) else (value,) if isinstance(value, str) else ()
 
 
 def _error_code(response: httpx.Response) -> str | None:

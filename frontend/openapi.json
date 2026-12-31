@@ -1,6 +1,119 @@
 {
   "components": {
     "schemas": {
+      "AccessOut": {
+        "properties": {
+          "limited": {
+            "title": "Limited",
+            "type": "boolean"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/AccessRuleOut"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "without_access": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Without Access",
+            "type": "array"
+          }
+        },
+        "required": [
+          "limited",
+          "rules",
+          "without_access"
+        ],
+        "title": "AccessOut",
+        "type": "object"
+      },
+      "AccessRuleIn": {
+        "additionalProperties": false,
+        "properties": {
+          "all_firewalls": {
+            "default": false,
+            "title": "All Firewalls",
+            "type": "boolean"
+          },
+          "group_id": {
+            "pattern": "^[A-Za-z0-9-]{3,100}$",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "scope_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Scope Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "group_id"
+        ],
+        "title": "AccessRuleIn",
+        "type": "object"
+      },
+      "AccessRuleOut": {
+        "properties": {
+          "all_firewalls": {
+            "title": "All Firewalls",
+            "type": "boolean"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeRef"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "group_id",
+          "all_firewalls",
+          "scopes",
+          "users",
+          "revision"
+        ],
+        "title": "AccessRuleOut",
+        "type": "object"
+      },
       "ActiveIn": {
         "properties": {
           "is_active": {
@@ -261,6 +374,10 @@
             "title": "Configured",
             "type": "boolean"
           },
+          "emergency": {
+            "title": "Emergency",
+            "type": "boolean"
+          },
           "environment": {
             "title": "Environment",
             "type": "string"
@@ -277,7 +394,8 @@
         "required": [
           "provider",
           "configured",
-          "environment"
+          "environment",
+          "emergency"
         ],
         "title": "AuthConfig",
         "type": "object"
@@ -504,6 +622,33 @@
           "comment"
         ],
         "title": "CommentIn",
+        "type": "object"
+      },
+      "ConfirmIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "password",
+            "maxLength": 6,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string",
+            "writeOnly": true
+          },
+          "password": {
+            "format": "password",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "password",
+          "code"
+        ],
+        "title": "ConfirmIn",
         "type": "object"
       },
       "CountOut": {
@@ -827,6 +972,103 @@
           "hostname"
         ],
         "title": "Device",
+        "type": "object"
+      },
+      "EmergencyAccountOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "name",
+          "created_at",
+          "last_used_at",
+          "locked"
+        ],
+        "title": "EmergencyAccountOut",
+        "type": "object"
+      },
+      "EmergencyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "password",
+            "maxLength": 6,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string",
+            "writeOnly": true
+          },
+          "password": {
+            "format": "password",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "username": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password",
+          "code"
+        ],
+        "title": "EmergencyIn",
+        "type": "object"
+      },
+      "EmergencyOut": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/EmergencyAccountOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "accounts"
+        ],
+        "title": "EmergencyOut",
         "type": "object"
       },
       "EnvironmentPlace": {
@@ -2697,6 +2939,10 @@
             "title": "Environment",
             "type": "string"
           },
+          "fresh_mfa_minutes": {
+            "title": "Fresh Mfa Minutes",
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2705,6 +2951,20 @@
           "idle_minutes": {
             "title": "Idle Minutes",
             "type": "integer"
+          },
+          "limited_to": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limited To"
           },
           "permissions": {
             "items": {
@@ -2719,6 +2979,19 @@
             },
             "title": "Roles",
             "type": "array"
+          },
+          "session_ends_at": {
+            "format": "date-time",
+            "title": "Session Ends At",
+            "type": "string"
+          },
+          "sign_in_method": {
+            "enum": [
+              "entra",
+              "emergency"
+            ],
+            "title": "Sign In Method",
+            "type": "string"
           }
         },
         "required": [
@@ -2728,7 +3001,11 @@
           "roles",
           "permissions",
           "environment",
-          "idle_minutes"
+          "idle_minutes",
+          "sign_in_method",
+          "session_ends_at",
+          "fresh_mfa_minutes",
+          "limited_to"
         ],
         "title": "Me",
         "type": "object"
@@ -4596,6 +4873,25 @@
         "title": "ScopeOut",
         "type": "object"
       },
+      "ScopeRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ScopeRef",
+        "type": "object"
+      },
       "SearchOut": {
         "properties": {
           "hits": {
@@ -4854,6 +5150,19 @@
           "releases"
         ],
         "title": "SummaryOut",
+        "type": "object"
+      },
+      "SwitchIn": {
+        "properties": {
+          "limited": {
+            "title": "Limited",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "limited"
+        ],
+        "title": "SwitchIn",
         "type": "object"
       },
       "SystemStatus": {
@@ -5328,6 +5637,10 @@
             "title": "Is Active",
             "type": "boolean"
           },
+          "is_emergency": {
+            "title": "Is Emergency",
+            "type": "boolean"
+          },
           "last_login_at": {
             "anyOf": [
               {
@@ -5355,6 +5668,7 @@
           "is_active",
           "last_login_at",
           "created_at",
+          "is_emergency",
           "roles",
           "active_sessions"
         ],
@@ -5385,6 +5699,10 @@
             "title": "Is Active",
             "type": "boolean"
           },
+          "is_emergency": {
+            "title": "Is Emergency",
+            "type": "boolean"
+          },
           "last_login_at": {
             "anyOf": [
               {
@@ -5412,6 +5730,7 @@
           "is_active",
           "last_login_at",
           "created_at",
+          "is_emergency",
           "roles"
         ],
         "title": "UserOut",
@@ -5516,6 +5835,217 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/access": {
+      "get": {
+        "operationId": "access-overview",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Which Entra group sees which device groups",
+        "tags": [
+          "Access"
+        ]
+      },
+      "put": {
+        "operationId": "access-switch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Switch the limit by device group on or off",
+        "tags": [
+          "Access"
+        ]
+      }
+    },
+    "/api/v1/access/rules": {
+      "post": {
+        "operationId": "access-create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessRuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add an access rule",
+        "tags": [
+          "Access"
+        ]
+      }
+    },
+    "/api/v1/access/rules/{rule_id}": {
+      "delete": {
+        "operationId": "access-delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove an access rule",
+        "tags": [
+          "Access"
+        ]
+      },
+      "put": {
+        "operationId": "access-update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessRuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change an access rule (needs If-Match)",
+        "tags": [
+          "Access"
+        ]
+      }
+    },
     "/api/v1/announcement": {
       "get": {
         "operationId": "settings-announcement",
@@ -5957,6 +6487,74 @@
         ]
       }
     },
+    "/api/v1/auth/emergency": {
+      "post": {
+        "operationId": "sign-in-emergency_sign_in",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign in without Entra ID",
+        "tags": [
+          "Sign-in"
+        ]
+      }
+    },
+    "/api/v1/auth/emergency/confirm": {
+      "post": {
+        "operationId": "sign-in-emergency_confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm the identity in an emergency session",
+        "tags": [
+          "Sign-in"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "get": {
         "operationId": "sign-in-login",
@@ -6020,6 +6618,20 @@
         ]
       }
     },
+    "/api/v1/auth/step-up": {
+      "get": {
+        "operationId": "sign-in-step_up",
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Confirm the identity again",
+        "tags": [
+          "Sign-in"
+        ]
+      }
+    },
     "/api/v1/dashboard/summary": {
       "get": {
         "operationId": "dashboard-summary",
@@ -6038,6 +6650,27 @@
         "summary": "What the dashboard shows",
         "tags": [
           "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/emergency-accounts": {
+      "get": {
+        "operationId": "users-and-roles-emergency_accounts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Emergency accounts. They are managed on the server only",
+        "tags": [
+          "Users and roles"
         ]
       }
     },

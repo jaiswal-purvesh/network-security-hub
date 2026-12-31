@@ -49,6 +49,7 @@ export const NAVIGATION: NavItem[] = [
   { title: "Administration", href: "/administration", icon: Settings, children: [
     { title: "Integrations", href: "/administration/integrations", anyOf: ["integration:view"] },
     { title: "Users", href: "/administration/users", anyOf: ["user:view"] },
+    { title: "Access by device group", href: "/administration/access", anyOf: ["user:view"] },
     { title: "Roles", href: "/administration/roles", anyOf: ["user:view"] },
     { title: "Background jobs", href: "/administration/jobs", anyOf: ["job:view"] },
     { title: "Audit log", href: "/administration/audit", anyOf: ["audit:view"] },

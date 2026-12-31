@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Annotated, Any
 
-from pydantic import Field, StrictInt, StringConstraints, TypeAdapter
+from pydantic import Field, StrictBool, StrictInt, StringConstraints, TypeAdapter
 
 
 @dataclass(frozen=True)
@@ -11,7 +11,7 @@ class SettingDefinition:
     key: str
     label: str
     description: str
-    kind: str  # "text" or "number": tells the screen which input to draw
+    kind: str  # "text" or "number": tells the screen which input to draw. "switch" has a screen of its own
     default: Any
     validator: TypeAdapter[Any]
 
@@ -29,6 +29,14 @@ DEFINITIONS: dict[str, SettingDefinition] = {
             "text",
             "",
             TypeAdapter(Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]),
+        ),
+        SettingDefinition(
+            "access.limit_by_device_group",
+            "Limit access by device group",
+            "Everyone except platform administrators sees only the device groups of their access rules.",
+            "switch",
+            False,
+            TypeAdapter(StrictBool),
         ),
         SettingDefinition(
             "assessment.internet_zones",

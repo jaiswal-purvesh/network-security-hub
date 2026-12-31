@@ -8,6 +8,7 @@ production mode with this provider.
 import base64
 import hashlib
 import html
+import json
 import os
 import secrets
 import time
@@ -32,6 +33,8 @@ USERS = {
     "change-approver": ("Chitra Approver", ["dev-group-change-approver"]),
     "security-analyst": ("Sanjay Analyst", ["dev-group-security-analyst"]),
     "auditor": ("Anita Auditor", ["dev-group-auditor"]),
+    # Member of a second group, for access by device group.
+    "branch-engineer": ("Bruno Branch", ["dev-group-firewall-engineer", "dev-group-branch-team"]),
     "viewer": ("Vera Viewer", ["dev-group-viewer"]),
     "no-role": ("Nadia No-Role", []),
 }
@@ -68,17 +71,23 @@ def authorize(
     nonce: str,
     code_challenge: str,
     code_challenge_method: Annotated[str, Query(pattern="^S256$")],
+    claims: str = "",
+    login_hint: str = "",
 ) -> str:
     if client_id != CLIENT_ID or redirect_uri != REDIRECT_URI:
         raise HTTPException(400, f"Unknown client or redirect address. Expected {REDIRECT_URI}")
+    # A request for an authentication context is what Entra answers with a fresh multi-factor check.
+    acrs = json.loads(claims)["id_token"]["acrs"]["value"] if claims else ""
     hidden = "".join(
         f'<input type="hidden" name="{k}" value="{html.escape(v, quote=True)}">'
-        for k, v in {"state": state, "nonce": nonce, "code_challenge": code_challenge}.items()
+        for k, v in {"state": state, "nonce": nonce, "code_challenge": code_challenge, "acrs": acrs}.items()
     )
     buttons = "".join(
         f'<button name="user" value="{u}"><b>{html.escape(name)}</b><span>{u}</span></button>'
-        for u, (name, _) in USERS.items()
+        for u, (name, _) in sorted(USERS.items(), key=lambda x: f"{x[0]}@dev.example" != login_hint)
     )
+    heading = "Confirm who you are" if acrs else "Choose a test user"
+    what = "Clicking your own name stands for a new sign-in with the second factor." if acrs else ""
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>Development sign-in</title>
 <meta name="viewport" content="width=device-width"><style>
 body{{font:15px/1.5 system-ui,sans-serif;max-width:26rem;margin:8vh auto;padding:0 1rem;color:#1b2a30}}
@@ -86,8 +95,8 @@ p.warn{{background:#fdf1d7;border:1px solid #e3c47a;padding:.6rem .8rem;border-r
 button{{display:flex;justify-content:space-between;gap:1rem;width:100%;padding:.65rem .8rem;margin:.4rem 0;
 border:1px solid #c9d3d6;border-radius:6px;background:#fff;font:inherit;cursor:pointer}}
 button:hover{{border-color:#0d5c69}} span{{color:#5b6c72}}</style>
-<h1 style="font-size:1.35rem">Choose a test user</h1>
-<p class="warn">Development identity provider. It asks for no password and must never be used with real data.</p>
+<h1 style="font-size:1.35rem">{heading}</h1>
+<p class="warn">Development identity provider. It asks for no password and must never be used with real data. {what}</p>
 <form method="post" action="/authorize">{hidden}{buttons}</form></html>"""
 
 
@@ -97,11 +106,14 @@ def choose(
     state: Annotated[str, Form()],
     nonce: Annotated[str, Form()],
     code_challenge: Annotated[str, Form()],
+    acrs: Annotated[str, Form()] = "",
 ) -> RedirectResponse:
     if user not in USERS:
         raise HTTPException(400, "Unknown user")
     code = secrets.token_urlsafe(24)
-    CODES[code] = {"user": user, "nonce": nonce, "challenge": code_challenge, "expires": time.time() + 120}
+    CODES[code] = {
+        "user": user, "nonce": nonce, "challenge": code_challenge, "acrs": acrs, "expires": time.time() + 120,
+    }  # fmt: skip
     return RedirectResponse(f"{REDIRECT_URI}?{urlencode({'code': code, 'state': state})}", status_code=303)
 
 
@@ -128,7 +140,9 @@ def token(
         raise HTTPException(400, "invalid_grant")
     user = str(grant["user"])
     name, groups = USERS[user]
-    return {"token_type": "Bearer", "expires_in": 300, "id_token": sign(user, name, groups, str(grant["nonce"]))}
+    proof: dict[str, object] = {"acrs": [grant["acrs"]], "auth_time": int(time.time())} if grant["acrs"] else {}
+    signed = sign(user, name, groups, str(grant["nonce"]), **proof)
+    return {"token_type": "Bearer", "expires_in": 300, "id_token": signed}
 
 
 def sign(user: str, name: str, groups: list[str], nonce: str, **overrides: object) -> str:

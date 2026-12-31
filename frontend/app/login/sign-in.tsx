@@ -5,6 +5,8 @@ import useSWR from "swr";
 import { InlineError } from "@/components/ui/states";
 import { api, errorText, type AuthConfig } from "@/lib/api/client";
 
+import { EmergencySignIn } from "./emergency";
+
 export function SignIn({ returnTo }: { returnTo: string }) {
   const { data, error } = useSWR<AuthConfig>("/auth/config", (p: string) => api<AuthConfig>(p));
   const dev = data?.provider === "dev";
@@ -18,6 +20,7 @@ export function SignIn({ returnTo }: { returnTo: string }) {
         {dev ? "Sign in with a test user" : "Sign in with Microsoft"}
       </a>
       <p className="text-sm text-muted">{dev ? "This is a development installation. It uses a local identity provider, not Entra ID." : "Use your work account. Access is given through Entra groups."}</p>
+      {data?.emergency && <EmergencySignIn returnTo={returnTo} />}
     </div>
   );
 }

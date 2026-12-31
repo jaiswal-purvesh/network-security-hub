@@ -16,7 +16,7 @@ from app.core.errors import Conflict, NotAuthenticated, NotFound, PermissionDeni
 from app.core.oidc import Identity
 from app.core.pagination import PageParams, paginate
 from app.modules.audit import application as audit
-from app.modules.identity.domain import PERMISSIONS, ROLE_CODES, ROLES, Principal, roles_from_groups
+from app.modules.identity.domain import EMERGENCY_TENANT, PERMISSIONS, ROLE_CODES, ROLES, Principal, roles_from_groups
 from app.modules.identity.infrastructure import (
     Permission,
     Role,
@@ -71,21 +71,11 @@ def sign_in(db: Session, settings: Settings, identity: Identity, *, ip: str | No
         user = User(tenant_id=identity.tenant_id, subject=identity.subject, email="", display_name="")
         db.add(user)
     user.email, user.display_name, user.last_login_at = identity.email, identity.display_name, utcnow()
+    user.groups = sorted({g.lower() for g in identity.groups})
     db.flush()
     _sync_entra_roles(db, user, codes)
 
-    token = secrets.token_urlsafe(32)
-    now = utcnow()
-    db.add(
-        UserSession(
-            token_hash=_hash(token),
-            user_id=user.id,
-            last_seen_at=now,
-            expires_at=now + timedelta(hours=settings.session_absolute_hours),
-            ip_address=ip,
-            user_agent=(user_agent or "")[:300] or None,
-        )
-    )
+    token = open_session(db, user, timedelta(hours=settings.session_absolute_hours), ip=ip, user_agent=user_agent)
     audit.record(
         db,
         action="auth.sign_in",
@@ -104,6 +94,44 @@ def sign_in(db: Session, settings: Settings, identity: Identity, *, ip: str | No
         )
     db.commit()
     return token
+
+
+def open_session(
+    db: Session, user: User, lifetime: timedelta, *, ip: str | None, user_agent: str | None, method: str = "entra",
+) -> str:  # fmt: skip
+    token, now = secrets.token_urlsafe(32), utcnow()
+    db.add(
+        UserSession(
+            token_hash=_hash(token), user_id=user.id, last_seen_at=now, expires_at=now + lifetime, method=method,
+            # Emergency sign-in always includes the second factor.
+            mfa_at=now if method == "emergency" else None,
+            ip_address=ip, user_agent=(user_agent or "")[:300] or None,
+        )
+    )  # fmt: skip
+    return token
+
+
+def confirm_with_entra(db: Session, settings: Settings, principal: Principal, who: Identity) -> None:
+    """The person came back from Entra. Checks that it is the same one, and that the check is new and complete."""
+    user = get_user(db, principal.user_id)
+    age = utcnow().timestamp() - (who.authenticated_at or 0)
+    reason = None
+    if (who.tenant_id, who.subject) != (user.tenant_id, user.subject):
+        reason = "mfa_other_account"
+    elif settings.mfa_auth_context not in who.auth_contexts or not -60 <= age <= 300:
+        # Entra leaves these claims out until they are configured. Without them there is no proof.
+        reason = "mfa_not_proven"
+    if reason:
+        record(db, principal, "auth.mfa_confirm", outcome="denied", details={"reason": reason})
+        db.commit()
+        raise PermissionDenied("The identity check did not succeed.", code=reason)
+    mark_confirmed(db, principal)
+
+
+def mark_confirmed(db: Session, principal: Principal) -> None:
+    db.execute(update(UserSession).where(UserSession.id == principal.session_id).values(mfa_at=utcnow()))
+    record(db, principal, "auth.mfa_confirm")
+    db.commit()
 
 
 def _sync_entra_roles(db: Session, user: User, codes: set[str]) -> None:
@@ -132,6 +160,8 @@ def authenticate(db: Session, settings: Settings, token: str | None, ip: str | N
         or row.UserSession.expires_at <= now
         or row.UserSession.last_seen_at <= idle_limit
         or not row.User.is_active
+        # Switching emergency sign-in off on the server ends its sessions at once.
+        or (row.UserSession.method == "emergency" and not settings.emergency_sign_in)
     ):
         raise NotAuthenticated("Your session has ended. Sign in again.", code="session_ended")
     session, user = row
@@ -151,6 +181,10 @@ def authenticate(db: Session, settings: Settings, token: str | None, ip: str | N
         roles=tuple(sorted({a.role.code for a in user.assignments})),
         permissions=frozenset(p.code for a in user.assignments for p in a.role.permissions),
         ip_address=ip,
+        method=session.method,
+        session_ends_at=session.expires_at,
+        mfa_at=session.mfa_at,
+        groups=frozenset(user.groups),
     )
 
 
@@ -223,15 +257,34 @@ def _not_self(principal: Principal, user_id: uuid.UUID) -> None:
         raise PermissionDenied("You cannot change your own access. Ask another administrator.", code="own_account")
 
 
+def needs_scope(principal: Principal, scope_id: uuid.UUID) -> None:
+    """Seeing a rule of a group above is needed to understand a firewall. Working on it belongs to that group."""
+    if not principal.works_in(scope_id):
+        raise PermissionDenied("This rule belongs to a device group that is not yours.", code="outside_scope")
+
+
+def needs_all_firewalls(principal: Principal) -> None:
+    if principal.limited:
+        raise PermissionDenied("This needs access to all firewalls.", code="outside_scope")
+
+
+def _not_emergency(user: User) -> None:
+    if user.tenant_id == EMERGENCY_TENANT:
+        raise PermissionDenied("Emergency accounts are managed on the server only.", code="emergency_account")
+
+
 def _guard_last_admin(db: Session, user: User) -> None:
     """Called after the change, before commit. The lock stops two admins removing each other."""
     db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _ADMIN_LOCK})
-    if not admin_ids(db):
+    if not admin_ids(db, include_emergency=False):
         raise Conflict(f"{user.email} is the last active platform administrator.", code="last_admin")
 
 
-def admin_ids(db: Session) -> list[uuid.UUID]:
-    return ids_with_role(db, "platform_admin")
+def admin_ids(db: Session, *, include_emergency: bool = True) -> list[uuid.UUID]:
+    found = ids_with_role(db, "platform_admin")
+    if include_emergency:
+        return found
+    return list(db.scalars(select(User.id).where(User.id.in_(found), User.tenant_id != EMERGENCY_TENANT)))
 
 
 def users_with_permission(db: Session, permission: str) -> list[User]:
@@ -262,6 +315,7 @@ def ids_with_role(db: Session, role: str) -> list[uuid.UUID]:
 def set_active(db: Session, principal: Principal, user_id: uuid.UUID, active: bool) -> User:
     _not_self(principal, user_id)
     user = get_user(db, user_id, lock=True)
+    _not_emergency(user)
     if user.is_active != active:
         user.is_active = active
         db.flush()
@@ -299,6 +353,7 @@ def set_manual_roles(db: Session, principal: Principal, user_id: uuid.UUID, code
     if unknown := wanted - ROLE_CODES:
         raise Unprocessable(f"Unknown role: {', '.join(sorted(unknown))}.")
     user = get_user(db, user_id, lock=True)
+    _not_emergency(user)
     current = {a.role.code: a for a in user.assignments if a.source == "manual"}
     removed, added = current.keys() - wanted, wanted - current.keys()
     if not removed and not added:
