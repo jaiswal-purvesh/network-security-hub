@@ -7,7 +7,7 @@ from datetime import timedelta
 from typing import Any
 
 import structlog
-from sqlalchemy import Select, func, or_, select, update
+from sqlalchemy import Select, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -29,17 +29,37 @@ from app.modules.tickets.domain import (
     DEFAULT_MAP,
     FIELDS,
     FINISHED,
+    IN_RULES,
     MAX_NUMBERS,
     NOT_PAUSABLE,
     SIMULATED_MAP,
     Parsed,
     check_map,
+    check_rule_map,
     parse,
     read_numbers,
 )
-from app.modules.tickets.infrastructure import Ticket, TicketComment, TicketEvent, TicketFieldMap, open_servicenow
-from connectors.contracts import ConnectorError
-from connectors.servicenow.client import BATCH, Record, ServiceNow
+from app.modules.tickets.infrastructure import (
+    Ticket,
+    TicketComment,
+    TicketEvent,
+    TicketFieldMap,
+    TicketRule,
+    open_servicenow,
+)
+from app.modules.tickets.rules import (
+    MAX_RULES,
+    ParsedRule,
+    Relation,
+    Traffic,
+    digest,
+    looks_like_rules,
+    match_rows,
+    parse_rule,
+    relations,
+)
+from connectors.contracts import AccessDenied, ConnectorError
+from connectors.servicenow.client import BATCH, ROW_BATCH, Record, Row, ServiceNow
 
 log = structlog.get_logger(__name__)
 SERVICENOW = "servicenow"
@@ -143,7 +163,16 @@ def _filtered(principal: Principal, f: TicketFilter) -> Select[Any]:
             Ticket.number, Ticket.request_number, Ticket.application, Ticket.requested_by, Ticket.short_description,
             func.array_to_string(Ticket.sources, " "), func.array_to_string(Ticket.destinations, " "),
         )  # fmt: skip
-        stmt = stmt.where(or_(*(w.icontains(f.q, autoescape=True) for w in words)))
+        in_rules = (
+            TicketRule.source_system_name, TicketRule.destination_system_name, TicketRule.source_system,
+            TicketRule.destination_system, *(func.array_to_string(c, " ") for c in
+            (TicketRule.sources, TicketRule.destinations, TicketRule.fqdns, TicketRule.services)),
+        )  # fmt: skip
+        rule = exists().where(
+            TicketRule.ticket_id == Ticket.id, TicketRule.removed_at.is_(None),
+            or_(*(w.icontains(f.q, autoescape=True) for w in in_rules)),
+        )  # fmt: skip
+        stmt = stmt.where(or_(rule, *(w.icontains(f.q, autoescape=True) for w in words)))
     if f.status:
         stmt = stmt.where(Ticket.status == f.status)
     if f.environment:
@@ -162,6 +191,7 @@ def _needs_attention() -> Any:
         Ticket.fetch_state.in_(("not_found", "failed")),
         func.cardinality(Ticket.missing) > 0,
         func.cardinality(Ticket.problems) > 0,
+        Ticket.rule_trouble > 0,
     )
 
 
@@ -181,6 +211,8 @@ def summary(db: Session) -> dict[str, Any]:
         "total": sum(by_status.values()),
         "by_status": by_status,
         "waiting": db.scalar(select(func.count(Ticket.id)).where(Ticket.fetch_state == "waiting")) or 0,
+        "rules": db.scalar(select(func.coalesce(func.sum(Ticket.rule_count), 0))) or 0,
+        "rule_trouble": db.scalar(select(func.coalesce(func.sum(Ticket.rule_trouble), 0))) or 0,
         "attention": db.scalar(select(func.count(Ticket.id)).where(_needs_attention())) or 0,
     }
 
@@ -196,6 +228,36 @@ def get(db: Session, ticket_id: uuid.UUID, *, lock: bool = False) -> Ticket:
 def events(db: Session, ticket: Ticket) -> list[TicketEvent]:
     stmt = select(TicketEvent).where(TicketEvent.ticket_id == ticket.id)
     return list(db.scalars(stmt.order_by(TicketEvent.at.desc(), TicketEvent.id).limit(200)))
+
+
+@dataclass(frozen=True)
+class RuleView:
+    rule: TicketRule
+    related: list[tuple[int, Relation]]  # rules of the same ticket, by number
+    elsewhere: list[str]  # other open tickets that ask for exactly the same
+
+
+def rules(db: Session, ticket: Ticket) -> list[RuleView]:
+    """The rules that are in the ticket now. At most a hundred, so they come in one piece."""
+    stmt = select(TicketRule).where(TicketRule.ticket_id == ticket.id, TicketRule.removed_at.is_(None))
+    found = list(db.scalars(stmt.order_by(TicketRule.number)))
+    clear = [r for r in found if r.entry == "complete"]
+    related = relations([Traffic(r.number, r.sources, r.destinations, r.fqdns, r.services) for r in clear])
+    same: dict[str, set[str]] = {}
+    others = db.execute(
+        select(TicketRule.fingerprint, Ticket.number)
+        .join(Ticket, Ticket.id == TicketRule.ticket_id)
+        .where(
+            TicketRule.fingerprint.in_({r.fingerprint for r in clear}), TicketRule.removed_at.is_(None),
+            Ticket.id != ticket.id, Ticket.data_origin == ticket.data_origin, Ticket.status.not_in(FINISHED),
+        )
+    )  # fmt: skip
+    for mark, number in others:
+        same.setdefault(mark or "", set()).add(number)
+    return [
+        RuleView(r, related.get(r.number, []), sorted(same.get(r.fingerprint or "", ())))  # type: ignore[arg-type]
+        for r in found
+    ]
 
 
 def comments(db: Session, ticket: Ticket) -> list[TicketComment]:
@@ -333,31 +395,35 @@ def retry_comment(db: Session, principal: Principal, ticket_id: uuid.UUID, comme
 # -- where the fields are
 
 
-def field_map(db: Session, integration_id: uuid.UUID) -> tuple[Integration, dict[str, str], int]:
+Maps = tuple[Integration, dict[str, str], dict[str, str], int]
+
+
+def field_map(db: Session, integration_id: uuid.UUID) -> Maps:
     where = integrations.get(db, integration_id)
     if where.type != SERVICENOW:
         raise NotFound("This integration is not a ServiceNow.")
     row = db.get(TicketFieldMap, integration_id)
     if row:
         # A field added by a newer version of the Hub starts without a source.
-        return where, {code: row.fields.get(code, "") for code in BY_CODE}, row.revision
-    return where, dict(SIMULATED_MAP if where.data_origin == "simulated" else DEFAULT_MAP), 0
+        return where, {code: row.fields.get(code, "") for code in BY_CODE}, check_rule_map(row.rules), row.revision
+    return where, dict(SIMULATED_MAP if where.data_origin == "simulated" else DEFAULT_MAP), check_rule_map({}), 0
 
 
 def save_field_map(
-    db: Session, principal: Principal, integration_id: uuid.UUID, expected: int, given: dict[str, str]
-) -> tuple[Integration, dict[str, str], int]:
-    where, before, revision = field_map(db, integration_id)
+    db: Session, principal: Principal, integration_id: uuid.UUID, expected: int, given: dict[str, str],
+    given_rules: dict[str, str] | None,
+) -> Maps:  # fmt: skip
+    where, before, before_rules, revision = field_map(db, integration_id)
     check_version(revision, expected)
     try:
-        fields = check_map(given)
+        fields, rules = check_map(given), check_rule_map(before_rules if given_rules is None else given_rules)
     except ValueError as exc:
         raise Unprocessable(f"{exc}.") from exc
     row = db.get(TicketFieldMap, integration_id, with_for_update=True)
     if row is None:
         done = db.execute(
             insert(TicketFieldMap)
-            .values(integration_id=integration_id, fields=fields, revision=1)
+            .values(integration_id=integration_id, fields=fields, rules=rules, revision=1)
             .on_conflict_do_nothing()
             .returning(TicketFieldMap.integration_id)
         ).first()
@@ -365,8 +431,9 @@ def save_field_map(
             raise Conflict("Someone else just saved this. Reload the page.", code="version_conflict")
     else:
         check_version(row.revision, expected)
-        row.fields, row.revision = fields, row.revision + 1
+        row.fields, row.rules, row.revision = fields, rules, row.revision + 1
     changed = {k: {"before": before[k], "after": v} for k, v in fields.items() if before[k] != v}
+    changed |= {f"rule.{k}": {"before": before_rules[k], "after": v} for k, v in rules.items() if before_rules[k] != v}
     identity.record(
         db, principal, "ticket.fields", resource_type="integration", resource_id=integration_id,
         details={"servicenow": where.name, "changes": changed},
@@ -405,8 +472,8 @@ def sync(db: Session, integration_id: uuid.UUID) -> dict[str, Any]:
 
 def fetch(db: Session, integration_id: uuid.UUID) -> dict[str, Any]:
     """Reads the tickets that wait for it, in groups. One group is one transaction."""
-    where, sources, _ = field_map(db, integration_id)
-    found = {"tickets": 0, "changed": 0, "not_found": 0}
+    where, sources, rule_map, _ = field_map(db, integration_id)
+    found = {"tickets": 0, "changed": 0, "not_found": 0, "rules": 0}
     waiting = select(Ticket.id, Ticket.number).where(
         Ticket.integration_id == integration_id, Ticket.fetch_state == "waiting"
     )
@@ -420,8 +487,10 @@ def fetch(db: Session, integration_id: uuid.UUID) -> dict[str, Any]:
                 for start in range(0, len(todo), BATCH):
                     part = {number: id_ for id_, number in todo[start : start + BATCH]}
                     records = snow.read(list(part), fields)
+                    tables = _read_rows(snow, records, rule_map)
                     for number, id_ in part.items():
-                        _take_over(db, id_, records.get(number), sources, found)
+                        rows = tables.get(number, ([], ""))
+                        _take_over(db, id_, records.get(number), sources, found, rows, rule_map)
                     db.commit()
         except Exception as exc:
             db.rollback()
@@ -457,9 +526,120 @@ def _not_read(db: Session, integration_id: uuid.UUID, exc: Exception) -> None:
     db.commit()
 
 
+def _read_rows(
+    snow: ServiceNow, records: dict[str, Record], rule_map: dict[str, str]
+) -> dict[str, tuple[list[Row], str]]:
+    """By ticket number: the rules of the ticket, or why there are none."""
+    ids = {sys_id: number for number, r in records.items() if (sys_id := r.get("sys_id", {}).get("value"))}
+    result: dict[str, tuple[list[Row], str]] = {}
+    listed = list(ids)
+    for start in range(0, len(listed), ROW_BATCH):
+        part = listed[start : start + ROW_BATCH]
+        try:
+            rows = snow.read_rows(part)
+        except AccessDenied:
+            return dict.fromkeys(records, ([], "Network rules: the account may not read the tables of the order form"))
+        for sys_id in part:
+            result[ids[sys_id]] = _choose(rows.get(sys_id, []), rule_map)
+    return result
+
+
+def _choose(rows: list[Row], rule_map: dict[str, str]) -> tuple[list[Row], str]:
+    """An order form may hold several tables. Only one is the table of rules."""
+    if wanted := rule_map.get("table"):
+        rows = [r for r in rows if r.table == wanted]
+        tables = {wanted} if rows else set()
+    else:
+        titles: dict[str, dict[str, str]] = {}
+        for r in rows:
+            titles.setdefault(r.table, {}).update({c["name"]: c["label"] for c in r.cells})
+        tables = {t for t, names in titles.items() if looks_like_rules(names, rule_map)}
+    if len(tables) > 1:
+        return [], f"Network rules: the ticket has more than one table of rules ({', '.join(sorted(tables))})"
+    chosen = [r for r in rows if r.table in tables and any(c["value"].strip() for c in r.cells)]
+    if len(chosen) > MAX_RULES:
+        return [], f"Network rules: the ticket has {len(chosen)} rules, and the Hub handles at most {MAX_RULES}"
+    return chosen, ""
+
+
+def _own_rule(record: Record, sources: dict[str, str]) -> list[Row]:
+    """A ticket without a table asks for one rule, in its own fields."""
+    names = {
+        "sources": "source_ip", "destinations": "destination_ip", "protocol": "destination_type",
+        "ports": "destination_port", "business_justification": "justification",
+    }  # fmt: skip
+    cells = []
+    for code, name in names.items():
+        found = record.get(sources.get(code, ""), {})
+        value = (found.get("display_value") or found.get("value") or "").strip()
+        cells.append({"name": name, "label": BY_CODE[code].label, "value": value})
+    return [Row("", "", tuple(cells))] if cells[0]["value"] or cells[1]["value"] else []
+
+
+def _keep_rules(db: Session, row: Ticket, rows: list[Row], rule_map: dict[str, str], *, table: bool) -> list[Any]:
+    """Brings the stored rules in line with ServiceNow. Returns what changed, for the history."""
+    known = list(
+        db.scalars(select(TicketRule).where(TicketRule.ticket_id == row.id).order_by(TicketRule.number)).unique()
+    )
+    active = [r for r in known if r.removed_at is None]
+    digests = [digest(r.cells) for r in rows]
+    origin = "table" if table else "ticket"
+    matches = match_rows(
+        # A line that was gone and is back gets its old number again.
+        [
+            (r, r.row_reference, r.digest)
+            for r in sorted(known, key=lambda r: r.removed_at is not None)
+            if r.origin == origin
+        ],
+        [(r.reference if table else "", d) for r, d in zip(rows, digests, strict=True)],
+    )
+    number = max((r.number for r in known), default=0)
+    changes: list[Any] = []
+    kept = set()
+    trouble = 0
+    for given, mark, match in zip(rows, digests, matches, strict=True):
+        parsed = parse_rule(given.cells, rule_map if table else {})
+        rule = match
+        if rule is None:
+            number += 1
+            rule = TicketRule(id=uuid.uuid4(), ticket_id=row.id, number=number, origin=origin)
+            db.add(rule)
+            changes.append({"field": f"Rule {number}", "before": "", "after": _in_words(parsed)})
+        elif rule.removed_at is not None:
+            rule.removed_at = None
+            changes.append(
+                {"field": f"Rule {rule.number}", "before": "No longer requested", "after": _in_words(parsed)}
+            )
+        elif rule.digest != mark:
+            changes.append({"field": f"Rule {rule.number}", "before": _in_words(rule), "after": _in_words(parsed)})
+        kept.add(rule.id)
+        rule.row_reference, rule.digest, rule.original = given.reference if table else "", mark, list(given.cells)
+        for name in ("sources", "destinations", "fqdns", "services", "source_unknown", "destination_unknown",
+                     "ssl_bypass", "entry", "missing", "problems", "notes", "fingerprint"):  # fmt: skip
+            setattr(rule, name, getattr(parsed, name))
+        for name, text in parsed.texts.items():
+            setattr(rule, name, text)
+        # For a ticket with its own fields, what is missing is already said at the ticket.
+        trouble += bool(parsed.problems or (parsed.missing and table))
+    for rule in active:
+        if rule.id not in kept:
+            rule.removed_at = utcnow()
+            changes.append({"field": f"Rule {rule.number}", "before": _in_words(rule), "after": "No longer requested"})
+    row.rule_count, row.rule_trouble = len(rows), trouble
+    return changes
+
+
+def _in_words(r: ParsedRule | TicketRule) -> str:
+    return (
+        f"{', '.join(r.sources) or '?'} to {', '.join([*r.destinations, *r.fqdns]) or '?'}, "
+        f"{', '.join(r.services) or 'no port'}"
+    )
+
+
 def _take_over(
-    db: Session, ticket_id: uuid.UUID, record: Record | None, sources: dict[str, str], found: dict[str, int]
-) -> None:
+    db: Session, ticket_id: uuid.UUID, record: Record | None, sources: dict[str, str], found: dict[str, int],
+    rows: tuple[list[Row], str], rule_map: dict[str, str],
+) -> None:  # fmt: skip
     row = db.scalar(select(Ticket).where(Ticket.id == ticket_id).with_for_update(of=Ticket))
     if row is None:
         return  # removed in the meantime
@@ -471,9 +651,22 @@ def _take_over(
         row.fetch_state, row.fetch_error = "not_found", _GONE
         return
     found["tickets"] += 1
-    new = parse(record, sources)
+    table, trouble = rows
+    skip = list(IN_RULES) if table or trouble else []
+    # Once the rules carry reasons, a rule without one reports it itself.
+    if trouble or (table and any(parse_rule(r.cells, rule_map).texts["justification"] for r in table)):
+        skip.append("business_justification")
+    new = parse(record, sources, in_rules=skip)
+    if trouble:
+        new.problems.append(trouble)
     differences = _differences(row, new)
     first = row.first_read_at is None
+    # When the table cannot be read, the rules of the last time stay.
+    rules = [] if trouble else _keep_rules(db, row, table or _own_rule(record, sources), rule_map, table=bool(table))
+    found["rules"] += row.rule_count
+    # A ticket without a table shows the same values in its own fields.
+    if table or row.first_read_at is None:
+        differences += rules
     for code, value in new.values.items():
         setattr(row, code, value if value is not None or code in _NULLABLE else "")
     row.missing, row.problems, row.original = new.missing, new.problems, new.original
@@ -485,7 +678,14 @@ def _take_over(
         if row.status == "imported":
             row.status = "details_retrieved"
         row.revision += 1
-        _event(db, row.id, "retrieved", "in", detail=f"Ticket status in ServiceNow: {row.servicenow_state or 'empty'}")
+        _event(
+            db,
+            row.id,
+            "retrieved",
+            "in",
+            detail=f"{row.rule_count} network {'rule' if row.rule_count == 1 else 'rules'}. "
+            f"Ticket status in ServiceNow: {row.servicenow_state or 'empty'}",
+        )
     elif differences:
         found["changed"] += 1
         row.revision += 1

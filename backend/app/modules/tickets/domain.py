@@ -1,10 +1,15 @@
 """What a requested item (RITM) means to the Hub. No database, no web, no ServiceNow."""
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Literal
+
+from app.modules.tickets.rules import RULE_CODES
+
+# Answered by the rules when a ticket has a table of rules.
+IN_RULES = ("sources", "destinations", "protocol", "ports")
 
 # The state of the work in the Hub. The ticket's own state in ServiceNow is a separate field.
 STATUSES: dict[str, str] = {
@@ -103,6 +108,17 @@ class Parsed:
     original: list[dict[str, str]] = field(default_factory=list)
 
 
+def check_rule_map(given: Mapping[str, str]) -> dict[str, str]:
+    """`table` is the internal name of the variable set, the others are names of its questions. All may be empty."""
+    if unknown := set(given) - {"table", *RULE_CODES}:
+        raise ValueError(f"Unknown rule field {sorted(unknown)[0]}")
+    result = {code: given.get(code, "").strip() for code in ("table", *RULE_CODES)}
+    for name in result.values():
+        if name and not re.fullmatch(r"[A-Za-z0-9_]{1,80}", name):
+            raise ValueError("The name of a table or question has only letters, digits and underscores")
+    return result
+
+
 def check_map(given: Mapping[str, str]) -> dict[str, str]:
     """Every known field, with where it comes from. Empty means that ServiceNow does not have it."""
     if unknown := set(given) - set(BY_CODE):
@@ -116,8 +132,13 @@ def check_map(given: Mapping[str, str]) -> dict[str, str]:
     return result
 
 
-def parse(record: Mapping[str, Mapping[str, str]], field_map: Mapping[str, str]) -> Parsed:
-    """Takes over what the ticket says. Nothing is guessed: what is unclear is reported."""
+def parse(
+    record: Mapping[str, Mapping[str, str]], field_map: Mapping[str, str], *, in_rules: Collection[str] = ()
+) -> Parsed:
+    """Takes over what the ticket says. Nothing is guessed: what is unclear is reported.
+
+    `in_rules` names the fields that the rules of the ticket answer, so the ticket itself does not need them.
+    """
     out = Parsed()
     for definition in FIELDS:
         code, source = definition.code, field_map.get(definition.code, "")
@@ -126,10 +147,10 @@ def parse(record: Mapping[str, Mapping[str, str]], field_map: Mapping[str, str])
         stored = (found.get("value") or "").strip() if found else ""
         if source:
             out.original.append({"code": code, "label": definition.label, "source": source, "value": shown[:4000]})
-            if found is None:
+            if found is None and code not in in_rules:
                 out.problems.append(f"{definition.label}: ServiceNow did not return {source}")
-        out.values[code] = _convert(definition, shown, stored, out.problems)
-        if definition.needed and not out.values[code] and not _may_be_empty(code, out.values):
+        out.values[code] = _convert(definition, shown, stored, [] if code in in_rules else out.problems)
+        if definition.needed and code not in in_rules and not out.values[code] and not _may_be_empty(code, out.values):
             out.missing.append(code)
     return out
 

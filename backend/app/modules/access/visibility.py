@@ -46,7 +46,7 @@ from app.modules.policies.infrastructure import (
 )
 from app.modules.settings.domain import DEFINITIONS
 from app.modules.settings.infrastructure import SystemSetting
-from app.modules.tickets.infrastructure import Ticket, TicketComment, TicketEvent
+from app.modules.tickets.infrastructure import Ticket, TicketComment, TicketEvent, TicketRule
 
 SWITCH = "access.limit_by_device_group"
 _KEY = "nsh_visibility"
@@ -178,6 +178,7 @@ def _options(db: Session, own: frozenset[uuid.UUID], user_id: uuid.UUID) -> list
         limit(ChangeStage, ChangeStage.change_id.in_(change_ids)),
         limit(ChangeDeployment, ChangeDeployment.change_id.in_(change_ids)),
         limit(Ticket, own_tickets),
+        limit(TicketRule, TicketRule.ticket_id.in_(ticket_ids)),
         limit(TicketEvent, TicketEvent.ticket_id.in_(ticket_ids)),
         limit(TicketComment, TicketComment.ticket_id.in_(ticket_ids)),
         # A copy holds the whole policy of a system.

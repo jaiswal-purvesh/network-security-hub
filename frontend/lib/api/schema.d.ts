@@ -1837,6 +1837,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tickets/{ticket_id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The network rules of a ticket */
+        get: operations["tickets-rules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{ticket_id}/rules/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the network rules of a ticket */
+        get: operations["tickets-export_rules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -2929,6 +2963,10 @@ export interface components {
             fields: {
                 [key: string]: string;
             };
+            /** Rules */
+            rules?: {
+                [key: string]: string;
+            } | null;
         };
         /** FieldMapOut */
         FieldMapOut: {
@@ -2946,6 +2984,10 @@ export interface components {
             integration_id: string;
             /** Name */
             name: string;
+            /** Rule Fields */
+            rule_fields: components["schemas"]["FieldOut"][];
+            /** Rule Table */
+            rule_table: string;
             /** Version */
             version: number;
         };
@@ -3761,6 +3803,15 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** OriginalCell */
+        OriginalCell: {
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
+        };
         /** OriginalField */
         OriginalField: {
             /** Code */
@@ -4218,6 +4269,16 @@ export interface components {
             translated_sources: string[];
             /** Uuid */
             uuid: string | null;
+        };
+        /** RuleRelation */
+        RuleRelation: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "duplicate" | "covered" | "covers" | "overlap";
+            /** Number */
+            number: number;
         };
         /** RuleSummary */
         RuleSummary: {
@@ -4753,6 +4814,10 @@ export interface components {
             requested_by_email: string;
             /** Revision */
             revision: number;
+            /** Rule Count */
+            rule_count: number;
+            /** Rule Trouble */
+            rule_trouble: number;
             /** Rules */
             rules: components["schemas"]["LinkedRule"][];
             /** Servicenow */
@@ -4825,6 +4890,10 @@ export interface components {
             request_number: string;
             /** Requested By */
             requested_by: string;
+            /** Rule Count */
+            rule_count: number;
+            /** Rule Trouble */
+            rule_trouble: number;
             /** Servicenow */
             servicenow: string;
             /** Servicenow State */
@@ -4841,6 +4910,80 @@ export interface components {
              */
             status: "imported" | "details_retrieved" | "pending_validation" | "validation_passed" | "validation_failed" | "pending_network_approval" | "network_approved" | "poa_generated" | "pending_poa_approval" | "poa_approved" | "scheduled" | "deployment_in_progress" | "deployment_successful" | "deployment_failed" | "rollback_in_progress" | "rolled_back" | "rejected" | "on_hold";
         };
+        /** TicketRuleOut */
+        TicketRuleOut: {
+            /** Action */
+            action: string;
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Destination System */
+            destination_system: string;
+            /** Destination System Name */
+            destination_system_name: string;
+            /** Destination Type */
+            destination_type: string;
+            /** Destination Unknown */
+            destination_unknown: boolean | null;
+            /** Destinations */
+            destinations: string[];
+            /** Elsewhere */
+            elsewhere: string[];
+            /**
+             * Entry
+             * @enum {string}
+             */
+            entry: "complete" | "incomplete" | "invalid";
+            /** Fqdns */
+            fqdns: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Justification */
+            justification: string;
+            /** Missing */
+            missing: string[];
+            /** Notes */
+            notes: string[];
+            /** Number */
+            number: number;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "table" | "ticket";
+            /** Original */
+            original: components["schemas"]["OriginalCell"][];
+            /** Problems */
+            problems: string[];
+            /** Related */
+            related: components["schemas"]["RuleRelation"][];
+            /** Row Reference */
+            row_reference: string | null;
+            /** Services */
+            services: string[];
+            /** Source System */
+            source_system: string;
+            /** Source System Name */
+            source_system_name: string;
+            /** Source Unknown */
+            source_unknown: boolean | null;
+            /** Sources */
+            sources: string[];
+            /** Ssl Bypass */
+            ssl_bypass: boolean | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** TicketSummary */
         TicketSummary: {
             /** Attention */
@@ -4849,6 +4992,10 @@ export interface components {
             by_status: {
                 [key: string]: number;
             };
+            /** Rule Trouble */
+            rule_trouble: number;
+            /** Rules */
+            rules: number;
             /** Total */
             total: number;
             /** Waiting */
@@ -8852,6 +8999,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketRuleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "tickets-export_rules": {
+        parameters: {
+            query?: {
+                format?: "xlsx" | "csv";
+            };
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

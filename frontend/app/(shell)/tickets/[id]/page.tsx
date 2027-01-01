@@ -6,6 +6,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import useSWR from "swr";
 
 import { Guard } from "@/components/guard";
+import { NetworkRules } from "@/components/tickets/network-rules";
 import { Badge, ChangeBadge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -69,12 +70,13 @@ function TicketView() {
             <ul className="mt-1 list-disc pl-5">{t.missing.map((m) => <li key={m}>{m} is missing</li>)}{t.problems.map((p) => <li key={p}>{p}</li>)}</ul>
           </div>
         )}
+        <NetworkRules ticket={t} />
         <div className="grid items-start gap-5 xl:grid-cols-[3fr_2fr]">
           <div className="min-w-0 space-y-5">
-            <Panel title="Requested access">
+            <Panel title="Request">
               <Facts rows={[
-                ["Source", list(t.sources)], ["Source network", t.source_network || <None />], ["Destination", list(t.destinations)], ["Destination network", t.destination_network || <None />],
-                ["Protocol and port", service(t)], ["Environment", t.environment ? ENVIRONMENTS[t.environment] : <None />],
+                ...(t.sources.length || t.destinations.length ? [["Source", list(t.sources)], ["Source network", t.source_network || <None />], ["Destination", list(t.destinations)], ["Destination network", t.destination_network || <None />], ["Protocol and port", service(t)]] : []),
+                ["Environment", t.environment ? ENVIRONMENTS[t.environment] : <None />],
                 ["Start date", t.start_on ? day(t.start_on) : <None />], ["End date", t.end_on ? day(t.end_on) : "None, permanent access"],
                 ["Business justification", t.business_justification ? <span className="whitespace-pre-wrap">{t.business_justification}</span> : <None />],
                 ["Additional requirements", t.additional_requirements ? <span className="whitespace-pre-wrap">{t.additional_requirements}</span> : <None />],
@@ -109,7 +111,8 @@ function TicketView() {
             </Panel>
             {t.original.length > 0 && (
               <Panel title="As ServiceNow shows it">
-                <Facts rows={t.original.map((o) => [o.label, o.value ? <span key={o.code} className="whitespace-pre-wrap" title={o.source}>{o.value}</span> : <None key={o.code} />])} />
+                <Facts rows={t.original.filter((o) => o.value).map((o) => [o.label, <span key={o.code} className="whitespace-pre-wrap" title={o.source}>{o.value}</span>])} />
+                {t.original.some((o) => !o.value) && <p className="mt-3 text-sm text-muted">Empty: {t.original.filter((o) => !o.value).map((o) => o.label).join(", ")}.</p>}
               </Panel>
             )}
           </div>

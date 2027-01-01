@@ -1,4 +1,4 @@
-"""ServiceNow Table API, limited to what the Hub may do: read requested items, and add a work note to one.
+"""ServiceNow Table API, limited to what the Hub may do: read requested items and their tables, and add a work note.
 
 There is no code path that changes a state, closes or fulfils a ticket, whatever rights the account has.
 A work note is internal: requesters do not see it.
@@ -6,15 +6,20 @@ A work note is internal: requesters do not see it.
 
 import re
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 import httpx
 
-from connectors.contracts import AuthenticationFailed, ConnectorError, UnexpectedAnswer, Unreachable
+from connectors.contracts import AccessDenied, AuthenticationFailed, ConnectorError, UnexpectedAnswer, Unreachable
 
+ROWS = "/api/now/table/sc_multi_row_question_answer"
 TABLE = "/api/now/table/sc_req_item"
 MAX_ANSWER_BYTES = 16 * 1024 * 1024
 BATCH = 50
+ROW_BATCH = 5  # tickets for each request: 100 rows with 14 answers are 1,400 records
+PAGE = 10_000
+MAX_PAGES = 50
 NUMBER = re.compile(r"^RITM\d{5,12}$")
 # A column, a dot-walk such as request.number, or an answer of the order form: variables.source_ip.
 FIELD = re.compile(r"^[a-z][a-z0-9_]{0,79}(\.[a-z][a-z0-9_]{0,79}){0,3}$")
@@ -24,9 +29,19 @@ Value = dict[str, str]  # {"value": as stored, "display_value": as shown}
 Record = dict[str, Value]
 
 
+@dataclass(frozen=True)
+class Row:
+    """One line of a table in the order form (a multi-row variable set)."""
+
+    reference: str  # row_index. It changes when somebody edits the table
+    table: str  # the internal name of the variable set
+    cells: tuple[dict[str, str], ...]  # name, label, value
+
+
 class ServiceNow(Protocol):
     def check(self) -> str: ...
     def read(self, numbers: Sequence[str], fields: Sequence[str]) -> dict[str, Record]: ...
+    def read_rows(self, sys_ids: Sequence[str]) -> dict[str, list[Row]]: ...
     def add_work_note(self, sys_id: str, text: str) -> None: ...
     def has_work_note(self, sys_id: str, reference: str) -> bool | None: ...
     def close(self) -> None: ...
@@ -72,6 +87,51 @@ class ServiceNowClient:
         records = [{k: _value(v) for k, v in row.items()} for row in rows if isinstance(row, dict)]
         asked = set(numbers)
         return {n: r for r in records if (n := r.get("number", {}).get("value", "")) in asked}
+
+    def read_rows(self, sys_ids: Sequence[str]) -> dict[str, list[Row]]:
+        """The lines of every table in these tickets. ServiceNow keeps each answer as a record of its own."""
+        if not sys_ids or len(sys_ids) > ROW_BATCH or not all(_SYS_ID.match(s) for s in sys_ids):
+            raise ValueError("Not a list of ServiceNow record ids")
+        names = (
+            "sys_id", "parent_id", "row_index", "value", "variable_set.internal_name", "item_option_new.name",
+            "item_option_new.question_text",
+        )  # fmt: skip
+        found: dict[tuple[str, str, str], dict[str, dict[str, str]]] = {}
+        for page in range(MAX_PAGES):
+            answers = self._table(
+                "GET",
+                ROWS,
+                params={
+                    "sysparm_query": f"parent_idIN{','.join(sys_ids)}"
+                    "^ORDERBYsys_created_on^ORDERBYrow_index^ORDERBYsys_id",
+                    "sysparm_fields": ",".join(names),
+                    "sysparm_display_value": "all",
+                    "sysparm_exclude_reference_link": "true",
+                    "sysparm_limit": str(PAGE),
+                    "sysparm_offset": str(page * PAGE),
+                },
+            )
+            if not isinstance(answers, list):
+                raise UnexpectedAnswer("ServiceNow did not answer with a list of table rows.")
+            # Records the account may not see are left out of a page, so a short page is not always the last one.
+            if not answers:
+                break
+            for answer in answers:
+                a = {k: _value(v) for k, v in answer.items()}
+                one = {n: a.get(n, _value(None))["value"] for n in names}
+                if one["parent_id"] not in sys_ids or not one["row_index"] or not one["item_option_new.name"]:
+                    continue
+                key = (one["parent_id"], one["variable_set.internal_name"], one["row_index"])
+                shown = a["value"]["display_value"] or one["value"]
+                found.setdefault(key, {})[one["item_option_new.name"]] = {
+                    "name": one["item_option_new.name"], "label": one["item_option_new.question_text"], "value": shown,
+                }  # fmt: skip
+        else:
+            raise UnexpectedAnswer("The tables of these tickets are larger than the Hub accepts.")
+        result: dict[str, list[Row]] = {}
+        for (parent, table, reference), cells in found.items():
+            result.setdefault(parent, []).append(Row(reference, table, tuple(cells.values())))
+        return result
 
     def add_work_note(self, sys_id: str, text: str) -> None:
         """Not safe to repeat blindly: after a lost answer, ask has_work_note first."""
@@ -144,7 +204,7 @@ class ServiceNowClient:
         if status == 401:
             raise AuthenticationFailed("ServiceNow refused the account.")
         if status == 403:
-            raise AuthenticationFailed("The ServiceNow account may not do this. Check its roles.")
+            raise AccessDenied("The ServiceNow account may not do this. Check its roles.")
         if status == 429:
             raise Unreachable("ServiceNow limits the number of requests. The Hub tries again later.")
         if status >= 500:

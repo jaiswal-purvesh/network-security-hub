@@ -2669,6 +2669,22 @@
             "maxProperties": 50,
             "title": "Fields",
             "type": "object"
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                "maxProperties": 50,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules"
           }
         },
         "required": [
@@ -2704,6 +2720,17 @@
             "title": "Name",
             "type": "string"
           },
+          "rule_fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldOut"
+            },
+            "title": "Rule Fields",
+            "type": "array"
+          },
+          "rule_table": {
+            "title": "Rule Table",
+            "type": "string"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -2714,7 +2741,9 @@
           "name",
           "data_origin",
           "version",
-          "fields"
+          "fields",
+          "rule_table",
+          "rule_fields"
         ],
         "title": "FieldMapOut",
         "type": "object"
@@ -5123,6 +5152,29 @@
         "title": "OperationOut",
         "type": "object"
       },
+      "OriginalCell": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "value"
+        ],
+        "title": "OriginalCell",
+        "type": "object"
+      },
       "OriginalField": {
         "properties": {
           "code": {
@@ -6586,6 +6638,30 @@
         "title": "RuleOut",
         "type": "object"
       },
+      "RuleRelation": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "duplicate",
+              "covered",
+              "covers",
+              "overlap"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "kind"
+        ],
+        "title": "RuleRelation",
+        "type": "object"
+      },
       "RuleSummary": {
         "properties": {
           "disabled": {
@@ -8021,6 +8097,14 @@
             "title": "Revision",
             "type": "integer"
           },
+          "rule_count": {
+            "title": "Rule Count",
+            "type": "integer"
+          },
+          "rule_trouble": {
+            "title": "Rule Trouble",
+            "type": "integer"
+          },
           "rules": {
             "items": {
               "$ref": "#/components/schemas/LinkedRule"
@@ -8119,6 +8203,8 @@
           "end_on",
           "missing",
           "problems",
+          "rule_count",
+          "rule_trouble",
           "fetch_state",
           "fetch_error",
           "last_read_at",
@@ -8281,6 +8367,14 @@
             "title": "Requested By",
             "type": "string"
           },
+          "rule_count": {
+            "title": "Rule Count",
+            "type": "integer"
+          },
+          "rule_trouble": {
+            "title": "Rule Trouble",
+            "type": "integer"
+          },
           "servicenow": {
             "title": "Servicenow",
             "type": "string"
@@ -8357,6 +8451,8 @@
           "end_on",
           "missing",
           "problems",
+          "rule_count",
+          "rule_trouble",
           "fetch_state",
           "fetch_error",
           "last_read_at",
@@ -8364,6 +8460,224 @@
           "created_at"
         ],
         "title": "TicketRow",
+        "type": "object"
+      },
+      "TicketRuleOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "destination_system": {
+            "title": "Destination System",
+            "type": "string"
+          },
+          "destination_system_name": {
+            "title": "Destination System Name",
+            "type": "string"
+          },
+          "destination_type": {
+            "title": "Destination Type",
+            "type": "string"
+          },
+          "destination_unknown": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Unknown"
+          },
+          "destinations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Destinations",
+            "type": "array"
+          },
+          "elsewhere": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Elsewhere",
+            "type": "array"
+          },
+          "entry": {
+            "enum": [
+              "complete",
+              "incomplete",
+              "invalid"
+            ],
+            "title": "Entry",
+            "type": "string"
+          },
+          "fqdns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fqdns",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "justification": {
+            "title": "Justification",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "origin": {
+            "enum": [
+              "table",
+              "ticket"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "original": {
+            "items": {
+              "$ref": "#/components/schemas/OriginalCell"
+            },
+            "title": "Original",
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "related": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRelation"
+            },
+            "title": "Related",
+            "type": "array"
+          },
+          "row_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Reference"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "source_system": {
+            "title": "Source System",
+            "type": "string"
+          },
+          "source_system_name": {
+            "title": "Source System Name",
+            "type": "string"
+          },
+          "source_unknown": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Unknown"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "ssl_bypass": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssl Bypass"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "code",
+          "origin",
+          "row_reference",
+          "action",
+          "sources",
+          "destinations",
+          "fqdns",
+          "services",
+          "source_system",
+          "source_system_name",
+          "source_unknown",
+          "destination_system",
+          "destination_system_name",
+          "destination_unknown",
+          "destination_type",
+          "justification",
+          "ssl_bypass",
+          "entry",
+          "missing",
+          "problems",
+          "notes",
+          "related",
+          "elsewhere",
+          "original",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TicketRuleOut",
         "type": "object"
       },
       "TicketSummary": {
@@ -8401,6 +8715,14 @@
             "title": "By Status",
             "type": "object"
           },
+          "rule_trouble": {
+            "title": "Rule Trouble",
+            "type": "integer"
+          },
+          "rules": {
+            "title": "Rules",
+            "type": "integer"
+          },
           "total": {
             "title": "Total",
             "type": "integer"
@@ -8412,6 +8734,8 @@
         },
         "required": [
           "total",
+          "rules",
+          "rule_trouble",
           "waiting",
           "attention",
           "by_status"
@@ -17204,6 +17528,108 @@
           }
         },
         "summary": "Continue after a hold (needs If-Match)",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/{ticket_id}/rules": {
+      "get": {
+        "operationId": "tickets-rules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TicketRuleOut"
+                  },
+                  "title": "Response Tickets-Rules",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The network rules of a ticket",
+        "tags": [
+          "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/{ticket_id}/rules/export": {
+      "get": {
+        "operationId": "tickets-export_rules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "xlsx",
+                "csv"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the network rules of a ticket",
         "tags": [
           "Tickets"
         ]

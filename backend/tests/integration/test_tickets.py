@@ -9,57 +9,14 @@ import snow_sim
 from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 
-from app import worker
 from app.core.db import get_sessionmaker
 from app.modules.integrations.infrastructure import CredentialReference, Integration
-from app.modules.jobs import application as jobs
 from app.modules.jobs.infrastructure import SyncJob
 from app.modules.notifications.infrastructure import Notification
 from app.modules.tickets.infrastructure import Ticket, TicketComment
 
 T = "/api/v1/tickets"
 ALL = [f"RITM{99001 + i:07d}" for i in range(22)]
-
-
-@pytest.fixture
-def work(queued):
-    """Do what the worker would do now."""
-
-    def _work():
-        while queued:
-            with get_sessionmaker()() as db:
-                jobs.run(db, queued.pop(0))
-
-    return _work
-
-
-@pytest.fixture
-def tick(queued, work, monkeypatch):
-    """One minute passes: the schedule starts what waits."""
-    monkeypatch.setattr(worker, "enqueue", queued.append)
-
-    def _tick():
-        worker.tickets_due()
-        work()
-
-    return _tick
-
-
-@pytest.fixture
-def engineer(as_user, sim):
-    return as_user("firewall-engineer")
-
-
-@pytest.fixture
-def bring(engineer, work):
-    def _bring(*numbers, client=None):
-        r = (client or engineer).post(f"{T}/import", json={"numbers": list(numbers or ALL[:1])})
-        assert r.status_code == 202, r.text
-        work()
-        rows = engineer.get(T, params={"limit": 200}).json()["items"]
-        return {t["number"]: t for t in rows}
-
-    return _bring
 
 
 def _one(client, row):
@@ -110,9 +67,9 @@ def test_all_tickets_in_one_go(engineer, bring):
     assert rows["RITM0099021"]["environment"] is None and rows["RITM0099021"]["missing"] == ["Environment"]
     assert rows["RITM0099012"]["missing"] == []  # ICMP has no port
     attention = engineer.get(T, params={"view": "attention", "limit": 200}).json()["items"]
-    assert {t["number"] for t in attention} == {"RITM0099006", "RITM0099020", "RITM0099021"}
+    assert {t["number"] for t in attention} == {"RITM0099006", "RITM0099014", "RITM0099020", "RITM0099021"}
     s = engineer.get(f"{T}/summary").json()
-    assert (s["total"], s["waiting"], s["attention"], s["by_status"]) == (22, 0, 3, {"details_retrieved": 22})
+    assert (s["total"], s["waiting"], s["attention"], s["by_status"]) == (22, 0, 4, {"details_retrieved": 22})
 
 
 def test_more_than_one_group_of_numbers(engineer, bring):
@@ -189,7 +146,7 @@ def test_a_change_in_servicenow_is_noticed_and_kept(engineer, bring, run, sim):
     row = bring()[ALL[0]]
     snow_sim.tickets({ALL[0]: {"variables.destination_port": "1522", "state": "Closed Complete"}})
     job = _sync(run, engineer, sim)
-    assert job["status"] == "succeeded" and job["result"] == {"tickets": 1, "changed": 1, "not_found": 0}
+    assert job["status"] == "succeeded" and job["result"] == {"tickets": 1, "changed": 1, "not_found": 0, "rules": 1}
     t = _one(engineer, row)
     assert t["ports"] == "1522" and t["servicenow_state"] == "Closed Complete"
     # The state in ServiceNow does not move the work in the Hub.

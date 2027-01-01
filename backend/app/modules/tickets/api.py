@@ -21,6 +21,7 @@ from app.modules.tickets import application as tickets
 from app.modules.tickets import files
 from app.modules.tickets.domain import BY_CODE, FIELDS, NOT_PAUSABLE, STATUSES, read_numbers
 from app.modules.tickets.infrastructure import Ticket, TicketComment
+from app.modules.tickets.rules import RULE_FIELDS
 
 router = APIRouter(tags=["Tickets"])
 CanView = Annotated[Principal, Depends(require("ticket:view"))]
@@ -60,6 +61,8 @@ class TicketRow(BaseModel):
     end_on: date | None
     missing: list[str]  # labels of needed fields that are empty
     problems: list[str]
+    rule_count: int
+    rule_trouble: int
     fetch_state: FetchState
     fetch_error: str | None
     last_read_at: datetime | None
@@ -210,6 +213,8 @@ def list_tickets(
 
 class TicketSummary(BaseModel):
     total: int
+    rules: int
+    rule_trouble: int
     waiting: int
     attention: int
     by_status: dict[TicketStatus, int]
@@ -232,6 +237,7 @@ def export(
     columns = [
         "RITM", "Status in the Hub", "Ticket status", "Request", "Requested by", "Assignment group", "Application",
         "Business justification", "Source", "Source network", "Destination", "Destination network", "Protocol", "Port",
+        "Network rules", "Rules to clarify",
         "Environment", "Start date", "End date", "Criticality", "Missing", "To clarify", "Last read", "Data",
     ]  # fmt: skip
     rows = (
@@ -239,6 +245,7 @@ def export(
             t.number, STATUSES[t.status], t.servicenow_state, t.request_number, t.requested_by, t.assignment_group,
             t.application, t.business_justification, ", ".join(t.sources), t.source_network,
             ", ".join(t.destinations), t.destination_network, t.protocol, t.ports,
+            t.rule_count, t.rule_trouble,
             ENVIRONMENTS.get(t.environment or "", ""), t.start_on, t.end_on, t.criticality,
             ", ".join(BY_CODE[c].label for c in t.missing if c in BY_CODE), "; ".join(t.problems), t.last_read_at,
             t.data_origin,
@@ -247,6 +254,103 @@ def export(
     )  # fmt: skip
     answer = download("tickets", columns, rows, format)
     identity.record(db, principal, "data.export", resource_type="ticket", details={"rows": total, "format": format})
+    db.commit()
+    return answer
+
+
+class RuleRelation(BaseModel):
+    number: int
+    kind: Literal["duplicate", "covered", "covers", "overlap"]
+
+
+class OriginalCell(BaseModel):
+    name: str
+    label: str
+    value: str
+
+
+class TicketRuleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    number: int
+    code: str
+    origin: Literal["table", "ticket"]
+    row_reference: str | None
+    action: str
+    sources: list[str]
+    destinations: list[str]
+    fqdns: list[str]
+    services: list[str]
+    source_system: str
+    source_system_name: str
+    source_unknown: bool | None
+    destination_system: str
+    destination_system_name: str
+    destination_unknown: bool | None
+    destination_type: str
+    justification: str
+    ssl_bypass: bool | None
+    entry: Literal["complete", "incomplete", "invalid"]
+    missing: list[str]
+    problems: list[str]
+    notes: list[str]
+    related: list[RuleRelation]
+    elsewhere: list[str]
+    original: list[OriginalCell]
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def of(cls, t: Ticket, v: tickets.RuleView) -> "TicketRuleOut":
+        fields = {f: getattr(v.rule, f) for f in cls.model_fields if hasattr(v.rule, f)}
+        related = [{"number": n, "kind": k} for n, k in v.related]
+        return cls.model_validate(
+            fields | {"code": f"{t.number}-{v.rule.number}", "related": related, "elsewhere": v.elsewhere}
+        )
+
+
+@router.get("/tickets/{ticket_id}/rules", summary="The network rules of a ticket")
+def rules(ticket_id: uuid.UUID, db: Db, _: CanView) -> list[TicketRuleOut]:
+    t = tickets.get(db, ticket_id)
+    return [TicketRuleOut.of(t, v) for v in tickets.rules(db, t)]
+
+
+_ENTRY = {"complete": "Complete", "incomplete": "Incomplete", "invalid": "Invalid"}
+_RELATED = {"duplicate": "same traffic as", "covered": "covered by", "covers": "covers", "overlap": "overlaps"}
+
+
+@router.get("/tickets/{ticket_id}/rules/export", summary="Download the network rules of a ticket")
+def export_rules(
+    ticket_id: uuid.UUID,
+    db: Db,
+    principal: Annotated[Principal, Depends(require("data:export"))],
+    format: FileFormat = "xlsx",
+) -> Response:
+    t = tickets.get(db, ticket_id)
+    found = [TicketRuleOut.of(t, v) for v in tickets.rules(db, t)]
+    columns = [
+        "Rule ID", "RITM", "Entry", "Actions", "Source IP", "Destination IP", "Destination FQDN", "Service",
+        "Source System", "Source System Name", "Unable To Find Source System", "Destination System",
+        "Destination System Name", "Unable To Find Destination System", "Destination Type", "Technical Justification",
+        "SSL Bypass", "To clarify", "Notes", "Other rules in this RITM", "Same traffic in other RITMs", "As written",
+        "Data",
+    ]  # fmt: skip
+    lines = (
+        (
+            r.code, t.number, _ENTRY[r.entry], r.action, ", ".join(r.sources), ", ".join(r.destinations),
+            ", ".join(r.fqdns), ", ".join(r.services), r.source_system, r.source_system_name, r.source_unknown,
+            r.destination_system, r.destination_system_name, r.destination_unknown, r.destination_type,
+            r.justification, r.ssl_bypass, "; ".join([*(f"{m} is missing" for m in r.missing), *r.problems]),
+            "; ".join(r.notes), "; ".join(f"{_RELATED[x.kind]} rule {x.number}" for x in r.related),
+            ", ".join(r.elsewhere), "; ".join(f"{c.label or c.name}: {c.value}" for c in r.original), t.data_origin,
+        )
+        for r in found
+    )  # fmt: skip
+    answer = download(f"{t.number}-rules", columns, lines, format)
+    identity.record(
+        db, principal, "data.export", resource_type="ticket", resource_id=t.id,
+        details={"ticket": t.number, "rows": len(found), "format": format},
+    )  # fmt: skip
     db.commit()
     return answer
 
@@ -384,13 +488,18 @@ class FieldMapOut(BaseModel):
     data_origin: Literal["live", "simulated", "demo"]
     version: int
     fields: list[FieldOut]
+    # The table with the network rules, and its questions. Empty: found by their titles.
+    rule_table: str
+    rule_fields: list[FieldOut]
 
 
-def _map(found: tuple[Any, dict[str, str], int]) -> FieldMapOut:
-    where, sources, version = found
+def _map(found: tickets.Maps) -> FieldMapOut:
+    where, sources, rule_map, version = found
     return FieldMapOut(
         integration_id=where.id, name=where.name, data_origin=where.data_origin, version=version,
         fields=[FieldOut(code=f.code, label=f.label, needed=f.needed, source=sources[f.code]) for f in FIELDS],
+        rule_table=rule_map["table"],
+        rule_fields=[FieldOut(code=f.code, label=f.label, needed=False, source=rule_map[f.code]) for f in RULE_FIELDS],
     )  # fmt: skip
 
 
@@ -402,10 +511,12 @@ def fields(integration_id: uuid.UUID, db: Db, _: CanConfigure) -> FieldMapOut:
 class FieldMapIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     fields: Annotated[dict[str, Annotated[str, Field(max_length=200)]], Field(max_length=50)]
+    # `table` and the rule fields. Left out: stays as it is.
+    rules: Annotated[dict[str, Annotated[str, Field(max_length=80)]], Field(max_length=50)] | None = None
 
 
 @router.put("/ticket-fields/{integration_id}", summary="Change where the fields are found (needs If-Match)")
 def save_fields(
     integration_id: uuid.UUID, body: FieldMapIn, db: Db, principal: CanConfigure, version: Version
 ) -> FieldMapOut:
-    return _map(tickets.save_field_map(db, principal, integration_id, version, body.fields))
+    return _map(tickets.save_field_map(db, principal, integration_id, version, body.fields, body.rules))

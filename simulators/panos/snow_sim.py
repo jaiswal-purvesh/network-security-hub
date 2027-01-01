@@ -4,9 +4,11 @@ It proves the Hub's own logic. It does not prove that a real instance answers th
 The people, the applications and the tickets do not exist.
 
     POST /servicenow/_fault {"fault": "auth"}   auth, busy, html, lost (the note is written, the answer is not),
+                                                two (a second table of rules), tables (the rule tables are refused),
                                                 notes (work notes cannot be read), fields (some answers are hidden), none
     POST /servicenow/_tickets {"RITM0099001": {"variables.destination_port": "8443"}}   null removes a ticket,
                                                 an empty body restores everything
+    POST /servicenow/_rows {"RITM0099101": [{"source_ip": "10.0.0.1"}]}   replaces the table of network rules
 """
 
 import hashlib
@@ -91,13 +93,94 @@ def _make() -> dict[str, dict[str, dict[str, str]]]:
     return made
 
 
+# -- tickets with a table of network rules
+
+
+_QUESTIONS = {
+    "actions": "Actions", "source_ip": "Source IP", "destination_ip": "Destination IP",
+    "source_system": "Source System", "destination_fqdn": "Destination FQDN",
+    "unable_source": "Unable To Find Source System", "destination_system": "Destination System",
+    "source_system_name": "Source System Name", "unable_destination": "Unable To Find Destination System",
+    "destination_type": "Destination Type", "destination_system_name": "Destination System Name",
+    "destination_port": "Destination Port", "technical_justification": "Technical Justification",
+    "ssl_bypass": "SSL Bypass",
+}  # fmt: skip
+
+
+def _line(source: str, port: str = "443", kind: str = "TCP", **more: str) -> dict[str, str]:
+    base = dict.fromkeys(_QUESTIONS, "") | {
+        "source_ip": source, "destination_port": port, "destination_type": kind, "source_system": "AWS",
+        "unable_source": "false", "unable_destination": "false", "ssl_bypass": "false",
+        "technical_justification": "Test automation downloads its tools",
+    }  # fmt: skip
+    return base | more
+
+
+def _tables() -> dict[str, tuple[str, str, list[dict[str, str]]]]:
+    """number: (application, table, lines)"""
+    four = [
+        _line(source, destination_fqdn=name, unable_destination="true")
+        for source in ("10.167.8.0/23", "10.167.50.0/23")
+        for name in ("validator.w3.org", "hyperexecute-downloads.lambdatest.com")
+    ]
+    hundred = [
+        _line(f"10.120.{i // 25}.{10 + i % 25}", str(8000 + i % 4 * 10), destination_ip=f"10.10.41.{15 + i % 5}",
+              source_system_name=f"mobile-{i:03d}", destination_system="Mumbai", destination_system_name="customer-db",
+              technical_justification="Mobile backend reads customer data")
+        for i in range(100)
+    ]  # fmt: skip
+    messy = [
+        _line("10.10.60.14", destination_fqdn="https://API.Payments.example.com/v2/pay", ssl_bypass="true"),
+        _line("10.10.60.0/24", "443, 8443", destination_fqdn="*.payments.example.com"),
+        _line("10.10.60.14", destination_fqdn="api.payments.example.com."),
+        _line("", destination_ip="10.10.41.15", unable_source="true"),
+        _line("10.10.60.300", "99999", destination_ip="10.10.41.5/24", ssl_bypass="maybe"),
+        _line("10.10.60.14", "", "", destination_ip="10.10.41.15", technical_justification="null"),
+        _line("any", "any", "Any", destination_ip="any"),
+        _line("10.10.60.20 - 10.10.60.29", "", "ICMP", destination_ip="10.10.41.0/24", actions="Add"),
+    ]
+    one = [_line("10.10.40.15", "1521", destination_ip="10.10.41.15", technical_justification="Settlement")]
+    too_many = [_line(f"10.120.8.{i + 1}", destination_ip="10.10.41.15") for i in range(101)]
+    return {
+        "RITM0099101": ("Web Testing", "network_access", four),
+        "RITM0099102": ("Mobile Backend", "network_access", hundred),
+        "RITM0099103": ("Web Shop", "network_access", messy),
+        "RITM0099104": ("Payments", "network_access", one),
+        "RITM0099105": ("Mobile Backend", "network_access", too_many),
+    }
+
+
+ROWS: dict[str, tuple[str, list[tuple[str, dict[str, str]]]]] = {}
+
+
+def _add_tables() -> None:
+    ROWS.clear()
+    for number, (application, table, lines) in _tables().items():
+        blank = {k: _pair("") for k in TICKETS["RITM0099001"] if k.startswith("variables.")}
+        TICKETS[number] = TICKETS["RITM0099001"] | blank | {
+            "number": _pair(number), "sys_id": _pair(_id(number)), "work_notes": _pair(""),
+            "short_description": _pair(f"Network access for {application}"),
+            "variables.application_name": _pair(application), "variables.environment": _pair("Production"),
+            "variables.start_date": _pair("2027-01-20"),
+        }  # fmt: skip
+        set_rows(number, lines, table)
+
+
+def set_rows(number: str, lines: list[dict[str, str]], table: str = "network_access") -> None:
+    """Like ServiceNow after an edit: every line is written again and gets a new reference."""
+    STATE["edit"] = str(int(STATE.get("edit", "0")) + 1)
+    ROWS[number] = (table, [(_id(f"{number}-{i}-{STATE['edit']}"), line) for i, line in enumerate(lines)])
+
+
 TICKETS = _make()
+_add_tables()
 
 
 def reset() -> None:
     STATE["fault"] = "none"
     TICKETS.clear()
     TICKETS.update(_make())
+    _add_tables()
 
 
 @router.post("/_fault")
@@ -158,6 +241,42 @@ def many(
     wanted = sysparm_query.removeprefix("numberIN").split(",") if sysparm_query else list(TICKETS)
     rows = [TICKETS[n] for n in wanted if n in TICKETS][:sysparm_limit]
     return {"result": [_view(r, sysparm_fields, sysparm_display_value) for r in rows]}
+
+
+@router.get("/api/now/table/sc_multi_row_question_answer")
+def answers(
+    sysparm_query: Annotated[str, Query()],
+    sysparm_limit: Annotated[int, Query()] = 10_000,
+    sysparm_offset: Annotated[int, Query()] = 0,
+    authorization: Annotated[str, Header()] = "",
+) -> Any:
+    """Every answer in a table is a record of its own, as in ServiceNow."""
+    if refused := _allowed(authorization):
+        return refused
+    if STATE["fault"] == "tables":
+        return JSONResponse({"error": {"message": "User Not Authorized"}, "status": "failure"}, 403)
+    parents = sysparm_query.removeprefix("parent_idIN").split("^")[0].split(",")
+    found = [
+        {
+            "sys_id": _pair(_id(reference + name)), "parent_id": _pair(_id(number)), "row_index": _pair(reference),
+            "value": _pair(value), "variable_set.internal_name": _pair(table), "item_option_new.name": _pair(name),
+            "item_option_new.question_text": _pair(_QUESTIONS.get(name, name)),
+        }
+        for number, (table, lines) in ROWS.items()
+        if _id(number) in parents
+        for reference, line in lines
+        for name, value in line.items()
+    ]  # fmt: skip
+    if STATE["fault"] == "two":
+        found += [f | {"variable_set.internal_name": _pair("second_table")} for f in found]
+    return {"result": found[sysparm_offset : sysparm_offset + sysparm_limit]}
+
+
+@router.post("/_rows")
+def rows(body: Annotated[dict[str, list[dict[str, str]]], Body()]) -> dict[str, int]:
+    for number, lines in body.items():
+        set_rows(number, [_line("") | line for line in lines])
+    return {"tables": len(ROWS)}
 
 
 def _by_id(sys_id: str) -> dict[str, dict[str, str]]:

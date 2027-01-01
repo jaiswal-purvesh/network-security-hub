@@ -16,6 +16,10 @@ class ConnectorError(Exception):
 class AuthenticationFailed(ConnectorError): ...
 
 
+class AccessDenied(AuthenticationFailed):
+    """Signed in, but this one thing is not allowed."""
+
+
 class Unreachable(ConnectorError):
     temporary = True
 

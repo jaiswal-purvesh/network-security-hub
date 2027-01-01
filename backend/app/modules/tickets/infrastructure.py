@@ -77,12 +77,59 @@ class Ticket(UuidPk, Timestamps, Base):
     # Needed fields that are empty, and answers the Hub could not understand.
     missing: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     problems: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
+    # Rules that are in the ticket now, and how many of them have to be clarified.
+    rule_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    rule_trouble: Mapped[int] = mapped_column(default=0, server_default="0")
     # The answers exactly as ServiceNow showed them.
     original: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list, server_default="[]")
     revision: Mapped[int] = mapped_column(default=1, server_default="1")
 
     integration: Mapped[Integration] = relationship(lazy="joined")
     added_by: Mapped[User] = relationship(lazy="joined")
+
+
+class TicketRule(UuidPk, Timestamps, Base):
+    """One network rule of a ticket. The original answers and the normalised form stand side by side."""
+
+    __tablename__ = "ticket_rules"
+    __table_args__ = (
+        UniqueConstraint("ticket_id", "number"),
+        CheckConstraint("origin IN ('table', 'ticket')", name="origin"),
+        CheckConstraint("entry IN ('complete', 'incomplete', 'invalid')", name="entry"),
+        CheckConstraint("number > 0", name="number"),
+        Index("ix_ticket_rules_fingerprint", "fingerprint"),
+    )
+
+    ticket_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tickets.id", ondelete="CASCADE"))
+    number: Mapped[int]  # inside the ticket. Never given twice
+    # A line of a table in the order form, or the fields of the ticket itself.
+    origin: Mapped[str] = mapped_column(String(10))
+    row_reference: Mapped[str | None] = mapped_column(String(80))
+    digest: Mapped[str] = mapped_column(String(64))
+    original: Mapped[list[dict[str, str]]] = mapped_column(JSONB)
+
+    action: Mapped[str] = mapped_column(String(200))
+    sources: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    destinations: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    fqdns: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    services: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    source_system: Mapped[str] = mapped_column(String(200))
+    source_system_name: Mapped[str] = mapped_column(String(200))
+    source_unknown: Mapped[bool | None]
+    destination_system: Mapped[str] = mapped_column(String(200))
+    destination_system_name: Mapped[str] = mapped_column(String(200))
+    destination_unknown: Mapped[bool | None]
+    destination_type: Mapped[str] = mapped_column(String(200))
+    justification: Mapped[str] = mapped_column(Text)
+    ssl_bypass: Mapped[bool | None]
+
+    entry: Mapped[str] = mapped_column(String(10))
+    missing: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    problems: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    notes: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    fingerprint: Mapped[str | None] = mapped_column(String(64))
+    # Set when the line is no longer in ServiceNow. The rule stays, for its history.
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class TicketEvent(UuidPk, Base):
@@ -143,6 +190,8 @@ class TicketFieldMap(Base):
         ForeignKey("integrations.id", ondelete="CASCADE"), primary_key=True
     )
     fields: Mapped[dict[str, str]] = mapped_column(JSONB)
+    # The table with the rules, and its questions. Empty: found by their titles.
+    rules: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict, server_default="{}")
     revision: Mapped[int] = mapped_column(default=1, server_default="1")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

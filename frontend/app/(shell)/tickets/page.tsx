@@ -55,8 +55,8 @@ function Tickets() {
         {broken.map((c) => <p key={c.id} role="alert" className="rounded-md bg-critical-tint px-4 py-2.5 text-sm text-critical"><strong className="font-semibold">{c.name} cannot be read.</strong> {c.status_detail} The tickets below show what was read last.</p>)}
         {connections?.length === 0 && <p className="rounded-md bg-warn-tint px-4 py-2.5 text-sm text-warn">No ServiceNow is connected. {can("integration:manage") ? <Link href="/administration/integrations" className="font-medium underline underline-offset-4">Add one under Integrations</Link> : "An administrator adds one under Integrations."}</p>}
         <FigureStrip figures={[
-          { label: "Tickets", value: s?.total ?? "–" },
-          { label: "Details retrieved", value: s ? (s.by_status.details_retrieved ?? 0) : "–", note: s?.waiting ? `${s.waiting} being read` : undefined },
+          { label: "Tickets", value: s?.total ?? "–", note: s?.waiting ? `${s.waiting} being read` : undefined },
+          { label: "Network rules", value: s?.rules ?? "–", note: s?.rule_trouble ? `${s.rule_trouble} to clarify` : undefined },
           { label: "To clarify", value: s?.attention ?? "–", note: "Incomplete, unclear or not found" },
           { label: "On hold", value: s ? (s.by_status.on_hold ?? 0) : "–" },
         ]} />
@@ -76,10 +76,10 @@ function Tickets() {
             <DataTable caption="ServiceNow tickets" rows={list.rows} rowKey={(t) => t.id} error={list.error} onRetry={() => list.mutate()} pagination={list}
               empty={<EmptyState title={query.size ? "No ticket matches these filters" : "No tickets yet"}>{!query.size && (can("ticket:manage") ? "Bring in the first ones with Add tickets." : "A firewall engineer brings them in.")}</EmptyState>} columns={[
                 { key: "number", header: "Ticket", className: "whitespace-nowrap", cell: (t) => <><Link href={`/tickets/${t.id}`} className="font-medium text-petrol underline-offset-4 hover:underline">{t.number}</Link>{t.data_origin !== "live" && <span className="mt-1 block"><StatusBadge status={t.data_origin} /></span>}</> },
-                { key: "status", header: "In the Hub", cell: (t) => <><Badge tone={TICKET_STATUS[t.status][0]}>{TICKET_STATUS[t.status][1]}</Badge>{(t.missing.length > 0 || t.problems.length > 0) && <span className="mt-1 block"><Badge tone="warn">To clarify</Badge></span>}</> },
+                { key: "status", header: "In the Hub", cell: (t) => <><Badge tone={TICKET_STATUS[t.status][0]}>{TICKET_STATUS[t.status][1]}</Badge>{(t.missing.length > 0 || t.problems.length > 0 || t.rule_trouble > 0) && <span className="mt-1 block"><Badge tone="warn">To clarify</Badge></span>}</> },
                 { key: "snow", header: "In ServiceNow", className: "whitespace-nowrap", cell: (t) => t.servicenow_state || <span className="text-muted">Unknown</span> },
                 { key: "app", header: "Application", cell: (t) => <>{t.application || <span className="text-muted">Not given</span>}<span className="block text-muted">{t.environment ? ENVIRONMENTS[t.environment] : ""}</span></> },
-                { key: "traffic", header: "Traffic", className: "min-w-64", cell: (t) => t.last_read_at ? <><span className="font-mono text-[0.8125rem]">{short(t.sources)} to {short(t.destinations)}</span><span className="block text-muted">{service(t)}</span></> : null },
+                { key: "traffic", header: "Traffic", className: "min-w-64", cell: (t) => !t.last_read_at ? null : t.rule_count > 1 || !t.sources.length ? <Link href={`/tickets/${t.id}`} className="text-petrol underline-offset-4 hover:underline">{t.rule_count} network {t.rule_count === 1 ? "rule" : "rules"}</Link> : <><span className="font-mono text-[0.8125rem]">{short(t.sources)} to {short(t.destinations)}</span><span className="block text-muted">{service(t)}</span></> },
                 { key: "by", header: "Requested by", className: "whitespace-nowrap", cell: (t) => t.requested_by },
                 { key: "when", header: "Wanted", className: "whitespace-nowrap", cell: (t) => t.start_on ? <>{day(t.start_on)}{t.end_on && <span className="block text-muted">until {day(t.end_on)}</span>}</> : "" },
                 { key: "read", header: "Last read", className: "whitespace-nowrap", cell: (t) => t.fetch_state === "ok" && t.last_read_at ? <span title={dateTime(t.last_read_at)}>{timeAgo(t.last_read_at)}</span> : <Badge tone={FETCH[t.fetch_state][0]}>{FETCH[t.fetch_state][1]}</Badge> },
@@ -96,5 +96,5 @@ function Tickets() {
 const short = (list: string[]) => (list.length === 0 ? "?" : list.length > 2 ? `${list[0]} and ${list.length - 1} more` : list.join(", "));
 
 function Clarify({ t }: { t: TicketRow }) {
-  return <>{t.missing.length > 0 && <span className="block">Missing: {t.missing.join(", ")}</span>}{t.problems.map((p) => <span key={p} className="block">{p}</span>)}{t.fetch_error && t.fetch_state !== "ok" && <span className="block text-critical">{t.fetch_error}</span>}</>;
+  return <>{t.missing.length > 0 && <span className="block">Missing: {t.missing.join(", ")}</span>}{t.problems.map((p) => <span key={p} className="block">{p}</span>)}{t.rule_trouble > 0 && <span className="block">{t.rule_trouble} of {t.rule_count} {t.rule_count === 1 ? "rule" : "rules"} to clarify</span>}{t.fetch_error && t.fetch_state !== "ok" && <span className="block text-critical">{t.fetch_error}</span>}</>;
 }

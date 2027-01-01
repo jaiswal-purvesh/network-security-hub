@@ -56,6 +56,7 @@ export type ChangeStageSetting = Schemas["StageSettingOut"];
 export type BusinessApplication = Schemas["ApplicationOut"];
 export type Ticket = Schemas["TicketOut"];
 export type TicketRow = Schemas["TicketRow"];
+export type TicketRule = Schemas["TicketRuleOut"];
 export type TicketEvent = Schemas["TicketEventOut"];
 export type TicketSummary = Schemas["TicketSummary"];
 export type TicketImport = Schemas["ImportedOut"];

@@ -16,9 +16,42 @@ The Hub reads requested items (RITMs) from ServiceNow, keeps them up to date, an
 | Read one ticket again, put it on hold, continue | Firewall Engineer | the ticket |
 | Write a work note | Firewall Engineer, Change Approver, Security Analyst | the ticket |
 | Set where each field is found | Platform Admin, with a fresh MFA check | Administration > ServiceNow fields |
+| See, search and export the network rules of a ticket | everyone (export: Firewall Engineer, Change Approver, Security Analyst, Auditor) | the ticket |
 
 Validation, path discovery, approvals, POA, batches and deployment of tickets are **not built yet**. The status filter already
 lists all 18 statuses. Only Imported, Details Retrieved and On Hold can occur today.
+
+## One ticket, 1 to 100 network rules
+
+An application team can ask for many connections in one ticket. ServiceNow keeps them in a table of the order form, a multi-row
+variable set. The Hub reads that table and stores every line as a rule of its own, under the same ticket.
+
+- **Rule ID.** `RITM0012345-3` is the third rule. A number is never given to another rule.
+- **Two versions.** "As written in ServiceNow" is never changed. "As the Hub understands it" holds the tidied addresses,
+  names, protocols and ports.
+- **Entry.** Complete, Incomplete (something needed is empty) or Invalid (something cannot be understood).
+  This checks how a rule is written. It does not check the network standards: that is the next phase.
+- **Nothing is assumed.** If the protocol is not stated, it is missing. `10.167.9.0/23` is asked about, not corrected.
+  Empty, `null` and `N/A` all mean "not given", and a yes/no field without an answer is not a "no".
+- **Other rules.** Same traffic, covered by, covers or overlaps, inside the ticket. The same traffic in other open tickets is shown too.
+- **A ticket without a table** counts as one rule, made from the ticket's own fields.
+- **More than 100 rules:** the Hub takes none of them and says so. The ticket has to be split.
+
+### When somebody edits the table
+
+ServiceNow then writes all lines again, with new references. The Hub recognises an unchanged line by its content, and it keeps its
+number. A changed line gets a new number, and the old rule is marked "No longer requested" in the history. This is on purpose:
+approvals, which come later, must never pass from an old rule to a changed one.
+
+If the table cannot be read one day, the rules of the last time stay, with a warning.
+
+### Setting it up
+
+Usually nothing is needed: the Hub finds the table by its column titles (Source IP, Destination FQDN and so on). If a title differs, or
+if the form has two such tables, enter the internal names under Administration > ServiceNow fields > Network rules.
+
+The account also needs to read `sc_multi_row_question_answer`, and through it the names in `item_option_new` and `item_option_new_set`.
+A column that refers to another ServiceNow record holds only an internal id. The Hub shows it and says so.
 
 ## Two statuses
 
@@ -80,4 +113,4 @@ the tickets they added or requested themselves.
 docker compose exec worker python -c "import httpx; print(httpx.post('http://panos-sim:8080/servicenow/_fault', json={'fault': 'busy'}).text)"
 ```
 
-Faults: `auth`, `busy`, `html`, `lost`, `notes`, `fields`, and `none` to end it. `simulators/panos/snow_sim.py` explains them.
+Faults: `auth`, `busy`, `html`, `lost`, `notes`, `fields`, `tables`, `two`, and `none` to end it. `simulators/panos/snow_sim.py` explains them.
