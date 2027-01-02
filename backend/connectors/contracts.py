@@ -160,6 +160,29 @@ class RuleHits:
     counting_since: datetime | None = None
 
 
+@dataclass(frozen=True)
+class NormalizedInterface:
+    name: str
+    zone: str
+    address: str  # with the prefix length
+    router: str
+    vsys: str
+
+
+@dataclass(frozen=True)
+class NormalizedRoute:
+    prefix: str
+    next_hop: str  # empty when directly connected
+    interface: str
+    router: str
+
+
+@dataclass(frozen=True)
+class NetworkReading:
+    interfaces: tuple[NormalizedInterface, ...]
+    routes: tuple[NormalizedRoute, ...]
+
+
 class FirewallConnector(Protocol):
     """Reading only. Writing is a separate contract, below."""
 
@@ -168,6 +191,7 @@ class FirewallConnector(Protocol):
     def health(self, firewall_external_id: str) -> HealthReading: ...
     def policy(self, scopes: Sequence[NormalizedScope]) -> Policy: ...
     def rule_hits(self, firewall_external_id: str, vsys: str) -> list[RuleHits]: ...
+    def network(self, firewall_external_id: str) -> NetworkReading: ...
     def close(self) -> None: ...
 
 

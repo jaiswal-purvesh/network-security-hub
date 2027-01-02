@@ -2368,6 +2368,46 @@
         "title": "Difference",
         "type": "object"
       },
+      "EarlierReportOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "path_status": {
+            "enum": [
+              "complete",
+              "none",
+              "unknown"
+            ],
+            "title": "Path Status",
+            "type": "string"
+          },
+          "standards_version": {
+            "title": "Standards Version",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "warning",
+              "unverified"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "status",
+          "path_status",
+          "standards_version"
+        ],
+        "title": "EarlierReportOut",
+        "type": "object"
+      },
       "EmergencyAccountOut": {
         "properties": {
           "created_at": {
@@ -2463,6 +2503,53 @@
           "accounts"
         ],
         "title": "EmergencyOut",
+        "type": "object"
+      },
+      "EnvironmentPair": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "allowed",
+              "review",
+              "blocked"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "destination": {
+            "enum": [
+              "production",
+              "dr",
+              "uat",
+              "test",
+              "development",
+              "lab",
+              "internet"
+            ],
+            "title": "Destination",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "production",
+              "dr",
+              "uat",
+              "test",
+              "development",
+              "lab",
+              "internet"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "destination",
+          "decision"
+        ],
+        "title": "EnvironmentPair",
         "type": "object"
       },
       "EnvironmentPlace": {
@@ -2833,6 +2920,78 @@
           "invalid"
         ],
         "title": "FileOut",
+        "type": "object"
+      },
+      "FilterOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "allow",
+              "deny"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "destinations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Destinations",
+            "type": "array"
+          },
+          "direction": {
+            "enum": [
+              "in",
+              "out"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "filter": {
+            "title": "Filter",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "filter",
+          "direction",
+          "action",
+          "priority",
+          "sources",
+          "destinations",
+          "services",
+          "name"
+        ],
+        "title": "FilterOut",
         "type": "object"
       },
       "FindingCount": {
@@ -3464,6 +3623,76 @@
         "title": "FirewallEdit",
         "type": "object"
       },
+      "FirewallNetworkOut": {
+        "properties": {
+          "data_origin": {
+            "enum": [
+              "live",
+              "simulated",
+              "demo"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "firewall_id": {
+            "format": "uuid",
+            "title": "Firewall Id",
+            "type": "string"
+          },
+          "hostname": {
+            "title": "Hostname",
+            "type": "string"
+          },
+          "interfaces": {
+            "items": {
+              "$ref": "#/components/schemas/InterfaceOut"
+            },
+            "title": "Interfaces",
+            "type": "array"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/FirewallRouteOut"
+            },
+            "title": "Routes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "firewall_id",
+          "hostname",
+          "data_origin",
+          "read_at",
+          "error",
+          "interfaces",
+          "routes"
+        ],
+        "title": "FirewallNetworkOut",
+        "type": "object"
+      },
       "FirewallOut": {
         "properties": {
           "code": {
@@ -3852,6 +4081,85 @@
         "title": "FirewallResult",
         "type": "object"
       },
+      "FirewallRouteOut": {
+        "properties": {
+          "interface": {
+            "title": "Interface",
+            "type": "string"
+          },
+          "next_hop": {
+            "title": "Next Hop",
+            "type": "string"
+          },
+          "prefix": {
+            "title": "Prefix",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prefix",
+          "next_hop",
+          "interface"
+        ],
+        "title": "FirewallRouteOut",
+        "type": "object"
+      },
+      "GatewayOut": {
+        "properties": {
+          "entry": {
+            "title": "Entry",
+            "type": "string"
+          },
+          "entry_guessed": {
+            "title": "Entry Guessed",
+            "type": "boolean"
+          },
+          "entry_zone": {
+            "title": "Entry Zone",
+            "type": "string"
+          },
+          "exit": {
+            "title": "Exit",
+            "type": "string"
+          },
+          "exit_zone": {
+            "title": "Exit Zone",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nat": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Nat",
+            "type": "array"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "entry",
+          "entry_zone",
+          "exit",
+          "exit_zone",
+          "nat",
+          "route",
+          "entry_guessed"
+        ],
+        "title": "GatewayOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3978,6 +4286,44 @@
           "reason"
         ],
         "title": "HoldIn",
+        "type": "object"
+      },
+      "HopOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "gateway": {
+            "title": "Gateway",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "detail",
+          "source",
+          "state",
+          "gateway"
+        ],
+        "title": "HopOut",
         "type": "object"
       },
       "ImportIn": {
@@ -4496,6 +4842,29 @@
         "title": "IntegrationUpdate",
         "type": "object"
       },
+      "InterfaceOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "zone": {
+            "title": "Zone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "zone",
+          "address"
+        ],
+        "title": "InterfaceOut",
+        "type": "object"
+      },
       "JobIn": {
         "properties": {
           "job_type": {
@@ -4742,6 +5111,67 @@
         "title": "Live",
         "type": "object"
       },
+      "MapFileIn": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 2800000,
+            "title": "Content",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "save": {
+            "default": false,
+            "title": "Save",
+            "type": "boolean"
+          },
+          "simulated": {
+            "default": false,
+            "title": "Simulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "title": "MapFileIn",
+        "type": "object"
+      },
+      "MapFileOut": {
+        "properties": {
+          "networks": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentPreview"
+            },
+            "title": "Networks",
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saved",
+          "networks",
+          "problems"
+        ],
+        "title": "MapFileOut",
+        "type": "object"
+      },
       "Me": {
         "properties": {
           "display_name": {
@@ -4919,6 +5349,19 @@
           }
         },
         "title": "Metadata",
+        "type": "object"
+      },
+      "NetworkOptions": {
+        "properties": {
+          "dummy_data": {
+            "title": "Dummy Data",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dummy_data"
+        ],
+        "title": "NetworkOptions",
         "type": "object"
       },
       "NotificationOut": {
@@ -5623,6 +6066,119 @@
         "title": "Page[UserOut]",
         "type": "object"
       },
+      "PathIn": {
+        "additionalProperties": false,
+        "properties": {
+          "data_origin": {
+            "default": "live",
+            "enum": [
+              "live",
+              "simulated"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "destination": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Destination",
+            "type": "string"
+          },
+          "service": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Service",
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "destination",
+          "service"
+        ],
+        "title": "PathIn",
+        "type": "object"
+      },
+      "PathOut": {
+        "properties": {
+          "destination": {
+            "title": "Destination",
+            "type": "string"
+          },
+          "destination_place": {
+            "$ref": "#/components/schemas/PlaceOut"
+          },
+          "gateways": {
+            "items": {
+              "$ref": "#/components/schemas/GatewayOut"
+            },
+            "title": "Gateways",
+            "type": "array"
+          },
+          "hops": {
+            "items": {
+              "$ref": "#/components/schemas/HopOut"
+            },
+            "title": "Hops",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "return_reason": {
+            "title": "Return Reason",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_place": {
+            "$ref": "#/components/schemas/PlaceOut"
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "none",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "symmetric": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symmetric"
+          }
+        },
+        "required": [
+          "source",
+          "destination",
+          "status",
+          "reason",
+          "hops",
+          "gateways",
+          "source_place",
+          "destination_place",
+          "symmetric",
+          "return_reason"
+        ],
+        "title": "PathOut",
+        "type": "object"
+      },
       "PeerOut": {
         "properties": {
           "ha_state": {
@@ -5689,6 +6245,88 @@
           "display_name"
         ],
         "title": "PersonOut",
+        "type": "object"
+      },
+      "PlaceOut": {
+        "description": "Empty when the address is not on the map.",
+        "properties": {
+          "application": {
+            "default": "",
+            "title": "Application",
+            "type": "string"
+          },
+          "cidr": {
+            "default": "",
+            "title": "Cidr",
+            "type": "string"
+          },
+          "cloud": {
+            "default": "",
+            "title": "Cloud",
+            "type": "string"
+          },
+          "environment": {
+            "default": "",
+            "title": "Environment",
+            "type": "string"
+          },
+          "filter": {
+            "default": "",
+            "title": "Filter",
+            "type": "string"
+          },
+          "network": {
+            "default": "",
+            "title": "Network",
+            "type": "string"
+          },
+          "subnet": {
+            "default": "",
+            "title": "Subnet",
+            "type": "string"
+          },
+          "system": {
+            "default": "",
+            "title": "System",
+            "type": "string"
+          },
+          "zone": {
+            "default": "",
+            "title": "Zone",
+            "type": "string"
+          }
+        },
+        "title": "PlaceOut",
+        "type": "object"
+      },
+      "PortRule": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "review",
+              "blocked"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "service": {
+            "maxLength": 40,
+            "title": "Service",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "decision"
+        ],
+        "title": "PortRule",
         "type": "object"
       },
       "PrepareIn": {
@@ -5922,6 +6560,94 @@
           "roles"
         ],
         "title": "RolesIn",
+        "type": "object"
+      },
+      "RouteOut": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "prefix": {
+            "title": "Prefix",
+            "type": "string"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table",
+          "prefix",
+          "kind",
+          "target"
+        ],
+        "title": "RouteOut",
+        "type": "object"
+      },
+      "RuleCheckOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expected": {
+            "title": "Expected",
+            "type": "string"
+          },
+          "mandatory": {
+            "title": "Mandatory",
+            "type": "boolean"
+          },
+          "observed": {
+            "title": "Observed",
+            "type": "string"
+          },
+          "remediation": {
+            "title": "Remediation",
+            "type": "string"
+          },
+          "risk": {
+            "title": "Risk",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "warning",
+              "unverified",
+              "not_applicable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "category",
+          "title",
+          "mandatory",
+          "status",
+          "observed",
+          "expected",
+          "risk",
+          "remediation"
+        ],
+        "title": "RuleCheckOut",
         "type": "object"
       },
       "RuleDetail": {
@@ -6662,6 +7388,86 @@
         "title": "RuleRelation",
         "type": "object"
       },
+      "RuleReportOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/RuleCheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "format": "date-time",
+            "title": "Confirmed At",
+            "type": "string"
+          },
+          "earlier": {
+            "items": {
+              "$ref": "#/components/schemas/EarlierReportOut"
+            },
+            "title": "Earlier",
+            "type": "array"
+          },
+          "limited": {
+            "title": "Limited",
+            "type": "boolean"
+          },
+          "path_status": {
+            "enum": [
+              "complete",
+              "none",
+              "unknown"
+            ],
+            "title": "Path Status",
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/PathOut"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "standards_version": {
+            "title": "Standards Version",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "warning",
+              "unverified"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "status",
+          "path_status",
+          "at",
+          "confirmed_at",
+          "standards_version",
+          "checks",
+          "paths",
+          "limited",
+          "earlier"
+        ],
+        "title": "RuleReportOut",
+        "type": "object"
+      },
       "RuleSummary": {
         "properties": {
           "disabled": {
@@ -7015,6 +7821,241 @@
           "hits"
         ],
         "title": "SearchOut",
+        "type": "object"
+      },
+      "SegmentOut": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "added_by": {
+            "title": "Added By",
+            "type": "string"
+          },
+          "cloud": {
+            "enum": [
+              "azure",
+              "aws",
+              "oci",
+              "gcp",
+              "on_premises"
+            ],
+            "title": "Cloud",
+            "type": "string"
+          },
+          "data_origin": {
+            "enum": [
+              "live",
+              "simulated"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/FilterOut"
+            },
+            "title": "Filters",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "read_at": {
+            "format": "date-time",
+            "title": "Read At",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteOut"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "subnets": {
+            "items": {
+              "$ref": "#/components/schemas/SubnetOut"
+            },
+            "title": "Subnets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "cloud",
+          "account",
+          "region",
+          "environment",
+          "data_origin",
+          "source",
+          "read_at",
+          "added_by",
+          "subnets",
+          "routes",
+          "filters"
+        ],
+        "title": "SegmentOut",
+        "type": "object"
+      },
+      "SegmentPreview": {
+        "properties": {
+          "cloud": {
+            "enum": [
+              "azure",
+              "aws",
+              "oci",
+              "gcp",
+              "on_premises"
+            ],
+            "title": "Cloud",
+            "type": "string"
+          },
+          "filters": {
+            "title": "Filters",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "routes": {
+            "title": "Routes",
+            "type": "integer"
+          },
+          "subnets": {
+            "title": "Subnets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "cloud",
+          "subnets",
+          "routes",
+          "filters"
+        ],
+        "title": "SegmentPreview",
+        "type": "object"
+      },
+      "SegmentRow": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "added_by": {
+            "title": "Added By",
+            "type": "string"
+          },
+          "cloud": {
+            "enum": [
+              "azure",
+              "aws",
+              "oci",
+              "gcp",
+              "on_premises"
+            ],
+            "title": "Cloud",
+            "type": "string"
+          },
+          "data_origin": {
+            "enum": [
+              "live",
+              "simulated"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "filters": {
+            "title": "Filters",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "read_at": {
+            "format": "date-time",
+            "title": "Read At",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "routes": {
+            "title": "Routes",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "subnets": {
+            "title": "Subnets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "cloud",
+          "account",
+          "region",
+          "environment",
+          "data_origin",
+          "source",
+          "read_at",
+          "added_by",
+          "subnets",
+          "routes",
+          "filters"
+        ],
+        "title": "SegmentRow",
         "type": "object"
       },
       "SettingIn": {
@@ -7465,6 +8506,247 @@
         "title": "StageSettingOut",
         "type": "object"
       },
+      "Standards": {
+        "additionalProperties": false,
+        "description": "Everything is empty until the Network team fills it in.",
+        "properties": {
+          "environments": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EnvironmentPair"
+            },
+            "maxItems": 49,
+            "title": "Environments",
+            "type": "array"
+          },
+          "inspection_internal": {
+            "anyOf": [
+              {
+                "enum": [
+                  "required",
+                  "not_required"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Internal"
+          },
+          "inspection_internet": {
+            "anyOf": [
+              {
+                "enum": [
+                  "required",
+                  "not_required"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Internet"
+          },
+          "justification_length": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justification Length"
+          },
+          "max_age_hours": {
+            "default": 168,
+            "maximum": 8760.0,
+            "minimum": 1.0,
+            "title": "Max Age Hours",
+            "type": "integer"
+          },
+          "max_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Days"
+          },
+          "other_ports": {
+            "anyOf": [
+              {
+                "enum": [
+                  "allowed",
+                  "review",
+                  "blocked"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Ports"
+          },
+          "permanent_access": {
+            "anyOf": [
+              {
+                "enum": [
+                  "allowed",
+                  "review",
+                  "blocked"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permanent Access"
+          },
+          "ports": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PortRule"
+            },
+            "maxItems": 500,
+            "title": "Ports",
+            "type": "array"
+          },
+          "resolve_names": {
+            "default": false,
+            "title": "Resolve Names",
+            "type": "boolean"
+          },
+          "ssl_bypass": {
+            "anyOf": [
+              {
+                "enum": [
+                  "allowed",
+                  "review",
+                  "blocked"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssl Bypass"
+          },
+          "ssl_bypass_names": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Ssl Bypass Names",
+            "type": "array"
+          }
+        },
+        "title": "Standards",
+        "type": "object"
+      },
+      "StandardsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "comment": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Comment",
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Standards"
+          }
+        },
+        "required": [
+          "content",
+          "comment"
+        ],
+        "title": "StandardsIn",
+        "type": "object"
+      },
+      "StandardsOut": {
+        "properties": {
+          "changed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed At"
+          },
+          "changed_by": {
+            "title": "Changed By",
+            "type": "string"
+          },
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Standards"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "content",
+          "comment",
+          "changed_by",
+          "changed_at"
+        ],
+        "title": "StandardsOut",
+        "type": "object"
+      },
+      "StandardsVersionOut": {
+        "properties": {
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_by": {
+            "title": "Changed By",
+            "type": "string"
+          },
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "comment",
+          "changed_by",
+          "changed_at"
+        ],
+        "title": "StandardsVersionOut",
+        "type": "object"
+      },
       "StatusIn": {
         "additionalProperties": false,
         "properties": {
@@ -7565,6 +8847,49 @@
           }
         },
         "title": "SubmitIn",
+        "type": "object"
+      },
+      "SubnetOut": {
+        "properties": {
+          "application": {
+            "title": "Application",
+            "type": "string"
+          },
+          "cidr": {
+            "title": "Cidr",
+            "type": "string"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "filter": {
+            "title": "Filter",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "cidr",
+          "table",
+          "filter",
+          "environment",
+          "application",
+          "system"
+        ],
+        "title": "SubnetOut",
         "type": "object"
       },
       "SummaryOut": {
@@ -8181,6 +9506,43 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "validated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated At"
+          },
+          "validation_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "pass",
+                "fail",
+                "warning",
+                "unverified"
+              ]
+            },
+            "title": "Validation Counts",
+            "type": "object"
+          },
+          "validation_state": {
+            "enum": [
+              "none",
+              "waiting",
+              "done",
+              "failed"
+            ],
+            "title": "Validation State",
+            "type": "string"
           }
         },
         "required": [
@@ -8205,6 +9567,9 @@
           "problems",
           "rule_count",
           "rule_trouble",
+          "validation_state",
+          "validation_counts",
+          "validated_at",
           "fetch_state",
           "fetch_error",
           "last_read_at",
@@ -8429,6 +9794,43 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "validated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated At"
+          },
+          "validation_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "pass",
+                "fail",
+                "warning",
+                "unverified"
+              ]
+            },
+            "title": "Validation Counts",
+            "type": "object"
+          },
+          "validation_state": {
+            "enum": [
+              "none",
+              "waiting",
+              "done",
+              "failed"
+            ],
+            "title": "Validation State",
+            "type": "string"
           }
         },
         "required": [
@@ -8453,6 +9855,9 @@
           "problems",
           "rule_count",
           "rule_trouble",
+          "validation_state",
+          "validation_counts",
+          "validated_at",
           "fetch_state",
           "fetch_error",
           "last_read_at",
@@ -8572,6 +9977,22 @@
             "title": "Original",
             "type": "array"
           },
+          "path_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "complete",
+                  "none",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path Status"
+          },
           "problems": {
             "items": {
               "type": "string"
@@ -8645,6 +10066,35 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "validated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated At"
+          },
+          "validation_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "warning",
+                  "unverified"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation Status"
           }
         },
         "required": [
@@ -8671,6 +10121,9 @@
           "missing",
           "problems",
           "notes",
+          "validation_status",
+          "path_status",
+          "validated_at",
           "related",
           "elsewhere",
           "original",
@@ -8715,6 +10168,21 @@
             "title": "By Status",
             "type": "object"
           },
+          "by_validation": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "pass",
+                "fail",
+                "warning",
+                "unverified"
+              ]
+            },
+            "title": "By Validation",
+            "type": "object"
+          },
           "rule_trouble": {
             "title": "Rule Trouble",
             "type": "integer"
@@ -8738,7 +10206,8 @@
           "rule_trouble",
           "waiting",
           "attention",
-          "by_status"
+          "by_status",
+          "by_validation"
         ],
         "title": "TicketSummary",
         "type": "object"
@@ -15735,6 +17204,362 @@
         ]
       }
     },
+    "/api/v1/network-standards": {
+      "get": {
+        "operationId": "validation-get_standards",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The standards that network rules are checked against",
+        "tags": [
+          "Validation"
+        ]
+      },
+      "put": {
+        "operationId": "validation-put_standards",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandardsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save new standards (needs If-Match). Open tickets are validated again",
+        "tags": [
+          "Validation"
+        ]
+      }
+    },
+    "/api/v1/network-standards/versions": {
+      "get": {
+        "operationId": "validation-standards_versions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StandardsVersionOut"
+                  },
+                  "title": "Response Validation-Standards Versions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Who changed the standards, and when",
+        "tags": [
+          "Validation"
+        ]
+      }
+    },
+    "/api/v1/network/firewalls": {
+      "get": {
+        "operationId": "network-firewalls",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FirewallNetworkOut"
+                  },
+                  "title": "Response Network-Firewalls",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Interfaces and routes of the firewalls",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/v1/network/import": {
+      "post": {
+        "operationId": "network-import_file",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapFileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check a file with networks, and save it when asked to",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/v1/network/options": {
+      "get": {
+        "operationId": "network-options",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "What this installation allows",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/v1/network/path": {
+      "post": {
+        "operationId": "network-find",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PathOut"
+                  },
+                  "title": "Response Network-Find",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Find the path between two addresses. Nothing is saved",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/v1/network/segments": {
+      "get": {
+        "operationId": "network-segments",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SegmentRow"
+                  },
+                  "title": "Response Network-Segments",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The networks on the map",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/v1/network/segments/{segment_id}": {
+      "delete": {
+        "operationId": "network-delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "segment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Segment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a network from the map",
+        "tags": [
+          "Network"
+        ]
+      },
+      "get": {
+        "operationId": "network-segment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "segment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Segment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One network with its subnets, routes and filters",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
+    "/api/v1/network/template": {
+      "get": {
+        "operationId": "network-template",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The empty Excel file for the network map",
+        "tags": [
+          "Network"
+        ]
+      }
+    },
     "/api/v1/notifications": {
       "get": {
         "operationId": "notifications-list_mine",
@@ -17632,6 +19457,162 @@
         "summary": "Download the network rules of a ticket",
         "tags": [
           "Tickets"
+        ]
+      }
+    },
+    "/api/v1/tickets/{ticket_id}/rules/{number}/validation": {
+      "get": {
+        "operationId": "validation-report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RuleReportOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Validation-Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The validation report of one network rule",
+        "tags": [
+          "Validation"
+        ]
+      }
+    },
+    "/api/v1/tickets/{ticket_id}/validate": {
+      "post": {
+        "operationId": "validation-validate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Validate all network rules of a ticket now",
+        "tags": [
+          "Validation"
+        ]
+      }
+    },
+    "/api/v1/tickets/{ticket_id}/validation/export": {
+      "get": {
+        "operationId": "validation-export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "xlsx",
+                "csv"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the validation report of a ticket",
+        "tags": [
+          "Validation"
         ]
       }
     },

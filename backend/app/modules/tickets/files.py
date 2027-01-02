@@ -3,18 +3,13 @@
 import csv
 import io
 import re
-import zipfile
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-import openpyxl
-
+from app.core import spreadsheet
 from app.core.errors import Unprocessable
 from app.modules.tickets.domain import NUMBER
 
-MAX_BYTES = 2_000_000
-_MAX_UNPACKED = 50_000_000
-_MAX_ROWS = 20_000
 _MAX_COLUMNS = 200
 _TITLES = {
     "ritm",
@@ -36,7 +31,7 @@ class Found:
 
 
 def read(name: str, content: bytes) -> Found:
-    if len(content) > MAX_BYTES:
+    if len(content) > spreadsheet.MAX_BYTES:
         raise Unprocessable("The file is larger than 2 MB. Keep only the column with the ticket numbers.")
     if content[:4] == b"PK\x03\x04":
         return _find(_excel(content))
@@ -46,33 +41,7 @@ def read(name: str, content: bytes) -> Found:
 
 
 def _excel(content: bytes) -> list[tuple[str, ...]]:
-    try:
-        with zipfile.ZipFile(io.BytesIO(content)) as z:
-            # A small file can unpack to gigabytes. Look before openpyxl does.
-            if sum(i.file_size for i in z.infolist()) > _MAX_UNPACKED or len(z.infolist()) > 2_000:
-                raise Unprocessable("The file is too large when unpacked.")
-        book = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True, keep_links=False)
-    except Unprocessable:
-        raise
-    except Exception as exc:
-        raise Unprocessable("This is not an Excel file that can be read. It may be protected with a password.") from exc
-    rows: list[tuple[str, ...]] = []
-    try:
-        for sheet in book.worksheets:
-            for row in sheet.iter_rows(values_only=True, max_col=_MAX_COLUMNS):
-                cells = tuple("" if v is None else str(v).strip() for v in row)
-                if any(cells):
-                    rows.append(cells)
-                    _check(rows)
-            if rows:
-                break  # the first sheet that holds something
-    except Unprocessable:
-        raise
-    except Exception as exc:
-        raise Unprocessable("This Excel file is damaged.") from exc
-    finally:
-        book.close()
-    return rows
+    return next((rows for rows in spreadsheet.read(content).values() if rows), [])
 
 
 def _csv(content: bytes) -> list[tuple[str, ...]]:
@@ -100,8 +69,8 @@ def _csv(content: bytes) -> list[tuple[str, ...]]:
 
 
 def _check(rows: list[tuple[str, ...]]) -> None:
-    if len(rows) > _MAX_ROWS:
-        raise Unprocessable(f"The file has more than {_MAX_ROWS:,} rows.")
+    if len(rows) > spreadsheet.MAX_ROWS:
+        raise Unprocessable(f"The file has more than {spreadsheet.MAX_ROWS:,} rows.")
 
 
 def _find(rows: list[tuple[str, ...]]) -> Found:

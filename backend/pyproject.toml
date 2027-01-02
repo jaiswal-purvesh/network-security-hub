@@ -46,6 +46,7 @@ ignore = ["B008", "RUF012"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "E501"]
+"app/modules/validation/*.py" = ["E501"]  # mostly sentences for people
 "migrations/**" = ["E501", "S608"]
 
 [tool.mypy]
@@ -66,6 +67,7 @@ containers = [
   "app.modules.notifications", "app.modules.jobs", "app.modules.settings", "app.modules.firewalls",
   "app.modules.policies", "app.modules.assessment", "app.modules.access",
   "app.modules.changes", "app.modules.tickets",
+  "app.modules.network", "app.modules.validation",
 ]
 
 [[tool.importlinter.contracts]]

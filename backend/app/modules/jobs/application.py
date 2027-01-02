@@ -24,10 +24,12 @@ from app.modules.identity.domain import Principal
 from app.modules.integrations import application as integrations
 from app.modules.jobs.domain import FINISHED, RETRY_AFTER, SYNC
 from app.modules.jobs.infrastructure import SyncJob
+from app.modules.network import application as network
 from app.modules.notifications import application as notifications
 from app.modules.policies import application as policies
 from app.modules.settings import application as settings
 from app.modules.tickets import application as tickets
+from app.modules.validation import application as validation
 from connectors.contracts import ConnectorError
 
 log = structlog.get_logger(__name__)
@@ -134,7 +136,7 @@ def run(db: Session, job_id: uuid.UUID) -> None:
         log.exception("job_failed", job_id=str(job_id), job_type=claimed.job_type)
         outcome, status, error = {}, "failed", f"Unexpected error: {type(exc).__name__}"
         retryable = True
-        if claimed.integration_id:
+        if claimed.integration_id and claimed.job_type != "tickets.validate":
             integrations.set_outcome(db, claimed.integration_id, error=error)
     db.execute(
         update(SyncJob)
@@ -238,6 +240,12 @@ def _notes(db: Session, integration_id: uuid.UUID | None) -> dict[str, Any]:
         return {"_failed": True, "reason": str(exc)}
 
 
+def _validate(db: Session, integration_id: uuid.UUID | None) -> dict[str, Any]:
+    if integration_id is None:
+        return {"_failed": True, "reason": "The integration is missing."}
+    return validation.run(db, integration_id)
+
+
 def _synchronise(db: Session, integration_id: uuid.UUID) -> dict[str, Any]:
     if integrations.get(db, integration_id).type == tickets.SERVICENOW:
         return tickets.sync(db, integration_id)
@@ -251,6 +259,16 @@ def _synchronise(db: Session, integration_id: uuid.UUID) -> dict[str, Any]:
         integrations.set_outcome(db, integration_id, error=reason)
         return found | {"_failed": True, "reason": reason, "_temporary": exc.temporary}
     changes.link_rules(db, integration_id)
+    moved = found["rules_added"] or found["rules_changed"] or found["rules_removed"]
+    try:
+        # A firewall without routes makes a path unknown. That is no reason to call the synchronisation failed.
+        found |= network.read_firewalls(db, integration_id)
+    except ConnectorError as exc:
+        db.rollback()
+        log.warning("network_reading_failed", reason=str(exc))
+        found["routes_failed"] = -1
+    if moved or found.pop("routes_changed", False):
+        validation.mark(db, origin=integrations.get(db, integration_id).data_origin)
     detail = integrations.get(db, integration_id).status_detail or ""
     integrations.set_outcome(db, integration_id, error=None, detail=detail, synced=True)
     return found
@@ -265,6 +283,7 @@ _HANDLERS: dict[str, Handler] = {
     "integration.sync": _on_integration(_synchronise),
     "tickets.fetch": _on_integration(tickets.fetch),
     "tickets.notes": _notes,
+    "tickets.validate": _validate,
 }
 
 

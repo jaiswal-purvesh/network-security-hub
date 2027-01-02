@@ -114,7 +114,7 @@ def configure(
 
 
 @lru_cache(maxsize=50_000)
-def _ranges(text: str) -> tuple[Range, ...]:
+def ranges_from_text(text: str) -> tuple[Range, ...]:
     """PostgreSQL writes a multirange as {[1,5),(,)}."""
     return tuple(
         (int(a) if a else None, int(b) if b else None) for a, b in re.findall(r"[\[(](-?\d*),(-?\d*)[\])]", text)
@@ -152,8 +152,8 @@ def load_facts(db: Session, where: Where) -> Iterator[tuple[RuleFacts, str]]:
             chain=tuple(where.chain(rule.scope_id)) or (rule.scope_id,), order=rule.sort_key, rule_type=rule.rule_type,
             source_zones=frozenset(rule.source_zones), destination_zones=frozenset(rule.destination_zones),
             sources=tuple(rule.sources), destinations=tuple(rule.destinations),
-            source_text=partial(_ranges, source), destination_text=partial(_ranges, destination),
-            port_text=partial(_ranges, ports),
+            source_text=partial(ranges_from_text, source), destination_text=partial(ranges_from_text, destination),
+            port_text=partial(ranges_from_text, ports),
             negated=rule.negate_source or rule.negate_destination,
             unresolved_addresses=tuple(rule.unresolved_addresses), unresolved_services=tuple(rule.unresolved_services),
             applications=frozenset(rule.applications), services=frozenset(rule.services), action=rule.action,

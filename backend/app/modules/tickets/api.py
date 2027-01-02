@@ -39,6 +39,9 @@ TicketStatus = Literal[
 TicketEnvironment = Literal["production", "dr", "uat", "test", "development", "lab"]
 FetchState = Literal["waiting", "ok", "not_found", "failed"]
 
+ValidationStatus = Literal["pass", "fail", "warning", "unverified"]
+PathStatus = Literal["complete", "none", "unknown"]
+
 
 class TicketRow(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -63,6 +66,9 @@ class TicketRow(BaseModel):
     problems: list[str]
     rule_count: int
     rule_trouble: int
+    validation_state: Literal["none", "waiting", "done", "failed"]
+    validation_counts: dict[ValidationStatus, int]
+    validated_at: datetime | None
     fetch_state: FetchState
     fetch_error: str | None
     last_read_at: datetime | None
@@ -218,6 +224,7 @@ class TicketSummary(BaseModel):
     waiting: int
     attention: int
     by_status: dict[TicketStatus, int]
+    by_validation: dict[ValidationStatus, int]  # network rules
 
 
 @router.get("/tickets/summary", summary="How many tickets are in each status")
@@ -237,7 +244,8 @@ def export(
     columns = [
         "RITM", "Status in the Hub", "Ticket status", "Request", "Requested by", "Assignment group", "Application",
         "Business justification", "Source", "Source network", "Destination", "Destination network", "Protocol", "Port",
-        "Network rules", "Rules to clarify",
+        "Network rules", "Rules to clarify", "Rules passed", "Rules with a warning", "Rules not verified",
+        "Rules failed",
         "Environment", "Start date", "End date", "Criticality", "Missing", "To clarify", "Last read", "Data",
     ]  # fmt: skip
     rows = (
@@ -246,6 +254,7 @@ def export(
             t.application, t.business_justification, ", ".join(t.sources), t.source_network,
             ", ".join(t.destinations), t.destination_network, t.protocol, t.ports,
             t.rule_count, t.rule_trouble,
+            *(t.validation_counts.get(k, 0) for k in ("pass", "warning", "unverified", "fail")),
             ENVIRONMENTS.get(t.environment or "", ""), t.start_on, t.end_on, t.criticality,
             ", ".join(BY_CODE[c].label for c in t.missing if c in BY_CODE), "; ".join(t.problems), t.last_read_at,
             t.data_origin,
@@ -294,6 +303,9 @@ class TicketRuleOut(BaseModel):
     missing: list[str]
     problems: list[str]
     notes: list[str]
+    validation_status: ValidationStatus | None
+    path_status: PathStatus | None
+    validated_at: datetime | None
     related: list[RuleRelation]
     elsewhere: list[str]
     original: list[OriginalCell]
@@ -315,6 +327,10 @@ def rules(ticket_id: uuid.UUID, db: Db, _: CanView) -> list[TicketRuleOut]:
     return [TicketRuleOut.of(t, v) for v in tickets.rules(db, t)]
 
 
+VALIDATION = {
+    "pass": "Passed", "warning": "Warning", "unverified": "Unable to verify", "fail": "Failed", "": "Not validated",
+}  # fmt: skip
+PATH = {"complete": "Found", "none": "No path", "unknown": "Not known", "": ""}
 _ENTRY = {"complete": "Complete", "incomplete": "Incomplete", "invalid": "Invalid"}
 _RELATED = {"duplicate": "same traffic as", "covered": "covered by", "covers": "covers", "overlap": "overlaps"}
 
@@ -329,7 +345,8 @@ def export_rules(
     t = tickets.get(db, ticket_id)
     found = [TicketRuleOut.of(t, v) for v in tickets.rules(db, t)]
     columns = [
-        "Rule ID", "RITM", "Entry", "Actions", "Source IP", "Destination IP", "Destination FQDN", "Service",
+        "Rule ID", "RITM", "Entry", "Validation", "Network path",
+        "Actions", "Source IP", "Destination IP", "Destination FQDN", "Service",
         "Source System", "Source System Name", "Unable To Find Source System", "Destination System",
         "Destination System Name", "Unable To Find Destination System", "Destination Type", "Technical Justification",
         "SSL Bypass", "To clarify", "Notes", "Other rules in this RITM", "Same traffic in other RITMs", "As written",
@@ -337,7 +354,8 @@ def export_rules(
     ]  # fmt: skip
     lines = (
         (
-            r.code, t.number, _ENTRY[r.entry], r.action, ", ".join(r.sources), ", ".join(r.destinations),
+            r.code, t.number, _ENTRY[r.entry], VALIDATION[r.validation_status or ""], PATH[r.path_status or ""],
+            r.action, ", ".join(r.sources), ", ".join(r.destinations),
             ", ".join(r.fqdns), ", ".join(r.services), r.source_system, r.source_system_name, r.source_unknown,
             r.destination_system, r.destination_system_name, r.destination_unknown, r.destination_type,
             r.justification, r.ssl_bypass, "; ".join([*(f"{m} is missing" for m in r.missing), *r.problems]),

@@ -215,5 +215,5 @@ def test_tickets_from_before_the_update_get_their_rules(engineer, bring, tick, o
         c.execute(text("UPDATE tickets SET rule_count = 0, fetch_state = 'waiting'"))
     tick()
     t = engineer.get(f"{T}/{row['id']}").json()
-    assert t["rule_count"] == 1 and [e["kind"] for e in t["events"]] == ["retrieved", "imported"]
+    assert t["rule_count"] == 1 and not [e for e in t["events"] if e["kind"] == "changed"]
     assert db.scalar(select(Ticket.fetch_state)) == "ok"

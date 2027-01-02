@@ -34,6 +34,8 @@ STATUSES: dict[str, str] = {
 }
 # Finished work. The schedule no longer reads these tickets.
 FINISHED = ("deployment_successful", "rolled_back", "rejected")
+# While a ticket is here, a change in the network or the standards leads to a new validation.
+VALIDATED = ("details_retrieved", "pending_validation", "validation_passed", "validation_failed")
 # Nobody may pause a ticket while a firewall is being changed.
 NOT_PAUSABLE = ("deployment_in_progress", "rollback_in_progress", "on_hold", *FINISHED)
 MAX_NUMBERS = 500

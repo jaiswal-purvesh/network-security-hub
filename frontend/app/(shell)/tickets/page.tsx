@@ -18,6 +18,7 @@ import { dateTime, day, ENVIRONMENTS, timeAgo } from "@/lib/format";
 import { useCan } from "@/lib/session";
 import { FETCH, service, TICKET_STATUS } from "@/lib/tickets";
 import { useDebounced } from "@/lib/use-debounced";
+import { countText, VALIDATION } from "@/lib/validation";
 import { usePages } from "@/lib/use-pages";
 
 const KEYS = ["view", "status", "environment"] as const;
@@ -58,7 +59,7 @@ function Tickets() {
           { label: "Tickets", value: s?.total ?? "–", note: s?.waiting ? `${s.waiting} being read` : undefined },
           { label: "Network rules", value: s?.rules ?? "–", note: s?.rule_trouble ? `${s.rule_trouble} to clarify` : undefined },
           { label: "To clarify", value: s?.attention ?? "–", note: "Incomplete, unclear or not found" },
-          { label: "On hold", value: s ? (s.by_status.on_hold ?? 0) : "–" },
+          { label: "Rules validated", value: s ? Object.values(s.by_validation).reduce((a, b) => a + (b ?? 0), 0) : "–", note: s ? countText(s.by_validation).map(([k, n]) => `${n} ${VALIDATION[k][1].toLowerCase()}`).join(", ") || undefined : undefined },
         ]} />
         <div>
           <nav aria-label="Views" className="mb-4 flex gap-5 overflow-x-auto border-b border-line text-sm">
@@ -80,6 +81,7 @@ function Tickets() {
                 { key: "snow", header: "In ServiceNow", className: "whitespace-nowrap", cell: (t) => t.servicenow_state || <span className="text-muted">Unknown</span> },
                 { key: "app", header: "Application", cell: (t) => <>{t.application || <span className="text-muted">Not given</span>}<span className="block text-muted">{t.environment ? ENVIRONMENTS[t.environment] : ""}</span></> },
                 { key: "traffic", header: "Traffic", className: "min-w-64", cell: (t) => !t.last_read_at ? null : t.rule_count > 1 || !t.sources.length ? <Link href={`/tickets/${t.id}`} className="text-petrol underline-offset-4 hover:underline">{t.rule_count} network {t.rule_count === 1 ? "rule" : "rules"}</Link> : <><span className="font-mono text-[0.8125rem]">{short(t.sources)} to {short(t.destinations)}</span><span className="block text-muted">{service(t)}</span></> },
+                { key: "validation", header: "Rules validated", className: "min-w-40", cell: (t) => t.validation_state === "waiting" && t.last_read_at ? <Badge tone="info">Running</Badge> : t.validation_state === "failed" ? <Badge tone="critical">Broke off</Badge> : <span className="flex flex-wrap gap-1">{countText(t.validation_counts).map(([k, n]) => <Badge key={k} tone={VALIDATION[k][0]}>{n} {VALIDATION[k][1].toLowerCase()}</Badge>)}</span> },
                 { key: "by", header: "Requested by", className: "whitespace-nowrap", cell: (t) => t.requested_by },
                 { key: "when", header: "Wanted", className: "whitespace-nowrap", cell: (t) => t.start_on ? <>{day(t.start_on)}{t.end_on && <span className="block text-muted">until {day(t.end_on)}</span>}</> : "" },
                 { key: "read", header: "Last read", className: "whitespace-nowrap", cell: (t) => t.fetch_state === "ok" && t.last_read_at ? <span title={dateTime(t.last_read_at)}>{timeAgo(t.last_read_at)}</span> : <Badge tone={FETCH[t.fetch_state][0]}>{FETCH[t.fetch_state][1]}</Badge> },

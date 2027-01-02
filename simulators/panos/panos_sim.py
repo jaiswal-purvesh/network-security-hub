@@ -4,7 +4,7 @@ It answers the XML API commands the Hub sends, in the element layout that Palo A
 pan-os-python describe. It proves the Hub's own logic. It does not prove that a real Panorama
 answers the same way. Every serial number contains SIM, so the data cannot pass for a real estate.
 
-    POST /_fault {"fault": "auth"}   auth, slow, malformed, passive, partial, health, shrink, rules, hits, none
+    POST /_fault {"fault": "auth"}   auth, slow, malformed, passive, partial, health, shrink, rules, hits, routes, none
                                      for changes: pending, locked, write, invalid, commit, push, drift, silent
     POST /_policy {"remove": ["RULE"], "change": {"RULE": {"action": "deny"}}}   an empty body restores it
 """
@@ -16,6 +16,7 @@ from typing import Annotated
 from xml.sax.saxutils import escape
 
 import config_store
+import network_data
 import policy_data
 import snow_sim
 from fastapi import Body, FastAPI, Form, Header, Response
@@ -306,6 +307,10 @@ def api(
             return error(13, f"{target} not connected")
         if current == "health" and unit[0].endswith("3"):
             return error(13, "Command timed out on the firewall")
+        if cmd in ("<show><interface>all</interface></show>", "<show><routing><route></route></routing></show>"):
+            if current == "routes" and unit[0].endswith("3"):
+                return error(13, "Command timed out on the firewall")
+            return ok((network_data.interfaces_xml if "interface" in cmd else network_data.routes_xml)(unit[0]))
         if "rule-hit-count" in cmd:
             if current == "hits" and unit[0].endswith("3"):
                 return error(13, "Command timed out on the firewall")

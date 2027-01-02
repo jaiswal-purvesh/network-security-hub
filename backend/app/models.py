@@ -30,6 +30,7 @@ from app.modules.identity.infrastructure import (
 )
 from app.modules.integrations.infrastructure import CredentialReference, Integration
 from app.modules.jobs.infrastructure import SyncJob
+from app.modules.network.infrastructure import FirewallNetwork, NetworkSegment
 from app.modules.notifications.infrastructure import Notification
 from app.modules.policies.infrastructure import (
     PolicyObject,
@@ -41,6 +42,7 @@ from app.modules.policies.infrastructure import (
 )
 from app.modules.settings.infrastructure import SystemSetting
 from app.modules.tickets.infrastructure import Ticket, TicketComment, TicketEvent, TicketFieldMap, TicketRule
+from app.modules.validation.infrastructure import RuleValidation, StandardsVersion
 
 __all__ = [
     "AccessRule",
@@ -59,9 +61,11 @@ __all__ = [
     "Finding",
     "FindingEvent",
     "Firewall",
+    "FirewallNetwork",
     "FirewallScope",
     "HealthSample",
     "Integration",
+    "NetworkSegment",
     "Notification",
     "Permission",
     "PolicyObject",
@@ -73,8 +77,10 @@ __all__ = [
     "RuleEvent",
     "RuleUsageDay",
     "RuleUsageState",
+    "RuleValidation",
     "Scope",
     "StageSetting",
+    "StandardsVersion",
     "SyncJob",
     "SystemSetting",
     "Ticket",

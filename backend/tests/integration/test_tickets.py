@@ -32,7 +32,7 @@ def test_one_ticket_arrives_with_every_field(engineer, bring):
     row = bring("ritm0099004")["RITM0099004"]
     t = _one(engineer, row)
     assert (t["status"], t["servicenow_state"], t["data_origin"]) == (
-        "details_retrieved",
+        "pending_validation",
         "Work in Progress",
         "simulated",
     )
@@ -60,7 +60,7 @@ def test_one_ticket_arrives_with_every_field(engineer, bring):
 def test_all_tickets_in_one_go(engineer, bring):
     rows = bring(*ALL)
     assert list(rows) == ALL  # in the order they were given
-    assert len(rows) == 22 and all(r["status"] == "details_retrieved" for r in rows.values())
+    assert len(rows) == 22 and all(r["status"] == "pending_validation" for r in rows.values())
     # A test ticket with gaps shows them. Nothing is filled in.
     assert rows["RITM0099006"]["missing"] == ["Business justification"]
     assert "soon" in rows["RITM0099020"]["problems"][0]
@@ -69,7 +69,7 @@ def test_all_tickets_in_one_go(engineer, bring):
     attention = engineer.get(T, params={"view": "attention", "limit": 200}).json()["items"]
     assert {t["number"] for t in attention} == {"RITM0099006", "RITM0099014", "RITM0099020", "RITM0099021"}
     s = engineer.get(f"{T}/summary").json()
-    assert (s["total"], s["waiting"], s["attention"], s["by_status"]) == (22, 0, 4, {"details_retrieved": 22})
+    assert (s["total"], s["waiting"], s["attention"], s["by_status"]) == (22, 0, 4, {"pending_validation": 22})
 
 
 def test_more_than_one_group_of_numbers(engineer, bring):
@@ -150,7 +150,7 @@ def test_a_change_in_servicenow_is_noticed_and_kept(engineer, bring, run, sim):
     t = _one(engineer, row)
     assert t["ports"] == "1522" and t["servicenow_state"] == "Closed Complete"
     # The state in ServiceNow does not move the work in the Hub.
-    assert t["status"] == "details_retrieved"
+    assert t["status"] == "pending_validation"
     assert t["events"][0]["kind"] == "changed"
     assert {c["field"]: (c["before"], c["after"]) for c in t["events"][0]["changes"]} == {
         "Destination port": ("1521", "1522"), "Ticket status": ("Open", "Closed Complete"),
@@ -262,7 +262,7 @@ def test_hold_and_continue(engineer, bring, as_user):
     again = {"If-Match": f'"{t["revision"]}"'}
     assert engineer.post(f"{path}/hold", json={"reason": "Again"}, headers=again).status_code == 409
     t = engineer.post(f"{path}/resume", headers=again).json()
-    assert t["status"] == "details_retrieved" and [e["kind"] for e in t["events"]][:2] == ["resume", "hold"]
+    assert t["status"] == "pending_validation" and [e["kind"] for e in t["events"]][:2] == ["resume", "hold"]
 
 
 def test_details_that_arrive_during_a_hold(engineer, work):
@@ -273,7 +273,7 @@ def test_details_that_arrive_during_a_hold(engineer, work):
     t = _one(engineer, row)
     assert t["status"] == "on_hold" and t["application"] == "Payments"
     t = engineer.post(f"{T}/{row['id']}/resume", headers={"If-Match": f'"{t["revision"]}"'}).json()
-    assert t["status"] == "details_retrieved"
+    assert t["status"] == "pending_validation"
 
 
 # -- work notes
@@ -431,7 +431,7 @@ def test_search_filters_and_export(engineer, bring, as_user):
     page = engineer.get(T, params={"limit": 10}).json()
     assert len(engineer.get(T, params={"limit": 10, "cursor": page["next_cursor"]}).json()["items"]) == 10
     hit = engineer.get("/api/v1/search", params={"q": "RITM0099016"}).json()["hits"][0]
-    assert hit["kind"] == "ticket" and hit["subtitle"] == "Mobile Backend, Details Retrieved"
+    assert hit["kind"] == "ticket" and hit["subtitle"] == "Mobile Backend, Pending Validation"
     r = engineer.get(f"{T}/export", params={"q": "Payments"})
     rows = list(openpyxl.load_workbook(io.BytesIO(r.content)).active.iter_rows(values_only=True))
     assert len(rows) == 4 and rows[1][-1] == "simulated"

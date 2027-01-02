@@ -11,6 +11,8 @@ What a limited user sees:
   - connected systems, and their jobs, that hold one of these groups, and ServiceNow
   - tickets they brought in or asked for themselves: until its path is known, a ticket belongs to no device group
 
+The network map is only for people without a limit. Reports about their own tickets leave out what they do not see.
+
 The audit log is not limited: it is one chain, and `audit:view` is for people who oversee the whole platform.
 """
 
@@ -36,6 +38,7 @@ from app.modules.firewalls.infrastructure import Firewall, FirewallScope, Health
 from app.modules.identity.infrastructure import User
 from app.modules.integrations.infrastructure import Integration
 from app.modules.jobs.infrastructure import SyncJob
+from app.modules.network.infrastructure import FirewallNetwork, NetworkSegment
 from app.modules.policies.infrastructure import (
     PolicyObject,
     PolicyRule,
@@ -47,6 +50,7 @@ from app.modules.policies.infrastructure import (
 from app.modules.settings.domain import DEFINITIONS
 from app.modules.settings.infrastructure import SystemSetting
 from app.modules.tickets.infrastructure import Ticket, TicketComment, TicketEvent, TicketRule
+from app.modules.validation.infrastructure import RuleValidation
 
 SWITCH = "access.limit_by_device_group"
 _KEY = "nsh_visibility"
@@ -100,6 +104,12 @@ def apply(db: Session, own: frozenset[uuid.UUID] | None, user_id: uuid.UUID) -> 
     db.info.pop(_KEY, None)
     if own is not None:
         db.info[_KEY] = _options(db, own, user_id)
+
+
+def hidden_firewalls(db: Session) -> list[Any]:
+    """What this session does not show, so that texts made from everything can leave it out."""
+    seen = set(db.scalars(select(Firewall.id)))
+    return [f for f in _all(db, select(Firewall.id, Firewall.hostname, Firewall.external_id)) if f.id not in seen]
 
 
 def _options(db: Session, own: frozenset[uuid.UUID], user_id: uuid.UUID) -> list[Any]:
@@ -181,6 +191,13 @@ def _options(db: Session, own: frozenset[uuid.UUID], user_id: uuid.UUID) -> list
         limit(TicketRule, TicketRule.ticket_id.in_(ticket_ids)),
         limit(TicketEvent, TicketEvent.ticket_id.in_(ticket_ids)),
         limit(TicketComment, TicketComment.ticket_id.in_(ticket_ids)),
+        limit(
+            RuleValidation,
+            RuleValidation.rule_id.in_(select(TicketRule.id).where(TicketRule.ticket_id.in_(ticket_ids))),
+        ),
+        limit(FirewallNetwork, FirewallNetwork.firewall_id.in_(firewalls)),
+        # The map shows how everything hangs together, across all device groups.
+        limit(NetworkSegment, false()),
         # A copy holds the whole policy of a system.
         limit(PolicySnapshot, false()),
     ]

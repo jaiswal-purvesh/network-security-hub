@@ -17,12 +17,12 @@ export const NOTE: Record<Ticket["comments"][number]["state"], [Tone, string]> =
 };
 
 /** Something changes in the background, so the page looks more often. */
-export const isMovingTicket = (t: Ticket | undefined) => !!t && (t.fetch_state === "waiting" || t.comments.some((c) => c.state === "waiting"));
+export const isMovingTicket = (t: Ticket | undefined) => !!t && (t.fetch_state === "waiting" || t.validation_state === "waiting" || t.comments.some((c) => c.state === "waiting"));
 
 export function ticketEvent(e: TicketEvent): string {
   const names: Record<string, string> = {
     imported: "Added to the Hub", retrieved: "Details read from ServiceNow", changed: "Changed in ServiceNow", not_found: "Not found in ServiceNow",
-    hold: "Put on hold", resume: "Continued", note_sent: "Work note written to ServiceNow", note_failed: "Work note not confirmed",
+    hold: "Put on hold", resume: "Continued", validated: "Network rules validated", note_sent: "Work note written to ServiceNow", note_failed: "Work note not confirmed",
   };
   return names[e.kind] ?? e.kind.replaceAll("_", " ");
 }

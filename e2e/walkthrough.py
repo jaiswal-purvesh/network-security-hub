@@ -61,7 +61,7 @@ def servicenow_tickets(b, p, fe):
     expect(d.get_by_text("22 tickets found in week 1.csv")).to_be_visible()
     fe.screenshot(path=f"{out}/tickets-add.png")
     d.get_by_role("button", name="Add 22 tickets").click()
-    expect(fe.get_by_text("Details Retrieved").nth(5)).to_be_visible(timeout=30_000)
+    expect(fe.get_by_text("Pending Validation").nth(5)).to_be_visible(timeout=30_000)
     expect(fe.get_by_text("being read")).to_have_count(0, timeout=30_000)
     fe.wait_for_timeout(2_500)
     fe.screenshot(path=f"{out}/tickets.png", full_page=True)
@@ -144,6 +144,82 @@ def servicenow_tickets(b, p, fe):
     expect(q.get_by_role("heading", name="Network access rules (1)")).to_be_visible()
     assert q.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0
     q.screenshot(path=f"{out}/m-ticket.png")
+
+
+def rule_validation(b, p, fe):
+    """Networks on the map, standards, and a report with a path for each rule."""
+    p.goto(B + "/administration/network-standards")
+    expect(p.get_by_text("No standard is set yet.")).to_be_visible()
+    p.get_by_role("button", name="Fill with an example").click()
+    expect(p.get_by_text("This is an example, not your standard.")).to_be_visible()
+    p.get_by_label("Why are you changing this").fill("Walk-through")
+    p.screenshot(path=f"{out}/standards.png", full_page=True)
+    p.get_by_role("button", name="Save standards").click()
+    expect(p.get_by_role("cell", name="Walk-through")).to_be_visible(timeout=15_000)
+    p.goto(B + "/network-inventory")
+    expect(p.get_by_text("No networks yet")).to_be_visible()
+    p.get_by_role("button", name="Import networks").click()
+    d = p.get_by_role("dialog")
+    d.get_by_label("Excel file with networks").set_input_files("docs/examples/network-map-example.xlsx")
+    expect(d.get_by_text("In this file (10)")).to_be_visible()
+    d.get_by_label("This is dummy data for testing").check()
+    p.screenshot(path=f"{out}/network-import.png")
+    d.get_by_role("button", name="Save as dummy data").click()
+    expect(p.get_by_role("button", name="vnet-datalake")).to_be_visible()
+    p.screenshot(path=f"{out}/network-inventory.png", full_page=True)
+    p.get_by_role("button", name="vnet-datalake").click()
+    expect(p.get_by_role("dialog").get_by_text("snet-sql")).to_be_visible()
+    p.screenshot(path=f"{out}/network.png")
+    p.keyboard.press("Escape")
+    p.get_by_role("button", name="Firewall routes").click()
+    p.get_by_role("button", name="MUM-DC1-FW01").click()
+    expect(p.get_by_role("dialog").get_by_text("10.10.254.2").first).to_be_visible()
+    p.keyboard.press("Escape")
+    p.get_by_role("button", name="Find a path").click()
+    p.get_by_label("Source address").fill("10.20.40.11")
+    p.get_by_label("Destination address").fill("203.0.113.200")
+    p.get_by_label("Protocol and port").fill("TCP/443")
+    p.get_by_role("button", name="Find the path").click()
+    expect(p.get_by_text("Found", exact=True)).to_be_visible()
+    p.screenshot(path=f"{out}/find-path.png", full_page=True)
+    fe.goto(B + "/tickets?q=RITM0099010")
+    fe.get_by_role("link", name="RITM0099010").click()
+    expect(fe.get_by_text("All rules keep the mandatory standards.")).to_be_visible(timeout=150_000)
+    fe.get_by_role("button", name="Rule 1, details").click()
+    d = fe.get_by_role("dialog")
+    expect(d.get_by_text("Network path", exact=True).last).to_be_visible()
+    expect(d.get_by_text("Blocks it").first).to_be_visible()
+    expect(d.get_by_text("Answers take the same way back")).to_have_count(0)
+    fe.screenshot(path=f"{out}/rule-report.png")
+    d.get_by_text("nsg-notebooks").last.scroll_into_view_if_needed()
+    fe.wait_for_timeout(300)
+    fe.screenshot(path=f"{out}/rule-path.png")
+    fe.keyboard.press("Escape")
+    fe.goto(B + "/tickets?q=RITM0099103")
+    fe.get_by_role("link", name="RITM0099103").click()
+    expect(fe.get_by_text("before this ticket can be approved")).to_be_visible(timeout=90_000)
+    fe.get_by_label("Show").select_option("is-fail")
+    fe.wait_for_timeout(300)
+    fe.screenshot(path=f"{out}/rules-validated.png", full_page=True)
+    fe.get_by_role("button", name="Validate again").click()
+    expect(fe.get_by_text("Running", exact=True)).to_have_count(0, timeout=60_000)
+    fe.goto(B + "/tickets")
+    expect(fe.get_by_role("cell", name="Validation Passed").first).to_be_visible(timeout=90_000)
+    fe.wait_for_timeout(500)
+    fe.screenshot(path=f"{out}/tickets-validated.png", full_page=True)
+    q = b.new_context(viewport={"width": 390, "height": 844}).new_page()
+    watch(q)
+    login(q, "viewer", "/tickets?q=RITM0099010")
+    q.get_by_role("link", name="RITM0099010").click()
+    q.get_by_role("button", name="Rule 1, details").click()
+    expect(q.get_by_role("dialog").get_by_text("Blocks it").first).to_be_visible()
+    assert q.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0
+    q.screenshot(path=f"{out}/m-rule-report.png")
+    for path in ("/administration/network-standards", "/network-inventory"):
+        q.goto(B + path)
+        q.wait_for_timeout(700)
+        assert q.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0, path
+    expect(q.get_by_role("button", name="Import networks")).to_have_count(0)
 
 
 def access_by_device_group(b, p):
@@ -423,7 +499,6 @@ with sync_playwright() as pw:
         "cloud-security/aws",
         "cloud-security/oci",
         "cloud-security/gcp",
-        "network-inventory",
         "public-exposure",
         "topology",
         "compliance",
@@ -580,6 +655,7 @@ with sync_playwright() as pw:
     expect(ca.get_by_text("Risk accepted")).to_be_visible()
     ca.wait_for_timeout(500)
     ca.screenshot(path=f"{out}/finding.png", full_page=True)
+    ca.close()  # it would keep asking for a finding that is hidden later
     fe.goto(B + "/rule-analysis/usage?days=90&result=unused")
     expect(fe.get_by_role("link", name="PAY-DR-APP-TO-DB")).to_be_visible()
     fe.wait_for_timeout(500)
@@ -596,6 +672,7 @@ with sync_playwright() as pw:
     expect(p.get_by_text("Check saved")).to_be_visible()
     change_management(b, p, fe)
     servicenow_tickets(b, p, fe)
+    rule_validation(b, p, fe)
     access_by_device_group(b, p)
     emergency_sign_in(b)
     # An auditor (the role this user got above) reads and exports, but gets no way to change anything

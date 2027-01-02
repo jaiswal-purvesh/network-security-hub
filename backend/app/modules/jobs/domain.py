@@ -5,6 +5,7 @@ JOB_TYPES = {
     "integration.test": "Test a connection",
     "integration.sync": "Synchronise",
     "tickets.fetch": "Read tickets from ServiceNow",
+    "tickets.validate": "Validate network rules",
     "tickets.notes": "Write work notes to ServiceNow",
 }
 FINISHED = ("succeeded", "failed")

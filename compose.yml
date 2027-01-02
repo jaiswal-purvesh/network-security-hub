@@ -72,7 +72,7 @@ services:
   worker:
     <<: *backend
     # One worker with the schedule built in. Never run two with -B: every scheduled job would start twice.
-    command: ["celery", "-A", "app.worker", "worker", "-B", "-s", "/tmp/schedule", "--concurrency", "2", "--loglevel", "INFO"]
+    command: ["celery", "-A", "app.worker", "worker", "-B", "--concurrency", "2", "--loglevel", "INFO"]
     environment:
       <<: *backend-env
       # The only process that may read connector credentials.

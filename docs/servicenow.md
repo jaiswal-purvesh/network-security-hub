@@ -18,8 +18,8 @@ The Hub reads requested items (RITMs) from ServiceNow, keeps them up to date, an
 | Set where each field is found | Platform Admin, with a fresh MFA check | Administration > ServiceNow fields |
 | See, search and export the network rules of a ticket | everyone (export: Firewall Engineer, Change Approver, Security Analyst, Auditor) | the ticket |
 
-Validation, path discovery, approvals, POA, batches and deployment of tickets are **not built yet**. The status filter already
-lists all 18 statuses. Only Imported, Details Retrieved and On Hold can occur today.
+Validation and path discovery are described in [validation.md](validation.md). Approvals, POA, batches and deployment of tickets are **not built yet**. The status filter already
+lists all 18 statuses. Today only Imported, Pending Validation, Validation Passed, Validation Failed and On Hold can occur.
 
 ## One ticket, 1 to 100 network rules
 
@@ -104,7 +104,7 @@ says "Not confirmed" and leaves it to a person.
 
 ## Access by device group
 
-A ticket belongs to no device group until its path is known. With the limit switched on, people who are limited see only
+A ticket belongs to no device group yet. With the limit switched on, people who are limited see only
 the tickets they added or requested themselves.
 
 ## Try the difficult cases (development only)

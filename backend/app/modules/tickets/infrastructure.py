@@ -35,6 +35,8 @@ class Ticket(UuidPk, Timestamps, Base):
         CheckConstraint("(status = 'on_hold') = (status_before_hold IS NOT NULL)", name="hold"),
         CheckConstraint("status IN ('imported', 'on_hold') OR first_read_at IS NOT NULL", name="was_read"),
         Index("ix_tickets_created_at_id", "created_at", "id"),
+        CheckConstraint("validation_state IN ('none', 'waiting', 'done', 'failed')", name="validation_state"),
+        Index("ix_tickets_validation_state", "validation_state"),
         Index("ix_tickets_status", "status"),
         Index("ix_tickets_fetch_state", "integration_id", "fetch_state"),
     )
@@ -80,6 +82,11 @@ class Ticket(UuidPk, Timestamps, Base):
     # Rules that are in the ticket now, and how many of them have to be clarified.
     rule_count: Mapped[int] = mapped_column(default=0, server_default="0")
     rule_trouble: Mapped[int] = mapped_column(default=0, server_default="0")
+    # waiting: something changed that the last validation does not know. failed: it broke off.
+    validation_state: Mapped[str] = mapped_column(String(10), default="none", server_default="none")
+    validation_wanted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    validation_counts: Mapped[dict[str, int]] = mapped_column(JSONB, default=dict, server_default="{}")
     # The answers exactly as ServiceNow showed them.
     original: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list, server_default="[]")
     revision: Mapped[int] = mapped_column(default=1, server_default="1")
@@ -97,6 +104,8 @@ class TicketRule(UuidPk, Timestamps, Base):
         CheckConstraint("origin IN ('table', 'ticket')", name="origin"),
         CheckConstraint("entry IN ('complete', 'incomplete', 'invalid')", name="entry"),
         CheckConstraint("number > 0", name="number"),
+        CheckConstraint("validation_status IN ('pass', 'fail', 'warning', 'unverified')", name="validation_status"),
+        CheckConstraint("path_status IN ('complete', 'none', 'unknown')", name="path_status"),
         Index("ix_ticket_rules_fingerprint", "fingerprint"),
     )
 
@@ -128,6 +137,10 @@ class TicketRule(UuidPk, Timestamps, Base):
     problems: Mapped[list[str]] = mapped_column(ARRAY(Text))
     notes: Mapped[list[str]] = mapped_column(ARRAY(Text))
     fingerprint: Mapped[str | None] = mapped_column(String(64))
+    # The newest result of the validation, for lists. The report is in rule_validations.
+    validation_status: Mapped[str | None] = mapped_column(String(20))
+    path_status: Mapped[str | None] = mapped_column(String(20))
+    validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Set when the line is no longer in ServiceNow. The rule stays, for its history.
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

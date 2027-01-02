@@ -33,6 +33,7 @@ from app.modules.tickets.domain import (
     MAX_NUMBERS,
     NOT_PAUSABLE,
     SIMULATED_MAP,
+    VALIDATED,
     Parsed,
     check_map,
     check_rule_map,
@@ -213,6 +214,13 @@ def summary(db: Session) -> dict[str, Any]:
         "waiting": db.scalar(select(func.count(Ticket.id)).where(Ticket.fetch_state == "waiting")) or 0,
         "rules": db.scalar(select(func.coalesce(func.sum(Ticket.rule_count), 0))) or 0,
         "rule_trouble": db.scalar(select(func.coalesce(func.sum(Ticket.rule_trouble), 0))) or 0,
+        "by_validation": dict(
+            db.execute(
+                select(TicketRule.validation_status, func.count(TicketRule.id))
+                .where(TicketRule.removed_at.is_(None), TicketRule.validation_status.is_not(None))
+                .group_by(TicketRule.validation_status)
+            ).all()
+        ),
         "attention": db.scalar(select(func.count(Ticket.id)).where(_needs_attention())) or 0,
     }
 
@@ -317,7 +325,7 @@ def resume(db: Session, principal: Principal, ticket_id: uuid.UUID, expected: in
         raise Conflict("This ticket is not on hold.", code="wrong_status")
     before = row.status_before_hold
     # The details may have arrived in the meantime.
-    row.status = "details_retrieved" if before == "imported" and row.first_read_at else before
+    row.status = "pending_validation" if before == "imported" and row.first_read_at else before
     row.status_before_hold, row.hold_reason = None, ""
     return _moved(db, principal, row, "resume", "")
 
@@ -612,6 +620,9 @@ def _keep_rules(db: Session, row: Ticket, rows: list[Row], rule_map: dict[str, s
             )
         elif rule.digest != mark:
             changes.append({"field": f"Rule {rule.number}", "before": _in_words(rule), "after": _in_words(parsed)})
+        if rule.digest != mark or match is None:
+            # The old result was about something else.
+            rule.validation_status = rule.path_status = rule.validated_at = None
         kept.add(rule.id)
         rule.row_reference, rule.digest, rule.original = given.reference if table else "", mark, list(given.cells)
         for name in ("sources", "destinations", "fqdns", "services", "source_unknown", "destination_unknown",
@@ -678,6 +689,7 @@ def _take_over(
         if row.status == "imported":
             row.status = "details_retrieved"
         row.revision += 1
+        want_validation(row)
         _event(
             db,
             row.id,
@@ -689,7 +701,17 @@ def _take_over(
     elif differences:
         found["changed"] += 1
         row.revision += 1
+        want_validation(row)
         _event(db, row.id, "changed", "in", changes=differences)
+
+
+def want_validation(row: Ticket) -> None:
+    """The results so far no longer describe this ticket."""
+    row.validation_state, row.validation_wanted_at = "waiting", utcnow()
+    if row.status in VALIDATED:
+        row.status = "pending_validation"
+    elif row.status_before_hold in VALIDATED:
+        row.status_before_hold = "pending_validation"
 
 
 _GONE = "ServiceNow has no ticket with this number, or the account may not see it."
@@ -798,8 +820,6 @@ _LOST = (
 def work_waiting(db: Session) -> list[tuple[str, uuid.UUID]]:
     """What the schedule has to start: a job may have ended just before new work arrived."""
     ready = {i.id for i in integrations.ready_to_sync(db) if i.type == SERVICENOW}
-    if not ready:
-        return []
     reading = select(Ticket.integration_id).where(Ticket.fetch_state == "waiting").distinct()
     notes = (
         select(Ticket.integration_id)
@@ -807,6 +827,10 @@ def work_waiting(db: Session) -> list[tuple[str, uuid.UUID]]:
         .where(TicketComment.state == "waiting")
         .distinct()
     )
-    return [("tickets.fetch", i) for i in db.scalars(reading) if i in ready] + [
-        ("tickets.notes", i) for i in db.scalars(notes) if i in ready
+    checking = select(Ticket.integration_id).where(Ticket.validation_state == "waiting").distinct()
+    return [
+        *(("tickets.fetch", i) for i in db.scalars(reading) if i in ready),
+        *(("tickets.notes", i) for i in db.scalars(notes) if i in ready),
+        # Needs no connection, so a broken one does not stop it.
+        *(("tickets.validate", i) for i in db.scalars(checking)),
     ]

@@ -14,6 +14,7 @@ from connectors.contracts import (
     ConnectorError,
     HealthReading,
     Inventory,
+    NetworkReading,
     NormalizedFirewall,
     NormalizedScope,
     NormalizedTemplate,
@@ -23,6 +24,7 @@ from connectors.contracts import (
     SystemInfo,
     UnexpectedAnswer,
 )
+from connectors.panos import network
 from connectors.panos import policy as parsing
 from connectors.panos.client import PanosClient
 
@@ -196,6 +198,9 @@ class PanoramaConnector(_Base):
     def rule_hits(self, firewall_external_id: str, vsys: str) -> list[RuleHits]:
         return self._rule_hits(firewall_external_id, vsys)
 
+    def network(self, firewall_external_id: str) -> NetworkReading:
+        return network.read(self._client, firewall_external_id)
+
     def health(self, firewall_external_id: str) -> HealthReading:
         return self._health(firewall_external_id)
 
@@ -241,6 +246,9 @@ class StandaloneConnector(_Base):
 
     def rule_hits(self, firewall_external_id: str, vsys: str) -> list[RuleHits]:
         return self._rule_hits(None, vsys)
+
+    def network(self, firewall_external_id: str) -> NetworkReading:
+        return network.read(self._client, None)
 
     def health(self, firewall_external_id: str) -> HealthReading:
         return self._health(None)

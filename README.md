@@ -1,8 +1,8 @@
 # Enterprise Network Security Hub
 
 **Built so far:** firewall inventory, rules and objects for Palo Alto, rule analysis with findings, and change management:
-requests, approvals, deployment through Panorama, verification and rollback. ServiceNow tickets (RITMs) can be brought in and
-read; their validation and approval follow. Modules that are not built say "Coming soon".
+requests, approvals, deployment through Panorama, verification and rollback. ServiceNow tickets (RITMs) can be brought in,
+and each of their network rules is validated, with its network path. Their approval follows. Modules that are not built say "Coming soon".
 
 **The firewalls you see are dummy data.** They come from the simulator in `simulators/panos` and are labelled
 "Simulated" on every screen and in every export. The connector for a real Panorama or firewall is built, but has never been
@@ -46,6 +46,8 @@ docker compose down -v              # stop and delete the data
 **Request, approve and deploy a change:** [docs/change-management.md](docs/change-management.md).
 
 **Bring in ServiceNow tickets:** [docs/servicenow.md](docs/servicenow.md).
+
+**Validate their network rules:** [docs/validation.md](docs/validation.md) and [docs/network-map.md](docs/network-map.md).
 
 **Prepare for the day Entra ID is down:** [docs/emergency-sign-in.md](docs/emergency-sign-in.md).
 
@@ -142,3 +144,4 @@ them can also be a file in `/run/secrets` with the same name in lower case, such
 ## Not built yet
 
 `Idempotency-Key`, sending the audit log to a SIEM, FortiGate, Azure Firewall and Strata Cloud Manager, and the production deployment for RHEL.
+Network data directly from Azure and AWS (an Excel file works today), and the approval, POA and deployment of ServiceNow tickets.

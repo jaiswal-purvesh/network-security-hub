@@ -22,6 +22,8 @@ import { useCan } from "@/lib/session";
 import { FETCH, isMovingTicket, NOTE, service, TICKET_STATUS, ticketEvent } from "@/lib/tickets";
 
 const LINK = "font-medium text-petrol underline-offset-4 hover:underline";
+// Later steps rest on the result, so it no longer changes there.
+const VALIDATING: Ticket["status"][] = ["details_retrieved", "pending_validation", "validation_passed", "validation_failed", "on_hold"];
 
 export default function TicketPage() {
   return <Guard permission="ticket:view"><TicketView /></Guard>;
@@ -42,6 +44,11 @@ function TicketView() {
     try { await mutate(await api<Ticket>(`/tickets/${id}/${path}`, { method: "POST", version }), { revalidate: false }); toast(done); } catch (e) { toast(errorText(e)); }
     setBusy(false);
   };
+  const validate = async () => {
+    setBusy(true);
+    try { await api(`/tickets/${id}/validate`, { method: "POST" }); await mutate(); toast("Checking the network rules"); } catch (e) { toast(errorText(e)); }
+    setBusy(false);
+  };
   const remove = async () => {
     setBusy(true);
     try { await api(`/tickets/${id}`, { method: "DELETE" }); toast("Ticket number removed"); router.replace("/tickets"); } catch (e) { toast(errorText(e)); setBusy(false); }
@@ -55,6 +62,7 @@ function TicketView() {
           {t.data_origin !== "live" && <StatusBadge status={t.data_origin} />}<Badge tone={TICKET_STATUS[t.status][0]}>{TICKET_STATUS[t.status][1]}</Badge>
           {can("ticket:manage") && <>
             <Button busy={busy || t.fetch_state === "waiting"} onClick={() => act("Reading the ticket again", "refresh")}>Read again</Button>
+            {t.rule_count > 0 && VALIDATING.includes(t.status) && <Button busy={busy || t.validation_state === "waiting"} onClick={validate}>Validate again</Button>}
             {t.can_hold && <Button onClick={() => setHolding(true)}>Put on hold</Button>}
             {t.status === "on_hold" && <Button variant="primary" busy={busy} onClick={() => act("The work continues", "resume", t.revision)}>Continue</Button>}
             {t.can_remove && t.fetch_state !== "waiting" && <Button variant="danger" busy={busy} onClick={remove}>Remove number</Button>}

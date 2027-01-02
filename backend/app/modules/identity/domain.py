@@ -28,6 +28,9 @@ PERMISSIONS: dict[str, str] = {
     "ticket:manage": "Bring in, refresh and pause ServiceNow tickets",
     "ticket:comment": "Write a work note to a ServiceNow ticket",
     "ticket:configure": "Set where each ticket field is found in ServiceNow",
+    "network:view": "View the network map and find a path",
+    "network:manage": "Import and delete networks on the network map",
+    "standards:manage": "Set the network standards that rules are checked against",
     "integration:view": "View integrations and their status",
     "integration:manage": "Add, edit and remove integrations",
     "integration:sync": "Start a synchronisation",
@@ -54,11 +57,13 @@ FRESH_MFA = frozenset(
         "change:release",
         "change:configure",
         "ticket:configure",
+        "network:manage",
+        "standards:manage",
     }
 )
 EMERGENCY_TENANT = "emergency"
 
-_READ = {"firewall:view", "policy:view", "analysis:view", "backup:view", "change:view", "ticket:view"}
+_READ = {"firewall:view", "policy:view", "analysis:view", "backup:view", "change:view", "ticket:view", "network:view"}
 
 
 @dataclass(frozen=True)
@@ -92,6 +97,8 @@ ROLES: tuple[RoleDefinition, ...] = (
                 "settings:manage",
                 "change:configure",
                 "ticket:configure",
+                "network:manage",
+                "standards:manage",
             }
         ),
     ),
@@ -113,6 +120,7 @@ ROLES: tuple[RoleDefinition, ...] = (
                 "change:release",
                 "change:decide",
                 "ticket:manage",
+                "network:manage",
                 "ticket:comment",
                 "integration:view",
                 "integration:sync",

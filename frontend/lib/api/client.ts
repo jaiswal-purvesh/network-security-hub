@@ -63,6 +63,15 @@ export type TicketImport = Schemas["ImportedOut"];
 export type TicketFile = Schemas["FileOut"];
 export type TicketFields = Schemas["FieldMapOut"];
 export type ServiceNowConnection = Schemas["ConnectionOut"];
+export type RuleReport = Schemas["RuleReportOut"];
+export type NetworkPath = Schemas["PathOut"];
+export type NetworkSegmentRow = Schemas["SegmentRow"];
+export type NetworkSegment = Schemas["SegmentOut"];
+export type NetworkFile = Schemas["MapFileOut"];
+export type FirewallNetwork = Schemas["FirewallNetworkOut"];
+export type StandardsState = Schemas["StandardsOut"];
+export type StandardsVersion = Schemas["StandardsVersionOut"];
+export type NetworkStandards = Schemas["Standards"];
 export type Page<T> = { items: T[]; next_cursor: string | null };
 
 export class ApiError extends Error {

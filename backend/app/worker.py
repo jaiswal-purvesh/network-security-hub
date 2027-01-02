@@ -20,6 +20,7 @@ from app.modules.firewalls import application as firewalls
 from app.modules.integrations import application as integrations
 from app.modules.jobs import application as jobs
 from app.modules.tickets import application as tickets
+from app.modules.validation import application as validation
 
 _settings = get_settings()
 
@@ -35,6 +36,9 @@ celery.conf.update(
     broker_connection_retry_on_startup=True,
     broker_transport_options={"socket_connect_timeout": 3, "socket_timeout": 10},
     task_publish_retry_policy={"max_retries": 1},
+    # In memory. The default keeps a small database file, and when that cannot be locked the schedule stops for good
+    # while the worker looks healthy. What is due is in our own tables anyway.
+    beat_scheduler="celery.beat:Scheduler",
     beat_schedule={
         "heartbeat": {"task": "nsh.heartbeat", "schedule": 30.0, "options": {"expires": 30}},
         "health": {"task": "nsh.health", "schedule": 300.0, "options": {"expires": 240}},
@@ -95,6 +99,7 @@ def sync_due() -> None:
 @celery.task(name="nsh.tickets_due")
 def tickets_due() -> None:
     with get_sessionmaker()() as db:
+        validation.mark_old(db)
         for job_type, integration_id in tickets.work_waiting(db):
             jobs.start_or_join(db, job_type, enqueue, integration_id)
 

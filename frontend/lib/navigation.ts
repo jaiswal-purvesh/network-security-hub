@@ -30,8 +30,7 @@ export const NAVIGATION: NavItem[] = [
     cloud("Azure", "azure", "subscriptions, virtual networks and network security groups"),
     cloud("OCI", "oci", "compartments, VCNs, security lists and network security groups"),
     cloud("GCP", "gcp", "projects, VPC networks and firewall rules")] },
-  { title: "Network Inventory", href: "/network-inventory", icon: Server, soon: { phase: 8, will: [
-    "Networks and subnets from every connected system", "The system each record came from, and when it was last seen"] } },
+  { title: "Network Inventory", href: "/network-inventory", icon: Server, anyOf: ["network:view"] },
   { title: "Public Exposure", href: "/public-exposure", icon: Globe, soon: { phase: 8, will: [
     "Every address reachable from the internet", "The rule or NAT entry that exposes it", "Akamai coverage of public hostnames"] } },
   { title: "Network Topology", href: "/topology", icon: Waypoints, soon: { phase: 9, will: [
@@ -53,6 +52,7 @@ export const NAVIGATION: NavItem[] = [
     { title: "Roles", href: "/administration/roles", anyOf: ["user:view"] },
     { title: "Change approvals", href: "/administration/change-approvals", anyOf: ["change:configure"] },
     { title: "ServiceNow fields", href: "/administration/ticket-fields", anyOf: ["ticket:configure"] },
+    { title: "Network standards", href: "/administration/network-standards", anyOf: ["standards:manage"] },
     { title: "Background jobs", href: "/administration/jobs", anyOf: ["job:view"] },
     { title: "Audit log", href: "/administration/audit", anyOf: ["audit:view"] },
     { title: "Settings", href: "/administration/settings", anyOf: ["settings:view"] },
